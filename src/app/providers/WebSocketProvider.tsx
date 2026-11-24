@@ -1,12 +1,12 @@
 import React, { createContext, useContext, useEffect, useRef, useCallback, ReactNode, useState } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, Platform } from 'react-native';
 import { useChatStore } from '../../store/useChatStore';
 import { useUserStore } from '../../store/useUserStore';
 import { BASE_URL, API_VERSION } from '../../lib/api';
 import { wsEvents } from '../../utils/wsEvents';
 
 interface WebSocketContextType {
-  sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif', metadata?: any) => void;
+  sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif' | 'video', metadata?: any, mediaId?: string) => void;
   sendTyping: (conversationId: string, status: 'typing' | 'idle') => void;
   sendReadReceipt: (conversationId: string, messageId: string) => void;
   isConnected: boolean;
@@ -46,11 +46,18 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
       return;
     }
 
-    const baseUrl = `${BASE_URL}/api/${API_VERSION}`;
-    const wsUrl = baseUrl.replace('http', 'ws') + `/ws?user_id=${userData.id}`;
-    
+    // The server identifies the user from the access token, not from a user id.
+    // Native sends it as a header; browsers cannot set WebSocket headers, so web
+    // falls back to a query parameter.
+    const wsBase = `${BASE_URL}/api/${API_VERSION}`.replace('http', 'ws') + '/ws';
+    const isWeb = Platform.OS === 'web';
+    const wsUrl = isWeb ? `${wsBase}?token=${encodeURIComponent(token)}` : wsBase;
+
     console.log('🔗 WebSocket connection attempt:', reconnectAttempts.current + 1);
-    const socket = new WebSocket(wsUrl);
+    const socket = isWeb
+      ? new WebSocket(wsUrl)
+      : // React Native's WebSocket takes request headers as a third argument.
+        new (WebSocket as any)(wsUrl, null, { headers: { Authorization: `Bearer ${token}` } }) as WebSocket;
     ws.current = socket;
 
     socket.onopen = () => {
@@ -176,7 +183,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     };
   }, [isLoggedIn, connect]);
 
-  const sendMessage = useCallback((conversationId: string, content: string, type: 'text' | 'image' | 'gif' = 'text', metadata = {}) => {
+  // For image and video messages, mediaId is the id returned by uploadMedia().
+  const sendMessage = useCallback((conversationId: string, content: string, type: 'text' | 'image' | 'gif' | 'video' = 'text', metadata = {}, mediaId?: string) => {
     if (ws.current?.readyState === WebSocket.OPEN) {
       ws.current.send(JSON.stringify({
         type: 'SEND_MESSAGE',
@@ -184,7 +192,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
         payload: {
           content,
           message_type: type,
-          metadata
+          metadata,
+          ...(mediaId ? { media_id: mediaId } : {}),
         }
       }));
     }

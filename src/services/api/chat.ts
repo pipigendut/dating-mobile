@@ -1,5 +1,6 @@
 import apiClient from '../../lib/api';
 import { EntityResponse } from '../../shared/types/entity';
+import { MediaResponse } from './media';
 
 export interface ChatMetadata {
   gif_provider?: string;
@@ -11,9 +12,11 @@ export interface Message {
   id: string;
   conversation_id: string;
   sender_id: string;
-  type: 'text' | 'image' | 'gif';
+  type: 'text' | 'image' | 'gif' | 'video';
   content: string;
   metadata: ChatMetadata;
+  /** Uploaded attachment of an image or video message. Its url may expire. */
+  media?: MediaResponse;
   created_at: string;
   is_read: boolean;
   sender_name?: string;
@@ -32,11 +35,6 @@ export interface Conversation {
   created_at?: string;
   swiper_entity_id?: string;
   entity?: EntityResponse;
-}
-
-export interface ChatUploadResponse {
-  upload_url: string;
-  file_key: string;
 }
 
 export const chatApi = {
@@ -68,9 +66,4 @@ export const chatApi = {
     });
     return response.data;
   },
-
-  getUploadUrl: (conversationId: string) =>
-    apiClient.get<ChatUploadResponse>('/chat/upload-url', {
-      params: { conversation_id: conversationId }
-    }),
 };

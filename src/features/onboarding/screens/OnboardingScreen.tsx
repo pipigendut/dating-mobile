@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useUserStore } from '../../../store/useUserStore';
 import { mapUserResponseToData } from '../../../utils/userMapper';
 import { authService } from '../../../services/api/auth';
-import { userService } from '../../../services/api/user';
+import { uploadMedia, isLocalFile } from '../../../services/mediaUpload';
 import { useToastStore } from '../../../store/useToastStore';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { ChevronLeft } from 'lucide-react-native';
@@ -117,40 +116,27 @@ export default function OnboardingScreen() {
         setUserData(updatedData);
       }
 
-      // Fetch presigned URL and upload photos sequentially first
-      console.log('[Onboarding] Starting image uploads to S3...');
-      let formattedPhotos: { url: string; is_main: boolean }[] = [];
+      // Upload photos first. The user does not exist yet, so the uploads are
+      // anonymous and get claimed by the account when registration succeeds.
+      console.log('[Onboarding] Starting photo uploads...');
+      let formattedPhotos: { media_id: string; is_main: boolean }[] = [];
 
       for (const p of (updatedData.photos || [])) {
-        // If it isn't a local file (e.g., http://, https://, or an already uploaded S3 key like onboarding/...), skip upload
-        if (!p.url.startsWith('file://') && !p.url.startsWith('content://')) {
-          formattedPhotos.push({ url: p.url, is_main: p.isMain });
+        // Only files on the device can be uploaded. A social account picture
+        // is sent separately as profile_picture.
+        if (!isLocalFile(p.url)) {
           continue;
         }
 
         try {
-          // 1. Get presigned URL using public endpoint + clientID injection
-          const result = await userService.getUploadUrlPublic(clientId);
-          const { upload_url, file_key } = result;
-
-          // 2. Upload to S3 using FileSystem.uploadAsync
-          const uploadResp = await FileSystem.uploadAsync(upload_url, p.url, {
-            httpMethod: 'PUT',
-            uploadType: 0, // FileSystemUploadType.BINARY_CONTENT
-            headers: {
-              'Content-Type': 'image/jpeg',
-            },
-          });
-
-          if (uploadResp.status !== 200) throw new Error(`S3 Put failed with status ${uploadResp.status}`);
-
-          formattedPhotos.push({ url: file_key, is_main: p.isMain });
+          const mediaId = await uploadMedia(p.url, { purpose: 'profile_photo', anonymous: true });
+          formattedPhotos.push({ media_id: mediaId, is_main: p.isMain });
         } catch (uploadErr) {
-          console.error('[Onboarding] S3 upload error:', uploadErr);
+          console.error('[Onboarding] Photo upload error:', uploadErr);
           throw new Error('Gagal mengunggah foto profil Anda. Coba lagi.');
         }
       }
-      console.log('[Onboarding] S3 uploads complete.', formattedPhotos);
+      console.log('[Onboarding] Photo uploads complete.', formattedPhotos);
 
       if (updatedData.authMethod === 'email') {
         console.log('[Onboarding] Submitting email registration...');

@@ -10,8 +10,10 @@ import {
   Image,
   ActivityIndicator,
   Modal,
+  Linking,
 } from 'react-native';
-import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift } from 'lucide-react-native';
+import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift, Play } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -31,9 +33,11 @@ import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import { mapEntityToProfile } from '../../../utils/userMapper';
 import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
+import { uploadMedia } from '../../../services/mediaUpload';
+import { compressImage } from '../../../shared/utils/imageCompressor';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
 
-const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, handleToggleGifs }: any) => {
+const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching }: any) => {
   return (
     <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
       <TouchableOpacity
@@ -52,9 +56,11 @@ const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, ha
         multiline
       />
 
-      {/* <TouchableOpacity style={styles.attachButton}>
-        <ImageIcon color={colors.textSecondary} size={24} />
-      </TouchableOpacity> */}
+      <TouchableOpacity style={styles.attachButton} onPress={handleAttach} disabled={isAttaching}>
+        {isAttaching
+          ? <ActivityIndicator size="small" color={colors.textSecondary} />
+          : <ImageIcon color={colors.textSecondary} size={24} />}
+      </TouchableOpacity>
 
       <TouchableOpacity
         style={[styles.sendButton, !inputText.trim() && (isDark ? { backgroundColor: '#450a0a' } : styles.sendButtonDisabled)]}
@@ -81,6 +87,7 @@ export default function ChatDetailScreen() {
   const [showGifPicker, setShowGifPicker] = useState(false);
   const { messages, fetchMessages, addMessage, activeConversationId, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, hasMoreMessages, isLoading } = useChatStore();
   const { sendMessage, sendTyping, sendReadReceipt } = useWebSocket();
+  const [isAttaching, setIsAttaching] = useState(false);
   const { userData } = useUserStore();
   const flatListRef = useRef<FlatList>(null);
 
@@ -141,6 +148,42 @@ export default function ChatDetailScreen() {
       }
     }
   }, [conversationId, messages[conversationId], sendReadReceipt, resetUnreadCount, userData.id]);
+
+  // Pick a photo or video, upload it through the media flow, then send a
+  // message that references the uploaded media.
+  const handleAttach = async () => {
+    if (isAttaching) return;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images', 'videos'],
+        quality: 1,
+      });
+      if (result.canceled || !result.assets?.length) return;
+
+      setIsAttaching(true);
+      const asset = result.assets[0];
+      const isVideo = asset.type === 'video';
+
+      // Photos are re-encoded to a reasonably sized JPEG; videos go as they are.
+      const uri = isVideo ? asset.uri : await compressImage(asset.uri);
+      const mediaId = await uploadMedia(uri, {
+        purpose: 'chat_attachment',
+        mimeType: isVideo ? asset.mimeType : 'image/jpeg',
+        meta: {
+          width: asset.width || undefined,
+          height: asset.height || undefined,
+          duration_ms: isVideo && asset.duration ? Math.round(asset.duration) : undefined,
+        },
+      });
+
+      sendMessage(conversationId, '', isVideo ? 'video' : 'image', {}, mediaId);
+    } catch (err: any) {
+      console.error('[Chat] Attachment failed:', err);
+      Alert.alert('Upload failed', err?.response?.data?.errors || err?.message || 'Could not send the attachment.');
+    } finally {
+      setIsAttaching(false);
+    }
+  };
 
   const handleSend = () => {
     if (inputText.trim()) {
@@ -263,6 +306,32 @@ export default function ChatDetailScreen() {
     );
   };
 
+  // Uploaded attachments: an image renders inline, a video opens in the system
+  // player. (GIFs come from the GIF provider and are rendered separately.)
+  const renderAttachment = (item: any) => {
+    const media = item.media;
+    const imageUri = item.type === 'image' ? media?.url : undefined;
+
+    if (imageUri) {
+      const aspectRatio = media?.width && media?.height ? media.width / media.height : 1;
+      return <Image source={{ uri: imageUri }} style={[styles.attachmentImage, { aspectRatio }]} resizeMode="cover" />;
+    }
+
+    if (item.type === 'video' && media?.url) {
+      return (
+        <TouchableOpacity style={styles.attachmentVideo} onPress={() => Linking.openURL(media.url)}>
+          <Play color="#fff" size={28} />
+          <Text style={styles.attachmentVideoLabel}>Video</Text>
+        </TouchableOpacity>
+      );
+    }
+
+    if (item.type === 'image' || item.type === 'video') {
+      return <Text style={styles.attachmentMissing}>Attachment unavailable</Text>;
+    }
+    return null;
+  };
+
   const renderMessage = ({ item }: { item: any }) => {
     const isMine = item.sender_id === userData.id;
     const isGroup = type === 'group';
@@ -289,9 +358,14 @@ export default function ChatDetailScreen() {
                 resizeMode="contain"
               />
             ) : (
-              <Text style={[styles.messageText, isMine ? styles.myMessageText : [styles.theirMessageText, { color: colors.text }]]}>
-                {item.content}
-              </Text>
+              <>
+                {renderAttachment(item)}
+                {!!item.content && (
+                  <Text style={[styles.messageText, isMine ? styles.myMessageText : [styles.theirMessageText, { color: colors.text }]]}>
+                    {item.content}
+                  </Text>
+                )}
+              </>
             )}
             <View style={styles.messageFooter}>
               <Text style={[styles.timestamp, isMine ? styles.myTimestamp : styles.theirTimestamp]}>
@@ -368,6 +442,8 @@ export default function ChatDetailScreen() {
           handleInputChange={handleInputChange}
           handleSend={handleSend}
           handleToggleGifs={handleToggleGifs}
+          handleAttach={handleAttach}
+          isAttaching={isAttaching}
         />
 
         {showGifPicker && (
@@ -533,6 +609,33 @@ const styles = StyleSheet.create({
   messageText: {
     fontSize: 15,
     lineHeight: 20,
+  },
+  attachmentImage: {
+    width: 220,
+    maxHeight: 320,
+    borderRadius: 12,
+    marginBottom: 4,
+    backgroundColor: '#0002',
+  },
+  attachmentVideo: {
+    width: 220,
+    height: 140,
+    borderRadius: 12,
+    marginBottom: 4,
+    backgroundColor: '#111827',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachmentVideoLabel: {
+    color: '#fff',
+    fontSize: 12,
+    marginTop: 6,
+  },
+  attachmentMissing: {
+    fontSize: 13,
+    fontStyle: 'italic',
+    opacity: 0.7,
+    color: '#6b7280',
   },
   myMessageText: {
     color: '#fff',

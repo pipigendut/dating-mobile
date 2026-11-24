@@ -12,6 +12,14 @@ import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
 
+// Attachments may have no caption, so the list shows what kind of message it is.
+const messagePreview = (message: { type: string; content: string }): string => {
+  if (message.type === 'image') return message.content || '📷 Photo';
+  if (message.type === 'video') return message.content || '🎥 Video';
+  if (message.type === 'gif') return 'GIF';
+  return message.content;
+};
+
 export default function ChatScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<any>();
@@ -98,7 +106,7 @@ export default function ChatScreen() {
                         {item.last_message.sender_name?.split(' ')[0]}:{' '}
                       </Text>
                     )}
-                    {item.last_message.type === 'gif' ? '[GIF]' : item.last_message.content}
+                    {messagePreview(item.last_message)}
                   </>
                 ) : 'No messages yet'}
               </Text>
