@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, RefreshControl } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { MessageCircle, CheckCircle2 } from 'lucide-react-native';
-import { Conversation, Participant } from '../../../services/api/chat';
+import { MessageCircle, CheckCircle2, Heart } from 'lucide-react-native';
+import { Conversation } from '../../../services/api/chat';
 import { useChatStore } from '../../../store/useChatStore';
 import { useUserStore } from '../../../store/useUserStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { DEFAULT_IMAGES } from '../../../shared/constants/images';
+import { getImageSource } from '../../../shared/utils/image';
+import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
 
 // Attachments may have no caption, so the list shows what kind of message it is.
 const messagePreview = (message: { type: string; content: string }): string => {
@@ -20,7 +23,16 @@ const messagePreview = (message: { type: string; content: string }): string => {
 export default function ChatScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<any>();
-  const { conversations, fetchConversations, isLoading, error } = useChatStore();
+  const {
+    conversations,
+    newMatches,
+    hasMoreMatches,
+    likesSummary,
+    fetchConversations,
+    fetchNewMatches,
+    isLoading,
+    error
+  } = useChatStore();
   const { userData } = useUserStore();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -37,28 +49,41 @@ export default function ChatScreen() {
   };
 
   const renderConversation = ({ item }: { item: Conversation }) => {
-    const otherParticipant = item.user;
-    if (!otherParticipant) return null;
+    const title = item.title;
+    const avatarUrl = item.avatar_url;
+    const entity = item.entity;
+    const isVerified = entity?.type === 'user' ? !!(entity.user?.verified_at ?? (entity.user as any)?.verifiedAt) : false;
+    const isOnline = false;
 
     return (
       <TouchableOpacity
         style={styles.chatItem}
         onPress={() => navigation.navigate('ChatDetail', {
           conversationId: item.id,
-          participantName: otherParticipant.full_name,
-          participantPhoto: otherParticipant.profile_picture,
-          isVerified: !!otherParticipant.is_verified,
-          participantId: otherParticipant.id
+          participantName: title,
+          participantPhoto: avatarUrl,
+          isVerified,
+          participantId: entity?.id,
+          swiperEntityId: item.swiper_entity_id,
+          type: item.type,
+          avatarUrls: item.avatar_urls
         })}
       >
-        <Image source={{ uri: otherParticipant.profile_picture }} style={[styles.avatar, { backgroundColor: colors.surface }]} />
-        {otherParticipant.is_online && <View style={[styles.onlineBadge, { borderColor: colors.background }]} />}
+        {item.type === 'group' && item.avatar_urls && item.avatar_urls.length > 0 ? (
+          <GroupGridPhoto
+            photos={item.avatar_urls}
+            style={[styles.avatar, { backgroundColor: colors.surface }]}
+          />
+        ) : (
+          <Image source={getImageSource(avatarUrl, DEFAULT_IMAGES.USER_AVATAR)} style={[styles.avatar, { backgroundColor: colors.surface }]} />
+        )}
+        {isOnline && <View style={[styles.onlineBadge, { borderColor: colors.background }]} />}
 
         <View style={styles.chatInfo}>
           <View style={styles.nameRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-              <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{otherParticipant.full_name}</Text>
-              {!!otherParticipant.is_verified && (
+              <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{title}</Text>
+              {isVerified && (
                 <CheckCircle2 size={16} color="#3b82f6" fill="#e8e8e8ff" style={{ marginLeft: 4 }} />
               )}
             </View>
@@ -74,7 +99,16 @@ export default function ChatScreen() {
                 { color: colors.textSecondary },
                 item.unread_count > 0 && [styles.unreadMessage, { color: colors.text }]
               ]} numberOfLines={1}>
-                {item.last_message ? messagePreview(item.last_message) : 'No messages yet'}
+                {item.last_message ? (
+                  <>
+                    {item.type === 'group' && item.last_message.sender_id !== userData?.id && (
+                      <Text style={[styles.senderNamePrefix, { color: colors.text }]}>
+                        {item.last_message.sender_name?.split(' ')[0]}:{' '}
+                      </Text>
+                    )}
+                    {messagePreview(item.last_message)}
+                  </>
+                ) : 'No messages yet'}
               </Text>
               {item.last_message && item.last_message.sender_id !== userData?.id && item.unread_count > 0 && (
                 <View style={[styles.yourMoveBadge, { backgroundColor: colors.primary + '20' }]}>
@@ -93,35 +127,99 @@ export default function ChatScreen() {
     );
   };
 
-  const renderMatch = ({ item }: { item: Conversation }) => {
-    const otherParticipant = item.user;
-    if (!otherParticipant) return null;
+  const renderNewMatch = ({ item }: { item: Conversation }) => {
+    const title = item.title;
+    const avatarUrl = item.avatar_url;
 
     return (
       <TouchableOpacity
         style={styles.matchItem}
         onPress={() => navigation.navigate('ChatDetail', {
           conversationId: item.id,
-          participantName: otherParticipant.full_name,
-          participantPhoto: otherParticipant.profile_picture,
-          isVerified: !!otherParticipant.is_verified,
-          participantId: otherParticipant.id
+          participantName: title,
+          participantPhoto: avatarUrl,
+          participantId: item.entity?.id,
+          swiperEntityId: item.swiper_entity_id,
+          type: item.type,
+          avatarUrls: item.avatar_urls
         })}
       >
         <View style={styles.matchAvatarContainer}>
-          <Image source={{ uri: otherParticipant.profile_picture }} style={[styles.matchAvatar, { borderColor: colors.primary }]} />
-          {otherParticipant.is_online && <View style={[styles.matchOnlineBadge, { borderColor: colors.background }]} />}
+          {item.type === 'group' && item.avatar_urls && item.avatar_urls.length > 0 ? (
+            <GroupGridPhoto
+              photos={item.avatar_urls}
+              style={[styles.matchAvatar, { borderColor: colors.primary }]}
+            />
+          ) : (
+            <Image
+              source={getImageSource(avatarUrl, DEFAULT_IMAGES.USER_AVATAR)}
+              style={[styles.matchAvatar, { borderColor: colors.primary }]}
+            />
+          )}
         </View>
-        <Text style={[styles.matchName, { color: colors.text }]} numberOfLines={1}>{otherParticipant.full_name.split(' ')[0]}</Text>
+        <Text style={[styles.matchName, { color: colors.text }]} numberOfLines={1}>{title.split(' ')[0]}</Text>
       </TouchableOpacity>
     );
   };
+
+  const ListHeader = () => (
+    <View style={{ backgroundColor: colors.background }}>
+      <View style={styles.sectionHeader}>
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>Likes and matches</Text>
+      </View>
+
+      <FlatList
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        data={newMatches}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.matchList}
+        renderItem={renderNewMatch}
+        ListHeaderComponent={() => (
+          <TouchableOpacity
+            style={styles.likesBubble}
+            onPress={() => navigation.navigate('Likes')}
+          >
+            <View style={styles.likesPhotoContainer}>
+              {likesSummary?.last_photo ? (
+                <Image
+                  source={getImageSource(likesSummary.last_photo)}
+                  style={styles.likesPhoto}
+                  blurRadius={70}
+                />
+              ) : (
+                <View style={[styles.likesPlaceholder, { backgroundColor: colors.surface }]}>
+                  <Heart size={32} color={colors.primary} fill={colors.primary} />
+                </View>
+              )}
+              <View style={[styles.likesBadge, { backgroundColor: colors.primary }]}>
+                <Text style={styles.likesBadgeText}>
+                  {likesSummary?.count || 0}
+                </Text>
+              </View>
+            </View>
+            <Text style={[styles.matchName, { color: colors.text }]}>Likes</Text>
+          </TouchableOpacity>
+        )}
+        onEndReached={() => {
+          if (hasMoreMatches && !isLoading) {
+            fetchNewMatches();
+          }
+        }}
+        onEndReachedThreshold={0.5}
+      />
+
+      <View style={[styles.sectionHeader, { marginTop: 8 }]}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Messages</Text>
+      </View>
+    </View>
+  );
 
   return (
     <ScreenLayout>
       <ScreenWithHeader>
         <View style={[styles.header, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Messages</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Chats</Text>
         </View>
       </ScreenWithHeader>
 
@@ -129,6 +227,7 @@ export default function ChatScreen() {
         data={conversations}
         renderItem={renderConversation}
         keyExtractor={(item) => item.id}
+        ListHeaderComponent={ListHeader}
         ItemSeparatorComponent={() => (
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
         )}
@@ -140,22 +239,11 @@ export default function ChatScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
-
         ListEmptyComponent={
           <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
-            {error && conversations.length === 0 ? (
-              <View style={styles.errorContainer}>
-                <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
-                <TouchableOpacity
-                  style={[styles.retryButton, { backgroundColor: colors.surface }]}
-                  onPress={() => fetchConversations()}
-                >
-                  <Text style={[styles.retryButtonText, { color: colors.text }]}>Retry</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (isLoading && conversations.length === 0) ? (
-              <View style={{ paddingHorizontal: 24, backgroundColor: colors.background }}>
-                {[1, 2, 3, 4, 5].map(i => <ChatSkeleton key={i} colors={colors} />)}
+            {isLoading && conversations.length === 0 ? (
+              <View style={{ paddingHorizontal: 24 }}>
+                {[1, 2, 3].map(i => <ChatSkeleton key={i} colors={colors} />)}
               </View>
             ) : conversations.length === 0 ? (
               <View style={styles.emptyContainer}>
@@ -164,14 +252,8 @@ export default function ChatScreen() {
                 </View>
                 <Text style={[styles.emptyTitle, { color: colors.text }]}>No messages yet</Text>
                 <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-                  Matches will appear here and you can start chatting with them.
+                  Matches with messages will appear here. Start a conversation with your new matches!
                 </Text>
-                <TouchableOpacity
-                  style={[styles.exploreButton, { backgroundColor: colors.primary }]}
-                  onPress={() => navigation.navigate('Swipe')}
-                >
-                  <Text style={styles.exploreButtonText}>Find Matches</Text>
-                </TouchableOpacity>
               </View>
             ) : null}
           </View>
@@ -203,6 +285,7 @@ const ChatSkeleton = ({ colors }: { colors: any }) => (
 
 const styles = StyleSheet.create({
   header: {
+    flex: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -237,6 +320,51 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 10,
     fontWeight: 'bold',
+  },
+  likesBubble: {
+    alignItems: 'center',
+    marginRight: 20,
+    width: 80,
+    paddingLeft: 4,
+  },
+  likesPhotoContainer: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    marginBottom: 8,
+    position: 'relative',
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#ef4444',
+  },
+  likesPhoto: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 35,
+  },
+  likesPlaceholder: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  likesBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  likesBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
+    marginRight: 10,
   },
   matchList: {
     paddingLeft: 20,
@@ -329,6 +457,16 @@ const styles = StyleSheet.create({
   },
   unreadMessage: {
     fontWeight: '700',
+  },
+  senderAvatar: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    marginRight: 6,
+  },
+  senderNamePrefix: {
+    fontWeight: '600',
+    fontSize: 14,
   },
   yourMoveBadge: {
     paddingHorizontal: 6,

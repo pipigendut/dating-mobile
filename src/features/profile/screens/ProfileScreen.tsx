@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { Settings as SettingsIcon, Edit2, Shield, ChevronRight, Zap, Star, Check, CheckCircle2, Lock, Terminal } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Settings as SettingsIcon, Edit2, Shield, ChevronRight, Zap, Star, Check, CheckCircle2, Lock, Terminal, Users } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useUserStore } from '../../../store/useUserStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useSubscriptionPlans } from '../../../services/api/monetization';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { DEFAULT_IMAGES } from '../../../shared/constants/images';
+import { getImageSource } from '../../../shared/utils/image';
 
 // Modals
 import BoostModal from '../components/BoostModal';
@@ -17,7 +20,8 @@ import SettingsModal from '../components/SettingsModal';
 import { AdminPanel } from '../../dashboard/components/AdminPanel';
 import { useAdminConfigs } from '../../../services/api/admin';
 
-export default function ProfileScreen({ navigation }: any) {
+export default function ProfileScreen() {
+  const navigation = useNavigation<any>();
   const { colors, isDark } = useTheme();
   const { userData } = useUserStore();
   const { data: plans } = useSubscriptionPlans();
@@ -69,14 +73,13 @@ export default function ProfileScreen({ navigation }: any) {
           <View style={styles.headerActions}>
             {isWhitelisted && (
               <TouchableOpacity
-                style={styles.settingsButton}
                 onPress={() => setShowAdminPanel(true)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Terminal size={20} color="#FF6B35" />
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.settingsButton} onPress={() => setShowSettings(true)}>
+            <TouchableOpacity onPress={() => setShowSettings(true)}>
               <SettingsIcon size={24} color={colors.text} />
             </TouchableOpacity>
           </View>
@@ -92,13 +95,15 @@ export default function ProfileScreen({ navigation }: any) {
         <View style={styles.profileSection}>
           <View style={[styles.imageContainer, { borderColor: colors.border }]}>
             <Image
-              source={{ uri: (userData.photos?.find(p => p.isMain) || userData.photos?.[0])?.url || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200' }}
+              source={getImageSource((userData.photos?.find(p => p.isMain) || userData.photos?.[0])?.url, DEFAULT_IMAGES.USER_AVATAR)}
               style={styles.profileImage}
             />
           </View>
           <View style={styles.nameContainer}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={[styles.userName, { color: colors.text }]}>{userData.fullName || 'User Name'}</Text>
+              <Text style={[styles.userName, { color: colors.text }]}>
+                {userData.fullName || 'User Name'}{userData.age ? `, ${userData.age}` : ''}
+              </Text>
               {!!userData.verifiedAt && (
                 <CheckCircle2 size={18} color="#3b82f6" fill="#e8e8e8ff" style={{ marginLeft: 6 }} />
               )}
@@ -131,6 +136,23 @@ export default function ProfileScreen({ navigation }: any) {
           </View>
           {!userData.verifiedAt && <ChevronRight size={20} color={colors.textSecondary} />}
           {!!userData.verifiedAt && <Check size={20} color="#10b981" />}
+        </TouchableOpacity>
+
+        {/* Group Management Card */}
+        <TouchableOpacity
+          style={[styles.verifyCard, { backgroundColor: isDark ? colors.surface : '#f0f4ff' }]}
+          onPress={() => navigation.navigate('GroupManagement')}
+        >
+          <View style={styles.verifyLeft}>
+            <View style={[styles.verifyIconBg, { backgroundColor: '#6366f1' }]}>
+              <Users size={20} color="white" />
+            </View>
+            <View>
+              <Text style={[styles.verifyTitle, { color: colors.text }]}>Your Group</Text>
+              <Text style={[styles.verifySubtitle, { color: colors.textSecondary }]}>Create & manage your group</Text>
+            </View>
+          </View>
+          <ChevronRight size={20} color={colors.textSecondary} />
         </TouchableOpacity>
 
         {/* Quick Actions */}
@@ -259,6 +281,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   header: {
+    flex: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -271,9 +294,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-  },
-  settingsButton: {
-    padding: 8,
   },
   profileSection: {
     flexDirection: 'row',

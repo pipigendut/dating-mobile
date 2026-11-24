@@ -1,4 +1,5 @@
-import apiClient from './client';
+import apiClient from '../../lib/api';
+import { EntityResponse } from '../../shared/types/entity';
 import { MediaResponse } from './media';
 
 export interface ChatMetadata {
@@ -18,46 +19,51 @@ export interface Message {
   media?: MediaResponse;
   created_at: string;
   is_read: boolean;
-}
-
-export interface Participant {
-  id: string;
-  full_name: string;
-  profile_picture: string;
-  age?: number;
-  is_online: boolean;
-  is_verified?: boolean;
-  verified_at?: string;
+  sender_name?: string;
+  sender_photo_url?: string;
 }
 
 export interface Conversation {
   id: string;
-  user: Participant;
+  type: string;
+  title: string;
+  avatar_url: string;
+  avatar_urls?: string[];
   last_message?: Message;
   unread_count: number;
   is_typing: boolean;
   created_at?: string;
+  swiper_entity_id?: string;
+  entity?: EntityResponse;
 }
 
 export const chatApi = {
-  getConversations: async (limit: number = 20, offset: number = 0) => {
+  getConversations: async (limit: number = 20, cursor?: string) => {
     const response = await apiClient.get<Conversation[]>('/chat/conversations', {
-      params: { limit, offset },
+      params: { limit, cursor },
     });
     return response.data || [];
   },
 
-  getMessages: (conversationId: string, limit = 50, offset = 0) => 
+  getNewMatches: async (limit: number = 20, cursor?: string) => {
+    const response = await apiClient.get<Conversation[]>('/chat/new-matches', {
+      params: { limit, cursor },
+    });
+    return response.data || [];
+  },
+
+  getMessages: (conversationId: string, limit = 50, offset = 0) =>
     apiClient.get<Message[]>(`/chat/conversations/${conversationId}/messages`, {
       params: { limit, offset }
     }),
 
-  getOrCreateMatchConversation: (targetUserId: string) => 
-    apiClient.post<Conversation>(`/chat/conversations/match/${targetUserId}`),
+  getConversationByMatch: (matchId: string) =>
+    apiClient.get<Conversation>(`/chat/conversations/match/${matchId}`),
 
-  unmatchUser: async (targetUserId: string) => {
-    // The unmatch route is on the swipe service
-    const response = await apiClient.post<{ message: string }>(`/swipe/unmatch/${targetUserId}`);
+  unmatchUser: async (swiperEntityId: string, targetUserId: string) => {
+    const response = await apiClient.post<{ message: string }>(`/swipe/unmatch/${targetUserId}`, null, {
+      params: { swiper_entity_id: swiperEntityId }
+    });
     return response.data;
   },
 };

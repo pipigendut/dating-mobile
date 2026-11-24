@@ -1,4 +1,6 @@
+import 'react-native-gesture-handler';
 import React from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import AppNavigator from './navigation/AppNavigator';
@@ -8,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WebSocketProvider } from './providers/WebSocketProvider';
 import { useTheme } from '../shared/hooks/useTheme';
+import NotificationHandler from '../shared/components/NotificationHandler';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,6 +22,31 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Deep linking configuration
+const linking: any = {
+  prefixes: [
+    'swipee://',
+  ],
+  config: {
+    screens: {
+      Auth: {
+        screens: {
+          // Allow deeplinks to be queued even if not logged in
+        },
+      },
+      Main: {
+        path: 'main',
+        screens: {
+          Swipe: 'swipe',
+        },
+      },
+      // Maps swipee://invite/XYZ to InviteAccept screen with {token: 'XYZ'}
+      InviteAccept: 'invite/:token',
+      GroupManagement: 'group-management',
+    },
+  },
+};
 
 // Inner component so useTheme() can access the theme store (must be inside SafeAreaProvider)
 function ThemedNavigationContainer() {
@@ -36,8 +64,9 @@ function ThemedNavigationContainer() {
   };
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} linking={linking}>
       <AppNavigator />
+      <NotificationHandler />
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <ToastContainer />
     </NavigationContainer>
@@ -46,14 +75,16 @@ function ThemedNavigationContainer() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
-        <QueryClientProvider client={queryClient}>
-          <WebSocketProvider>
-            <ThemedNavigationContainer />
-          </WebSocketProvider>
-        </QueryClientProvider>
-      </KeyboardProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
+          <QueryClientProvider client={queryClient}>
+            <WebSocketProvider>
+              <ThemedNavigationContainer />
+            </WebSocketProvider>
+          </QueryClientProvider>
+        </KeyboardProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

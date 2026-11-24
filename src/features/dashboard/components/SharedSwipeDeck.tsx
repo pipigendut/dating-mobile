@@ -1,65 +1,61 @@
-import React, { useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import React, { useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import Swiper from 'react-native-deck-swiper';
 import { Heart, X, Star, RotateCcw } from 'lucide-react-native';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Profile } from '../../../data/mockProfiles';
-import { swipeService, UserSwipeProfileResponse, SwipeFilter } from '../../../services/api/swipe';
-import ProfileCard from './ProfileCard';
+import { useMutation } from '@tanstack/react-query';
+import { Profile } from '../../../shared/types/profile';
+import { swipeService, MatchResponse } from '../../../services/api/swipe';
 import ExpandedProfileModal from './ExpandedProfileModal';
 import MatchModal from './MatchModal';
 import { useUserStore } from '../../../store/useUserStore';
-import { useSubscriptionStatus } from '../../../services/api/monetization';
 import { useToastStore } from '../../../store/useToastStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { mapEntityToProfile } from '../../../utils/userMapper';
 import { useNavigation } from '@react-navigation/native';
 import { chatApi } from '../../../services/api/chat';
 
-interface SwipeCardsProps {
-  filters?: {
-    distance: number;
-    showMeOnly: boolean;
-    ageRange: number[];
-    gender: string[];
-    heightRange?: number[];
-    lookingFor?: string[];
-    interests?: string[];
-    explorerMode?: boolean;
-    latitude?: number;
-    longitude?: number;
-  };
+export interface SharedSwipeDeckProps {
+  swiperEntityId?: string;
+  rawProfiles: Profile[];
+  isLoading: boolean;
+  isFetching: boolean;
+  isError: boolean;
+  refetch: () => void;
+  emptyMessage: string;
+  emptySubtitle: string;
   isDetailMode: boolean;
   setIsDetailMode: (mode: boolean) => void;
-  onOpenSubscription?: () => void;
+  renderCard: (
+    card: Profile,
+    onToggleDetail: (mode: boolean, config?: { hideActions?: boolean }) => void
+  ) => React.ReactNode | null;
 }
 
-// Convert backend response to local Profile interface
-const mapUserToProfile = (u: UserSwipeProfileResponse): Profile => {
-  return {
-    id: u.id,
-    name: u.full_name,
-    age: u.age,
-    location: { city: u.location_city, country: u.location_country, distance: 0 },
-    height: u.height_cm,
-    bio: u.bio,
-    interests: u.interests?.map(i => `${i.icon || ''} ${i.name}`) || [],
-    photos: u.photos && u.photos.length > 0
-      ? u.photos.sort((a, b) => a.sort_order - b.sort_order).map(p => p.url)
-      : ['https://images.unsplash.com/photo-1544723795-3fb6469f5b39'], // Fallback image
-    verifiedAt: u.verified_at,
-    isPlusMember: false,
-    languages: u.languages?.map(l => l.name) || [],
-    lookingFor: u.relationship_type ? [u.relationship_type.name] : [],
-    gender: 'other',
-  };
-};
-
-export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onOpenSubscription }: SwipeCardsProps) {
+export default function SharedSwipeDeck({
+  swiperEntityId,
+  rawProfiles,
+  isLoading,
+  isFetching,
+  isError,
+  refetch,
+  emptyMessage,
+  emptySubtitle,
+  isDetailMode,
+  setIsDetailMode,
+  renderCard,
+}: SharedSwipeDeckProps) {
   const navigation = useNavigation<any>();
   const swiperRef = useRef<any>(null);
-  const queryClient = useQueryClient();
+  
   const [selectedProfile, setSelectedProfile] = React.useState<Profile | null>(null);
-  const [matchData, setMatchData] = React.useState<{ isVisible: boolean, matchedUser: Profile | null, matchedUserId?: string }>({
+  const [matchData, setMatchData] = React.useState<{ 
+    isVisible: boolean, 
+    matchedUser: Profile | null, 
+    matchedUserId?: string, 
+    matchId?: string,
+    isGroup?: boolean,
+    matchedEntityPhotos?: string[] 
+  }>({
     isVisible: false,
     matchedUser: null,
     matchedUserId: undefined,
@@ -67,84 +63,59 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
   const [deckKey, setDeckKey] = React.useState(0);
   const [swipedIds, setSwipedIds] = React.useState<Set<string>>(new Set());
   const [hideActionsInDetail, setHideActionsInDetail] = React.useState(false);
+  
   const { userData } = useUserStore();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const userPhoto = (userData.photos?.find(p => p.isMain) || userData.photos?.[0])?.url;
 
-  // Reset deck and clear swiped cache when profile is updated OR filters change
-  useEffect(() => {
-    console.log('[SwipeCards] Refreshing deck due to filter or profile update');
-    setSwipedIds(new Set());
-    setDeckKey(prev => prev + 1);
-  }, [userData.updatedAt, filters]);
+  // Apply swiped IDs filter
+  // We only re-filter when rawProfiles changes or a manual refresh (deckKey) occurs.
+  // This prevents the deck from being modified while the user is actively swiping,
+  // which causes the swiper to skip cards or display incorrect ones.
+  const profiles = React.useMemo(() => {
+    return rawProfiles.filter(p => !swipedIds.has(p.id));
+  }, [rawProfiles, deckKey]);
 
-
-  // 1. Fetch live candidates
-  const { data: candidatesResponse, isLoading, isError, refetch, isFetching } = useQuery({
-    queryKey: ['swipeCandidates', filters, userData.latitude, userData.longitude, userData.updatedAt],
-    queryFn: () => {
-      const apiFilter: SwipeFilter = {
-        distance: filters?.distance,
-        min_age: filters?.ageRange?.[0],
-        max_age: filters?.ageRange?.[1],
-        genders: filters?.gender,
-        interests: filters?.interests,
-        relationship_types: filters?.lookingFor,
-        latitude: filters?.explorerMode && filters?.latitude ? filters.latitude : userData.latitude,
-        longitude: filters?.explorerMode && filters?.longitude ? filters.longitude : userData.longitude,
-        min_height: filters?.heightRange?.[0],
-        max_height: filters?.heightRange?.[1],
-      };
-      return swipeService.getCandidates(apiFilter);
-    },
-  });
-
-  // Convert array
-  // Convert array and filter locally swiped IDs to prevent reappearance during race conditions
-  const profiles: Profile[] = React.useMemo(() => {
-    const list = candidatesResponse ? candidatesResponse.map(mapUserToProfile) : [];
-    return list.filter(p => !swipedIds.has(p.id));
-  }, [candidatesResponse, swipedIds]);
-
-  // TODO: Implement advanced frontend filtering or refetch based on filters
-
-  // 2. Mutations
   const swipeMutation = useMutation({
-    mutationFn: ({ swipedId, direction }: { swipedId: string, direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) =>
-      swipeService.swipe(swipedId, direction),
-    onSuccess: (data, variables) => {
-      // Optimistically decrement crush count when a CRUSH swipe succeeds
+    mutationFn: ({ swipedId, direction }: { swipedId: string, direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
+      if (!swiperEntityId) throw new Error('No swiper entity ID');
+      return swipeService.swipe(swiperEntityId, swipedId, direction);
+    },
+    onSuccess: (data: MatchResponse, variables) => {
       if (variables.direction === 'CRUSH') {
         useUserStore.getState().decrementConsumable('crush', 1);
       }
 
-      if (data.is_match && data.matched_user) {
+      if (data.is_match && data.matched_entity) {
+        const matchedEntity = data.matched_entity;
+        const isGroup = matchedEntity.type === 'group';
+        
         setMatchData({
           isVisible: true,
-          matchedUser: mapUserToProfile(data.matched_user),
-          matchedUserId: data.matched_user.id,
+          matchedUser: mapEntityToProfile(matchedEntity, {
+            latitude: userData.latitude ?? 0,
+            longitude: userData.longitude ?? 0,
+          }),
+          matchedUserId: matchedEntity.id,
+          matchId: data.match_id,
+          isGroup,
+          matchedEntityPhotos: matchedEntity.group?.main_photos,
         });
       }
 
-      // If we just swiped the last card, now is the safe time to refetch candidates.
-      // We check if the local filtered profiles list is now empty.
-      if (profiles.length === 0) {
-        setDeckKey(prev => prev + 1);
-        refetch();
+      if (profiles.length > 0 && swipedIds.size >= profiles.length + swipedIds.size - 1) {
+        // This is a rough check, but better to handle it in onSwipedAll
       }
     },
     onError: (err: any, variables: { swipedId: string; direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
       console.error('Swipe error:', err);
-      
-      // Remove from optimistic swipedIds so it reappears in the list
+
       setSwipedIds(prev => {
         const next = new Set(prev);
         next.delete(variables.swipedId);
         return next;
       });
 
-      // Rewind the card in UI if backend failed, using a tiny timeout 
-      // so the DOM reconciles the restored card before animating back
       setTimeout(() => {
         if (swiperRef.current) {
           swiperRef.current.swipeBack();
@@ -152,44 +123,20 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
       }, 50);
 
       const msg = err?.response?.data?.message || err?.response?.data?.error || 'Failed to record swipe';
-      const showToast = useToastStore.getState().showToast;
-
-      showToast(msg, 'error');
-    }
-  });
-
-  const undoMutation = useMutation({
-    mutationFn: swipeService.undoLastSwipe,
-    onSuccess: (undoneUser) => {
-      // Alert.alert('Undo Success', `Restored ${undoneUser.full_name} back to the deck`);
-      refetch(); // Reload deck to see the undone user at the top
-    },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.message || '';
-      if (msg.includes('premium')) {
-        Alert.alert(
-          'Premium Feature',
-          'Undo is exclusive to premium members. Upgrade now to never miss a match!',
-          [
-            { text: 'Later', style: 'cancel' },
-            { text: 'Upgrade', onPress: onOpenSubscription }
-          ]
-        );
-      } else {
-        Alert.alert('Cannot Undo', msg || 'Only one undo allowed per swipe action.');
-      }
+      useToastStore.getState().showToast(msg, 'error');
     }
   });
 
   const handleSwipeAll = () => {
     setIsDetailMode(false);
-    // Move refetch to swipeMutation.onSuccess to avoid race conditions with the last card
-    // setDeckKey(prev => prev + 1);
-    // refetch();
+    // When all are swiped, we force a refresh to get new cards
+    // and clear the session's swiped IDs so the filter can run again
+    setDeckKey(prev => prev + 1);
+    refetch();
   };
 
   const handleRefresh = () => {
-    setSwipedIds(new Set()); // Clear local filters on manual refresh
+    setSwipedIds(new Set());
     setDeckKey(prev => prev + 1);
     refetch();
   };
@@ -197,11 +144,16 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
   const handleSwipeAction = (index: number, direction: 'LIKE' | 'DISLIKE' | 'CRUSH') => {
     const swipedProfile = profiles[index];
     if (swipedProfile) {
-      // Optimistically add to swipedIds to prevent reappearance if refetch() returns stale data
       setSwipedIds(prev => new Set(prev).add(swipedProfile.id));
       swipeMutation.mutate({ swipedId: swipedProfile.id, direction });
     }
     setIsDetailMode(false);
+  };
+
+  const toggleDetail = (card: Profile, mode: boolean, config?: { hideActions?: boolean }) => {
+    setSelectedProfile(card);
+    setHideActionsInDetail(!!config?.hideActions);
+    setIsDetailMode(mode);
   };
 
   return (
@@ -214,22 +166,21 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
           </View>
         ) : isError || (profiles.length === 0 && !isFetching) ? (
           <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>No more profiles</Text>
-            <Text style={styles.emptySubtitle}>Check back later for new people!</Text>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>{emptyMessage}</Text>
+            <Text style={styles.emptySubtitle}>{emptySubtitle}</Text>
             <TouchableOpacity style={styles.refreshButton} onPress={handleRefresh}>
               <Text style={styles.refreshButtonText}>Refresh</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <Swiper
-            key={`deck_${deckKey}_${profiles.length > 0 ? profiles[0].id : 'empty'}`}
+            key={`deck_${deckKey}`}
             ref={swiperRef}
             cards={profiles}
-            renderCard={(card) => card ? <ProfileCard profile={card} onToggleDetail={(mode, config) => {
-              setSelectedProfile(card);
-              setHideActionsInDetail(!!config?.hideActions);
-              setIsDetailMode(mode);
-            }} /> : null}
+            renderCard={(card) => {
+              if (!card) return null;
+              return renderCard(card, (mode, config) => toggleDetail(card, mode, config));
+            }}
             onSwipedLeft={(index) => handleSwipeAction(index, 'DISLIKE')}
             onSwipedRight={(index) => handleSwipeAction(index, 'LIKE')}
             onSwipedTop={(index) => handleSwipeAction(index, 'CRUSH')}
@@ -240,9 +191,12 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
             disableBottomSwipe={true}
             cardIndex={0}
             backgroundColor={'transparent'}
-            stackSize={1}
-            showSecondCard={false}
-            stackSeparation={0}
+            stackSize={3}
+            showSecondCard={true}
+            stackSeparation={12}
+            stackScale={4}
+            cardHorizontalMargin={0}
+            cardVerticalMargin={40}
             overlayLabels={{
               left: {
                 title: 'NOPE',
@@ -321,7 +275,7 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
           onLike={() => swiperRef.current?.swipeRight()}
           onDislike={() => swiperRef.current?.swipeLeft()}
           onCrush={() => swiperRef.current?.swipeTop()}
-          showActions={false}
+          showActions={!hideActionsInDetail}
         />
       )}
 
@@ -330,20 +284,26 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
           isVisible={matchData.isVisible}
           onClose={() => setMatchData({ ...matchData, isVisible: false })}
           userPhoto={userPhoto}
-          matchedUserPhoto={matchData.matchedUser.photos[0]}
-          matchedUserName={matchData.matchedUser.name}
+          matchedUserPhoto={matchData.matchedUser?.mainPhoto || ''}
+          matchedUserName={matchData.isGroup ? matchData.matchedUser?.name || 'Group' : matchData.matchedUser?.name || ''}
+          isGroup={matchData.isGroup}
+          matchedEntityPhotos={matchData.matchedEntityPhotos}
           onSendMessage={async () => {
+            const mData = matchData;
             setMatchData({ ...matchData, isVisible: false });
-            if (!matchData.matchedUserId) return;
+            if (!mData.matchId) return;
             try {
-              const res = await chatApi.getOrCreateMatchConversation(matchData.matchedUserId);
+              const res = await chatApi.getConversationByMatch(mData.matchId);
               const conv = (res as any).data || res;
               navigation.navigate('ChatDetail', {
                 conversationId: conv.id,
-                participantName: matchData.matchedUser?.name || '',
-                participantPhoto: matchData.matchedUser?.photos[0] || '',
-                participantId: matchData.matchedUserId,
+                participantName: mData.matchedUser?.name || '',
+                participantPhoto: mData.matchedUser?.mainPhoto || '',
+                participantId: mData.matchedUserId,
                 isVerified: false,
+                swiperEntityId: conv.swiper_entity_id,
+                type: conv.type,
+                avatarUrls: conv.avatar_urls
               });
             } catch (e) {
               console.error('Failed to open chat', e);
@@ -353,7 +313,7 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
       )}
 
       {/* Action Buttons */}
-      {profiles.length > 0 && !isLoading && (
+      {profiles.length > 0 && !isLoading && !isFetching && (
         <View style={styles.buttonsContainer}>
           <TouchableOpacity
             style={[styles.button, styles.dislikeButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
@@ -366,14 +326,12 @@ export default function SwipeCards({ filters, isDetailMode, setIsDetailMode, onO
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.button, styles.rewindButton, { backgroundColor: colors.surface }]}
+            style={[styles.button, styles.rewindButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => {
-              undoMutation.mutate();
-              setIsDetailMode(false);
+              if (swiperRef.current) swiperRef.current.swipeBack();
             }}
-            disabled={undoMutation.isPending}
           >
-            <RotateCcw size={24} color={undoMutation.isPending ? "#9ca3af" : "#facc15"} />
+            <RotateCcw size={20} color={colors.textSecondary} strokeWidth={2.5} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -413,9 +371,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 15,
+    paddingBottom: 2,
     gap: 15,
-    zIndex: 100, // Ensure buttons stay on top of the modal
+    zIndex: 100,
   },
   button: {
     width: 60,
@@ -429,13 +387,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 2,
   },
-  rewindButton: {
-    width: 50,
-    height: 50,
-  },
   dislikeButton: {
     width: 65,
     height: 65,
+    borderWidth: 1,
+  },
+  rewindButton: {
+    width: 46,
+    height: 46,
     borderWidth: 1,
   },
   crushButton: {
@@ -457,8 +416,8 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#111827',
     marginBottom: 10,
+    textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 16,

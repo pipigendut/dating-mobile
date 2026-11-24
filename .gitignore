@@ -39,3 +39,11 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# env
+.env.development
+.env.production
+
+# Firebase
+google-services*.json
+GoogleService-Info*.plist

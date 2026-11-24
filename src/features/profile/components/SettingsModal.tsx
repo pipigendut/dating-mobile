@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, Linking, Alert, TextInput } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, Linking, Alert, TextInput, Platform } from 'react-native';
 import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Eye, Trash2, Smartphone, Sun, Moon, Monitor, Palette, Check } from 'lucide-react-native';
 import { useUserStore } from '../../../store/useUserStore';
 import { authService } from '../../../services/api/auth';
@@ -11,6 +11,11 @@ import { useBoostStore } from '../../../store/useBoostStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { useThemeStore, ThemeMode } from '../../../store/useThemeStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { useNotificationStore } from '../../../store/useNotificationStore';
+import { NotificationSettingsModal } from './NotificationSettingsModal';
+import { FCMService } from '../../../services/notifications/FCMService';
+import { deviceApi } from '../../../services/api/device';
+
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -22,14 +27,15 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const { resetChat } = useChatStore();
   const { reset: resetBoost } = useBoostStore();
   const queryClient = useQueryClient();
-  const [notifications, setNotifications] = useState(true);
   const [isAppIconModalOpen, setIsAppIconModalOpen] = useState(false);
   const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const { showToast } = useToastStore();
   const { themeMode, setThemeMode } = useThemeStore();
   const { colors, isDark } = useTheme();
+  const { pushEnabled } = useNotificationStore();
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to log out?', [
@@ -39,6 +45,8 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         style: 'destructive',
         onPress: async () => {
           try {
+            const deviceId = await FCMService.getUniqueDeviceId();
+            await deviceApi.deactivate(deviceId);
             await authService.logout();
           } catch (e) {
             console.error('Logout error:', e);
@@ -58,6 +66,8 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const confirmDelete = async () => {
     if (deleteConfirmText === 'DELETE') {
       try {
+        const deviceId = await FCMService.getUniqueDeviceId();
+        await deviceApi.deactivate(deviceId);
         await userService.deleteAccount();
         // Only run these on success
         await signOutWithGoogle();
@@ -74,6 +84,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       }
     }
   };
+
 
   const openURL = (url: string) => {
     Linking.openURL(url).catch((err) => console.error("Couldn't load page", err));
@@ -123,17 +134,18 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     <Text style={[styles.itemValue, { color: colors.textSecondary }]}>{userData.email || 'maul@example.com'}</Text>
                   </View>
 
-                  <View style={[styles.item, { borderBottomColor: colors.border }]}>
+                  <TouchableOpacity
+                    style={[styles.item, { borderBottomColor: colors.border }]}
+                    onPress={() => setIsNotifModalOpen(true)}
+                  >
                     <View style={styles.itemLeft}>
-                      <Bell size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Push Notifications</Text>
+                      <Bell size={20} color={pushEnabled ? '#6C63FF' : colors.textSecondary} />
+                      <View>
+                        <Text style={[styles.itemLabel, { color: colors.text }]}>Push Notifications</Text>
+                      </View>
                     </View>
-                    <Switch
-                      value={notifications}
-                      onValueChange={setNotifications}
-                      trackColor={{ false: colors.border, true: colors.primary }}
-                    />
-                  </View>
+                    <ChevronRight size={18} color={colors.textSecondary} />
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -152,13 +164,13 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     </View>
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => setIsAppIconModalOpen(true)}>
+                  {/* <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => setIsAppIconModalOpen(true)}>
                     <View style={styles.itemLeft}>
                       <Smartphone size={20} color={colors.textSecondary} />
                       <Text style={[styles.itemLabel, { color: colors.text }]}>Change App Icon</Text>
                     </View>
                     <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
+                  </TouchableOpacity> */}
 
                   <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => setIsDeleteModalOpen(true)}>
                     <View style={styles.itemLeft}>
@@ -204,6 +216,12 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           </View>
         </View>
       </Modal>
+
+      {/* Push Notification Settings Modal */}
+      <NotificationSettingsModal
+        isOpen={isNotifModalOpen}
+        onClose={() => setIsNotifModalOpen(false)}
+      />
 
       {/* Change App Icon Modal */}
       <Modal visible={isAppIconModalOpen} transparent animationType="fade">

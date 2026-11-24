@@ -12,29 +12,38 @@ import {
   Modal,
   Linking,
 } from 'react-native';
-import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Play } from 'lucide-react-native';
+import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift, Play } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
 import { useRoute, useNavigation } from '@react-navigation/native';
+import { GifPicker } from '../components/GifPicker';
+import { Gif } from '../../../services/api/gif/types';
 import { useChatStore } from '../../../store/useChatStore';
 import { useWebSocket } from '../../../shared/hooks/useWebSocket';
 import { useUserStore } from '../../../store/useUserStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { NotifeeService } from '../../../services/notifications/NotifeeService';
 import { Alert } from 'react-native';
-import { userService } from '../../../services/api/user';
+import { entityApi } from '../../../services/api/entity';
+import { Profile } from '../../../shared/types/profile';
+import { DEFAULT_IMAGES } from '../../../shared/constants/images';
+import { getImageSource } from '../../../shared/utils/image';
+import { mapEntityToProfile } from '../../../utils/userMapper';
+import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
 import { uploadMedia } from '../../../services/mediaUpload';
 import { compressImage } from '../../../shared/utils/imageCompressor';
-import { mapApiUserToProfile } from '../../../utils/userMapper';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
-import { Profile } from '../../../data/mockProfiles';
 
-const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, handleAttach, isAttaching }: any) => {
+const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching }: any) => {
   return (
     <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-      <TouchableOpacity style={styles.attachButton}>
+      <TouchableOpacity
+        style={styles.attachButton}
+        onPress={() => handleToggleGifs()}
+      >
         <Smile color={colors.textSecondary} size={24} />
       </TouchableOpacity>
 
@@ -67,13 +76,15 @@ const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, ha
 export default function ChatDetailScreen() {
   const { colors, isDark } = useTheme();
   const route = useRoute();
-  const navigation = useNavigation();
-  const { conversationId, participantName, participantPhoto, isVerified, participantId } = route.params as any;
+  const navigation = useNavigation<any>();
+  const { conversationId, participantName, participantPhoto, isVerified, participantId, type, avatarUrls, swiperEntityId } = route.params as any;
 
   const [inputText, setInputText] = useState('');
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [isProfileVisible, setIsProfileVisible] = useState(false);
   const [showActionSheet, setShowActionSheet] = useState(false);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+  const [showGifPicker, setShowGifPicker] = useState(false);
   const { messages, fetchMessages, addMessage, activeConversationId, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, hasMoreMessages, isLoading } = useChatStore();
   const { sendMessage, sendTyping, sendReadReceipt } = useWebSocket();
   const [isAttaching, setIsAttaching] = useState(false);
@@ -94,10 +105,8 @@ export default function ChatDetailScreen() {
   useKeyboardHandler({
     onStart: (e) => {
       'worklet';
-      // Langsung tembak ke tinggi akhir keyboard
       keyboardHeight.value = Math.abs(e.height);
     },
-    // Kosongkan onMove agar tidak mengikuti animasi sistem per frame
     onMove: (e) => {
       'worklet';
     },
@@ -113,14 +122,14 @@ export default function ChatDetailScreen() {
 
   useEffect(() => {
     setActiveConversationId(conversationId);
-    
-    // Only fetch if we don't have messages yet or it's the first mount for this id
+
     if (!messages[conversationId] || isInitialLoad.current) {
       fetchMessages(conversationId);
       isInitialLoad.current = false;
     }
-    
+
     resetUnreadCount(conversationId);
+    NotifeeService.cancelConversationNotifications(conversationId);
 
     return () => {
       setActiveConversationId(null);
@@ -134,9 +143,7 @@ export default function ChatDetailScreen() {
     if (conversationMessages.length > 0) {
       const lastMessage = conversationMessages[0];
       if (lastMessage.sender_id !== userData.id) {
-        // Send read receipt to server
         sendReadReceipt(conversationId, lastMessage.id);
-        // Reset unread count locally for immediate feedback
         resetUnreadCount(conversationId);
       }
     }
@@ -221,13 +228,24 @@ export default function ChatDetailScreen() {
     }
   };
 
+  const handleToggleGifs = () => {
+    setShowGifPicker(!showGifPicker);
+  };
+
+  const handleGifSelect = (gif: Gif) => {
+    sendMessage(conversationId, gif.url, 'gif');
+    setShowGifPicker(false);
+  };
+
   const handleMore = () => {
     setShowActionSheet(true);
   };
 
   const handleUnmatch = () => {
     setShowActionSheet(false);
-    if (!participantId || !conversationId) return;
+    if (!participantId || !conversationId) {
+      return;
+    }
 
     Alert.alert(
       'Unmatch User',
@@ -239,7 +257,7 @@ export default function ChatDetailScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await unmatchUser(participantId, conversationId);
+              await unmatchUser(participantId, conversationId, swiperEntityId);
               navigation.goBack();
             } catch (err) {
               Alert.alert('Error', 'Failed to unmatch user. Please try again later.');
@@ -252,14 +270,25 @@ export default function ChatDetailScreen() {
 
   const handleViewProfile = async () => {
     if (!participantId) return;
+    setIsLoadingProfile(true);
     try {
-      const resp = await userService.getProfile(participantId);
-      const mapped = mapApiUserToProfile(resp);
-      setSelectedProfile(mapped);
+      const entity = await entityApi.getEntity(participantId);
+      const profile = mapEntityToProfile(entity, {
+        latitude: userData.latitude || 0,
+        longitude: userData.longitude || 0
+      });
+
+      if (!profile) {
+        throw new Error('Invalid entity data');
+      }
+
+      setSelectedProfile(profile);
       setIsProfileVisible(true);
     } catch (err) {
       console.error('Failed to fetch profile:', err);
       Alert.alert('Error', 'Could not load profile details');
+    } finally {
+      setIsLoadingProfile(false);
     }
   };
 
@@ -277,15 +306,14 @@ export default function ChatDetailScreen() {
     );
   };
 
-  // Image/GIF messages render inline; a video opens in the system player.
+  // Uploaded attachments: an image renders inline, a video opens in the system
+  // player. (GIFs come from the GIF provider and are rendered separately.)
   const renderAttachment = (item: any) => {
     const media = item.media;
-    const imageUri = item.type === 'gif' ? item.content : (item.type === 'image' ? media?.url : undefined);
+    const imageUri = item.type === 'image' ? media?.url : undefined;
 
     if (imageUri) {
-      const width = media?.width || item.metadata?.image_width;
-      const height = media?.height || item.metadata?.image_height;
-      const aspectRatio = width && height ? width / height : 1;
+      const aspectRatio = media?.width && media?.height ? media.width / media.height : 1;
       return <Image source={{ uri: imageUri }} style={[styles.attachmentImage, { aspectRatio }]} resizeMode="cover" />;
     }
 
@@ -306,25 +334,49 @@ export default function ChatDetailScreen() {
 
   const renderMessage = ({ item }: { item: any }) => {
     const isMine = item.sender_id === userData.id;
+    const isGroup = type === 'group';
 
     return (
       <View style={[styles.messageWrapper, isMine ? styles.myMessageWrapper : styles.theirMessageWrapper]}>
-        <View style={[styles.messageBubble, isMine ? styles.myBubble : [styles.theirBubble, { backgroundColor: colors.surface, borderColor: colors.border }]]}>
-          {renderAttachment(item)}
-          {!!item.content && item.type !== 'gif' && (
-            <Text style={[styles.messageText, isMine ? styles.myMessageText : [styles.theirMessageText, { color: colors.text }]]}>
-              {item.content}
+        {!isMine && isGroup && (
+          <Image
+            source={getImageSource(item.sender_photo_url, DEFAULT_IMAGES.USER_AVATAR)}
+            style={styles.messageSenderAvatar}
+          />
+        )}
+        <View style={[styles.messageContentContainer, isMine ? { alignItems: 'flex-end' } : { alignItems: 'flex-start' }]}>
+          {!isMine && isGroup && (
+            <Text style={[styles.messageSenderName, { color: colors.textSecondary }]}>
+              {item.sender_name?.split(' ')[0]}
             </Text>
           )}
-          <View style={styles.messageFooter}>
-            <Text style={[styles.timestamp, isMine ? styles.myTimestamp : styles.theirTimestamp]}>
-              {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            </Text>
-            {isMine && (
-              <View style={styles.statusIcon}>
-                {item.is_read ? <CheckCheck size={12} color="#fff" /> : <Check size={12} color="#fff" />}
-              </View>
+          <View style={[styles.messageBubble, isMine ? styles.myBubble : [styles.theirBubble, { backgroundColor: colors.surface, borderColor: colors.border }]]}>
+            {item.type === 'gif' ? (
+              <Image
+                source={{ uri: item.content }}
+                style={[styles.gifContent, { aspectRatio: item.metadata?.image_width && item.metadata?.image_height ? item.metadata.image_width / item.metadata.image_height : 1 }]}
+                resizeMode="contain"
+              />
+            ) : (
+              <>
+                {renderAttachment(item)}
+                {!!item.content && (
+                  <Text style={[styles.messageText, isMine ? styles.myMessageText : [styles.theirMessageText, { color: colors.text }]]}>
+                    {item.content}
+                  </Text>
+                )}
+              </>
             )}
+            <View style={styles.messageFooter}>
+              <Text style={[styles.timestamp, isMine ? styles.myTimestamp : styles.theirTimestamp]}>
+                {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </Text>
+              {isMine && (
+                <View style={styles.statusIcon}>
+                  {item.is_read ? <CheckCheck size={12} color="#fff" /> : <Check size={12} color="#fff" />}
+                </View>
+              )}
+            </View>
           </View>
         </View>
       </View>
@@ -340,7 +392,14 @@ export default function ChatDetailScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.headerInfo} onPress={handleViewProfile}>
-            <Image source={{ uri: participantPhoto }} style={[styles.avatar, { backgroundColor: colors.surface }]} />
+            {type === 'group' && avatarUrls && avatarUrls.length > 0 ? (
+              <GroupGridPhoto
+                photos={avatarUrls}
+                style={[styles.avatar, { backgroundColor: colors.surface }]}
+              />
+            ) : (
+              <Image source={getImageSource(participantPhoto, DEFAULT_IMAGES.USER_AVATAR)} style={[styles.avatar, { backgroundColor: colors.surface }]} />
+            )}
             <View style={{ flex: 1, justifyContent: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={[styles.headerName, { color: colors.text }]} numberOfLines={1}>{participantName}</Text>
@@ -382,9 +441,17 @@ export default function ChatDetailScreen() {
           inputText={inputText}
           handleInputChange={handleInputChange}
           handleSend={handleSend}
+          handleToggleGifs={handleToggleGifs}
           handleAttach={handleAttach}
           isAttaching={isAttaching}
         />
+
+        {showGifPicker && (
+          <GifPicker
+            onGifSelect={handleGifSelect}
+            onClose={() => setShowGifPicker(false)}
+          />
+        )}
       </Animated.View>
 
       {isProfileVisible && selectedProfile && (
@@ -494,13 +561,32 @@ const styles = StyleSheet.create({
   },
   messageWrapper: {
     marginVertical: 4,
-    maxWidth: '80%',
+    paddingVertical: 4,
+    flexDirection: 'row',
+    width: '100%',
   },
   myMessageWrapper: {
-    alignSelf: 'flex-end',
+    justifyContent: 'flex-end',
   },
   theirMessageWrapper: {
-    alignSelf: 'flex-start',
+    justifyContent: 'flex-start',
+  },
+  messageContentContainer: {
+    maxWidth: '80%',
+  },
+  messageSenderAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    marginRight: 8,
+    alignSelf: 'flex-end',
+    marginBottom: 2,
+  },
+  messageSenderName: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginLeft: 4,
+    marginBottom: 2,
   },
   messageBubble: {
     paddingHorizontal: 16,
@@ -556,6 +642,11 @@ const styles = StyleSheet.create({
   },
   theirMessageText: {
     color: '#1f2937',
+  },
+  gifContent: {
+    width: 200,
+    height: 200,
+    borderRadius: 12,
   },
   messageFooter: {
     flexDirection: 'row',

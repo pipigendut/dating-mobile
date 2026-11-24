@@ -7,6 +7,7 @@ import { authEvents } from '../../utils/authEvents';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useBoostStore } from '../../store/useBoostStore';
 import { useTheme } from '../../shared/hooks/useTheme';
+import { useNotificationStore } from '../../store/useNotificationStore';
 
 // Screens
 import HomeScreen from '../../features/dashboard/screens/HomeScreen';
@@ -18,6 +19,8 @@ import EditProfileScreen from '../../features/profile/screens/EditProfileScreen'
 import LoginScreen from '../../features/auth/screens/LoginScreen';
 import OnboardingScreen from '../../features/onboarding/screens/OnboardingScreen';
 import FaceVerificationScreen from '../../features/face-verification/screens/FaceVerificationScreen';
+import GroupManagementScreen from '../../features/profile/screens/GroupManagementScreen';
+import InviteAcceptScreen from '../../features/dashboard/screens/InviteAcceptScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -85,13 +88,15 @@ function DashboardTabs() {
 export default function AppNavigator() {
   const { isLoggedIn, isRegistering, userStatus, initialize, resetUser } = useUserStore();
   const { initialize: initializeTheme } = useThemeStore();
+  const { initialize: initializeNotifications } = useNotificationStore();
   const { colors } = useTheme();
   const [isInitializing, setIsInitializing] = React.useState(true);
 
   React.useEffect(() => {
     Promise.all([
       initialize(),
-      initializeTheme()
+      initializeTheme(),
+      initializeNotifications(),
     ]).finally(() => setIsInitializing(false));
   }, []);
   
@@ -120,6 +125,8 @@ export default function AppNavigator() {
         <Stack.Group>
           <Stack.Screen name="Main" component={DashboardTabs} />
           <Stack.Screen name="ChatDetail" component={ChatDetailScreen} />
+          <Stack.Screen name="GroupManagement" component={GroupManagementScreen} />
+          <Stack.Screen name="InviteAccept" component={InviteAcceptScreen} />
           <Stack.Screen name="FaceVerification" component={FaceVerificationScreen} />
         </Stack.Group>
       )}
