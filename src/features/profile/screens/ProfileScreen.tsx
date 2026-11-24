@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Settings as SettingsIcon, Edit2, Shield, ChevronRight, Zap, Star, Check, CheckCircle2, Lock, Terminal, Users } from 'lucide-react-native';
+import { Settings as SettingsIcon, Edit2, Shield, ChevronRight, Zap, Star, Check, CheckCircle2, Lock, Users } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useUserStore } from '../../../store/useUserStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
@@ -17,8 +17,6 @@ import CrushModal from '../components/CrushModal';
 import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal';
 import VerifyAccountModal from '../components/VerifyAccountModal';
 import SettingsModal from '../components/SettingsModal';
-import { AdminPanel } from '../../dashboard/components/AdminPanel';
-import { useAdminConfigs } from '../../../services/api/admin';
 
 export default function ProfileScreen() {
   const navigation = useNavigation<any>();
@@ -30,14 +28,11 @@ export default function ProfileScreen() {
   const [showSubscription, setShowSubscription] = useState(false);
   const [showVerify, setShowVerify] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [showAdminPanel, setShowAdminPanel] = useState(false);
 
   const boostCount = userData.consumables?.find((c) => c.itemType === 'boost')?.amount || 0;
   const crushCount = userData.consumables?.find((c) => c.itemType === 'crush')?.amount || 0;
 
   // Check if user is an admin by seeing if they can load the admin configs
-  const { data: adminConfigs, isSuccess: isAdminConfigsLoaded } = useAdminConfigs();
-  const isWhitelisted = !!adminConfigs && isAdminConfigsLoaded;
 
   const getFeatureValue = (planName: string, featureKey: string) => {
     const plan = plans?.find(p => p.name.toLowerCase() === planName.toLowerCase());
@@ -71,14 +66,6 @@ export default function ProfileScreen() {
         <View style={[styles.header, { backgroundColor: colors.surface }]}>
           <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
           <View style={styles.headerActions}>
-            {isWhitelisted && (
-              <TouchableOpacity
-                onPress={() => setShowAdminPanel(true)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Terminal size={20} color="#FF6B35" />
-              </TouchableOpacity>
-            )}
             <TouchableOpacity onPress={() => setShowSettings(true)}>
               <SettingsIcon size={24} color={colors.text} />
             </TouchableOpacity>
@@ -266,7 +253,6 @@ export default function ProfileScreen() {
         />
         <VerifyAccountModal isOpen={showVerify} onClose={() => setShowVerify(false)} />
         <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
-        <AdminPanel isVisible={showAdminPanel} onClose={() => setShowAdminPanel(false)} />
       </ScrollView>
     </ScreenLayout>
   );

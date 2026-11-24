@@ -2,13 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { X, CheckCircle2, ShieldCheck, AlertTriangle, Camera as CameraIcon } from 'lucide-react-native';
+import { X, CheckCircle2, ShieldCheck, AlertTriangle, Camera as CameraIcon, Clock } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useUserStore } from '../../../store/useUserStore';
 import * as ImageManipulator from 'expo-image-manipulator';
-import apiClient from '../../../lib/api';
-import { mapUserResponseToData } from '../../../utils/userMapper';
 import { getImageSource } from '../../../shared/utils/image';
+import { uploadMedia } from '../../../services/mediaUpload';
+import { verificationService, VerificationMode } from '../../../services/api/verification';
+
+type Status = 'loading' | 'align' | 'countdown' | 'matching' | 'verified' | 'failed' | 'pending' | 'limit_exceeded';
 
 export default function FaceVerificationScreen() {
   const { colors } = useTheme();
@@ -19,10 +21,44 @@ export default function FaceVerificationScreen() {
 
   const mainPhoto = userData.photos?.find((p: any) => p.isMain);
 
-  const [status, setStatus] = useState<'align' | 'countdown' | 'matching' | 'verified' | 'failed' | 'limit_exceeded'>('align');
+  const [status, setStatus] = useState<Status>('loading');
   const [countdown, setCountdown] = useState(3);
   const [isProcessing, setIsProcessing] = useState(false);
   const [matchProgress, setMatchProgress] = useState(0);
+  // Whether the selfie is checked by the face matcher (auto) or reviewed by our team (manual).
+  const [mode, setMode] = useState<VerificationMode>('auto');
+  // The reason given when a request was rejected.
+  const [rejectionNote, setRejectionNote] = useState<string>();
+
+  // Where does the user stand? A request may be waiting for review, or a
+  // review may have finished since the user last looked.
+  useEffect(() => {
+    let cancelled = false;
+    verificationService
+      .getLatest()
+      .then(({ mode: currentMode, request }) => {
+        if (cancelled) return;
+        setMode(currentMode);
+        if (request?.status === 'pending') {
+          setStatus('pending');
+        } else if (request?.status === 'approved' || userData.verifiedAt) {
+          if (request?.reviewed_at) setUserData({ verifiedAt: request.reviewed_at });
+          setStatus('verified');
+        } else if (request?.status === 'rejected' && request.mode === 'manual') {
+          // An admin's decision the user may not have seen yet.
+          setRejectionNote(request.review_note);
+          setStatus('failed');
+        } else {
+          setStatus('align');
+        }
+      })
+      .catch(() => !cancelled && setStatus('align'));
+    return () => {
+      cancelled = true;
+    };
+    // Only on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Handle countdown
   useEffect(() => {
@@ -66,32 +102,26 @@ export default function FaceVerificationScreen() {
 
       setMatchProgress(50);
 
-      const formData = new FormData();
-      // @ts-ignore
-      formData.append('photo', {
-        uri: manipulated.uri,
-        name: 'verification.jpg',
-        type: 'image/jpeg',
+      // The selfie goes through the media flow like any upload, as a private file.
+      const mediaId = await uploadMedia(manipulated.uri, {
+        purpose: 'verification_selfie',
+        mimeType: 'image/jpeg',
+        meta: { width: manipulated.width, height: manipulated.height },
       });
 
-      setMatchProgress(70);
+      setMatchProgress(80);
 
-      const response = await apiClient.post('/users/verify-face', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-
+      const request = await verificationService.submit(mediaId);
+      setMode(request.mode);
       setMatchProgress(100);
 
-      if (response.data && response.data.is_match) {
+      if (request.status === 'approved') {
+        setUserData({ verifiedAt: request.reviewed_at ?? new Date().toISOString() });
         setStatus('verified');
-        if (response.data.user) {
-          setUserData(mapUserResponseToData(response.data.user));
-        } else {
-          setUserData({ verifiedAt: new Date().toISOString() });
-        }
+      } else if (request.status === 'pending') {
+        setStatus('pending');
       } else {
+        setRejectionNote(request.review_note);
         setStatus('failed');
       }
     } catch (error: any) {
@@ -99,7 +129,11 @@ export default function FaceVerificationScreen() {
       
       if (error.response?.status === 429) {
         setStatus('limit_exceeded');
+      } else if (error.response?.status === 409) {
+        // Already waiting for review, or already verified.
+        setStatus(userData.verifiedAt ? 'verified' : 'pending');
       } else {
+        setRejectionNote(error.response?.data?.message);
         setStatus('failed');
       }
     } finally {
@@ -130,7 +164,27 @@ export default function FaceVerificationScreen() {
         </View>
       </View>
       
-      {status === 'verified' ? (
+      {status === 'loading' ? (
+        <View style={styles.resultContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : status === 'pending' ? (
+        <View style={styles.resultContainer}>
+          <View style={[styles.successIconBg, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
+            <Clock size={80} color="#3b82f6" />
+          </View>
+          <Text style={[styles.resultTitle, { color: colors.text }]}>Selfie Received</Text>
+          <Text style={[styles.resultSub, { color: colors.textSecondary }]}>
+            Our team is reviewing your selfie. You will get the verified badge as soon as it is approved, usually within a day.
+          </Text>
+          <TouchableOpacity
+            style={[styles.doneBtn, { backgroundColor: colors.primary }]}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.doneBtnText}>Return to Profile</Text>
+          </TouchableOpacity>
+        </View>
+      ) : status === 'verified' ? (
         <View style={styles.resultContainer}>
           <View style={styles.successIconBg}>
             <CheckCircle2 size={80} color="#10b981" />
@@ -150,11 +204,12 @@ export default function FaceVerificationScreen() {
           </View>
           <Text style={[styles.resultTitle, { color: colors.text }]}>Verification Failed</Text>
           <Text style={[styles.resultSub, { color: colors.textSecondary }]}>
-            The face captured does not match your profile photo. Please try again in better lighting.
+            {rejectionNote || 'The face captured does not match your profile photo. Please try again in better lighting.'}
           </Text>
           <TouchableOpacity 
             style={[styles.doneBtn, { backgroundColor: colors.primary }]}
             onPress={() => {
+              setRejectionNote(undefined);
               setStatus('align');
               setMatchProgress(0);
             }}
@@ -212,7 +267,7 @@ export default function FaceVerificationScreen() {
             <Text style={[styles.instruction, { color: colors.text }]}>
               {status === 'align' && "Align your face in the frame"}
               {status === 'countdown' && `Hold still... ${countdown}`}
-              {status === 'matching' && `Analyzing Match: ${matchProgress}%`}
+              {status === 'matching' && (mode === 'manual' ? `Sending: ${matchProgress}%` : `Analyzing Match: ${matchProgress}%`)}
             </Text>
             
             {status === 'align' && (
@@ -229,7 +284,9 @@ export default function FaceVerificationScreen() {
           {status === 'matching' && (
             <View style={styles.loadingOverlay}>
               <ActivityIndicator size="large" color={colors.primary} />
-              <Text style={[styles.loadingText, { color: 'white' }]}>Comparing biometric data...</Text>
+              <Text style={[styles.loadingText, { color: 'white' }]}>
+                {mode === 'manual' ? 'Sending your selfie for review...' : 'Comparing biometric data...'}
+              </Text>
             </View>
           )}
         </>

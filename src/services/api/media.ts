@@ -1,7 +1,7 @@
 import apiClient from '../../lib/api';
 
 /** What a media file is uploaded for. The backend applies a policy per purpose. */
-export type MediaPurpose = 'profile_photo' | 'chat_attachment';
+export type MediaPurpose = 'profile_photo' | 'chat_attachment' | 'verification_selfie';
 
 export interface CreateMediaUploadRequest {
   purpose: MediaPurpose;
