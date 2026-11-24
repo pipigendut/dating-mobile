@@ -10,7 +10,17 @@ import { getImageSource } from '../../../shared/utils/image';
 import { uploadMedia } from '../../../services/mediaUpload';
 import { verificationService, VerificationMode } from '../../../services/api/verification';
 
-type Status = 'loading' | 'align' | 'countdown' | 'matching' | 'verified' | 'failed' | 'pending' | 'limit_exceeded';
+type Status =
+  | 'loading'
+  | 'align'
+  | 'countdown'
+  | 'matching'
+  | 'verified'
+  | 'failed'
+  | 'pending'
+  | 'limit_exceeded'
+  // The server could not check the selfie (e.g. the matcher is down).
+  | 'unavailable';
 
 export default function FaceVerificationScreen() {
   const { colors } = useTheme();
@@ -129,6 +139,9 @@ export default function FaceVerificationScreen() {
       
       if (error.response?.status === 429) {
         setStatus('limit_exceeded');
+      } else if (error.response?.status === 503) {
+        // Nothing was wrong with the selfie, and the attempt was not counted.
+        setStatus('unavailable');
       } else if (error.response?.status === 409) {
         // Already waiting for review, or already verified.
         setStatus(userData.verifiedAt ? 'verified' : 'pending');
@@ -210,6 +223,25 @@ export default function FaceVerificationScreen() {
             style={[styles.doneBtn, { backgroundColor: colors.primary }]}
             onPress={() => {
               setRejectionNote(undefined);
+              setStatus('align');
+              setMatchProgress(0);
+            }}
+          >
+            <Text style={styles.doneBtnText}>Try Again</Text>
+          </TouchableOpacity>
+        </View>
+      ) : status === 'unavailable' ? (
+        <View style={styles.resultContainer}>
+          <View style={[styles.successIconBg, { backgroundColor: 'rgba(245, 158, 11, 0.1)' }]}>
+            <AlertTriangle size={80} color="#f59e0b" />
+          </View>
+          <Text style={[styles.resultTitle, { color: colors.text }]}>Verification Unavailable</Text>
+          <Text style={[styles.resultSub, { color: colors.textSecondary }]}>
+            We couldn't check your selfie right now. This attempt didn't count toward your daily limit. Please try again in a few minutes.
+          </Text>
+          <TouchableOpacity
+            style={[styles.doneBtn, { backgroundColor: colors.primary }]}
+            onPress={() => {
               setStatus('align');
               setMatchProgress(0);
             }}
