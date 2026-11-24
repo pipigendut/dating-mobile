@@ -14,8 +14,15 @@ import * as Device from 'expo-device';
 import * as Application from 'expo-application';
 import { deviceApi } from '../api/device';
 import { NotifeeService } from './NotifeeService';
+import { useUserStore } from '../../store/useUserStore';
 
-export type NotificationType = 'new_match' | 'new_message' | 'new_like' | 'new_crush';
+export type NotificationType =
+  | 'new_match'
+  | 'new_message'
+  | 'new_like'
+  | 'new_crush'
+  // An admin approved or rejected the user's face verification.
+  | 'verification_result';
 
 export interface NotificationData {
   notification_type?: NotificationType;
@@ -24,6 +31,9 @@ export interface NotificationData {
   sender_id?: string;
   sender_name?: string;
   type?: string;
+  // verification_result only
+  request_id?: string;
+  status?: 'approved' | 'rejected';
 }
 
 const messagingInstance = getMessaging();
@@ -155,6 +165,12 @@ export class FCMService {
         navigation.navigate('Main', { screen: 'Likes' });
         break;
 
+      case 'verification_result':
+        // The screen loads the latest request and shows the outcome (and the
+        // reviewer's reason when it was rejected).
+        navigation.navigate('FaceVerification');
+        break;
+
       default:
         break;
     }
@@ -174,6 +190,11 @@ export class FCMService {
       console.log('[FCMService] Foreground message received:', data?.notification_type);
 
       // Show differentiated local notification via Notifee
+      // Show the badge straight away instead of on the next profile load.
+      if (data?.notification_type === 'verification_result' && data.status === 'approved') {
+        useUserStore.getState().setUserData({ verifiedAt: new Date().toISOString() });
+      }
+
       if (data?.notification_type) {
         const title = notif?.title ?? getTitleForType(data.notification_type);
         const body = notif?.body ?? getBodyForType(data.notification_type);
@@ -225,6 +246,7 @@ function getTitleForType(type: NotificationType): string {
     case 'new_match': return "It's a Match!";
     case 'new_like': return 'Someone liked you!';
     case 'new_crush': return 'You got a Crush!';
+    case 'verification_result': return 'Verification update';
     case 'new_message':
     default: return 'New Message';
   }
@@ -235,6 +257,7 @@ function getBodyForType(type: NotificationType): string {
     case 'new_match': return 'You have a new match! Start the conversation.';
     case 'new_like': return 'Someone liked your profile. Go check them out!';
     case 'new_crush': return 'Someone sent you a Crush! They really like you.';
+    case 'verification_result': return 'Your face verification was reviewed. Tap to see the result.';
     case 'new_message':
     default: return 'You have a new message.';
   }

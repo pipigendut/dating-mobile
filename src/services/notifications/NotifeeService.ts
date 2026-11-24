@@ -13,6 +13,7 @@ export const CHANNEL_ID = {
   MATCHES:  'channel_matches',
   LIKES:    'channel_likes',
   CRUSHES:  'channel_crushes',
+  ACCOUNT:  'channel_account',
 } as const;
 
 // ─── Channel config per type ──────────────────────────────────────────────────
@@ -44,6 +45,12 @@ const CHANNEL_CONFIG: Record<
     lightColor: '#FF6B6B',
     vibration: true,
   },
+  [CHANNEL_ID.ACCOUNT]: {
+    name: 'Account',
+    importance: AndroidImportance.HIGH,
+    lightColor: '#2ECC71',
+    vibration: true,
+  },
 };
 
 // Map notification_type → channel id
@@ -52,6 +59,7 @@ function channelForType(type: NotificationType): typeof CHANNEL_ID[keyof typeof 
     case 'new_match':   return CHANNEL_ID.MATCHES;
     case 'new_like':    return CHANNEL_ID.LIKES;
     case 'new_crush':   return CHANNEL_ID.CRUSHES;
+    case 'verification_result': return CHANNEL_ID.ACCOUNT;
     case 'new_message':
     default:            return CHANNEL_ID.MESSAGES;
   }
@@ -63,6 +71,7 @@ const EMOJI_PREFIX: Record<NotificationType, string> = {
   new_match:   '💘',
   new_like:    '❤️',
   new_crush:   '🔥',
+  verification_result: '',
 };
 
 export class NotifeeService {
@@ -100,9 +109,10 @@ export class NotifeeService {
   ): Promise<void> {
     const type = data.notification_type ?? 'new_message';
 
-    // Check master + per-channel preference
+    // Check master + per-channel preference. Account notices (a verification
+    // decision) are not marketing or social noise, so they always show.
     const { isTypeEnabled } = useNotificationStore.getState();
-    if (!isTypeEnabled(type)) return;
+    if (type !== 'verification_result' && !isTypeEnabled(type)) return;
 
     const channelId = channelForType(type);
     const emoji = EMOJI_PREFIX[type] ?? '';
