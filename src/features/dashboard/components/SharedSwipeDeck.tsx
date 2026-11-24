@@ -6,6 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Profile } from '../../../shared/types/profile';
 import { swipeService, MatchResponse } from '../../../services/api/swipe';
 import ExpandedProfileModal from './ExpandedProfileModal';
+import { useConfirmBlock } from '../../../shared/hooks/useConfirmBlock';
 import MatchModal from './MatchModal';
 import { useUserStore } from '../../../store/useUserStore';
 import { useToastStore } from '../../../store/useToastStore';
@@ -150,6 +151,17 @@ export default function SharedSwipeDeck({
     setIsDetailMode(false);
   };
 
+  const confirmBlock = useConfirmBlock();
+
+  // A blocked profile leaves the deck without recording a swipe (which the
+  // server would refuse after the block anyway).
+  const handleBlock = (profile: Profile) =>
+    confirmBlock(profile, () => {
+      setIsDetailMode(false);
+      setSwipedIds(prev => new Set(prev).add(profile.id));
+      setDeckKey(prev => prev + 1);
+    });
+
   const toggleDetail = (card: Profile, mode: boolean, config?: { hideActions?: boolean }) => {
     setSelectedProfile(card);
     setHideActionsInDetail(!!config?.hideActions);
@@ -276,6 +288,7 @@ export default function SharedSwipeDeck({
           onDislike={() => swiperRef.current?.swipeLeft()}
           onCrush={() => swiperRef.current?.swipeTop()}
           showActions={!hideActionsInDetail}
+          onBlock={() => handleBlock(selectedProfile)}
         />
       )}
 

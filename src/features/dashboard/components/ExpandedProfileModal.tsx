@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, Image, StyleSheet, Dimensions, TouchableOpacity, ScrollView, BackHandler } from 'react-native';
-import { MapPin, CheckCircle2, ChevronDown, Ruler, Heart, X, Star, Users } from 'lucide-react-native';
+import { MapPin, CheckCircle2, ChevronDown, Ruler, Heart, X, Star, Users, Ban } from 'lucide-react-native';
 import { Profile } from '../../../shared/types/profile';
 import { useUserStore } from '../../../store/useUserStore';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
@@ -18,6 +18,8 @@ interface Props {
   onDislike?: () => void;
   onCrush?: () => void;
   showActions?: boolean;
+  /** Shows a "Block" button at the end of the profile. */
+  onBlock?: () => void;
 }
 export default function ExpandedProfileModal({
   profile,
@@ -25,7 +27,8 @@ export default function ExpandedProfileModal({
   onLike,
   onDislike,
   onCrush,
-  showActions = true
+  showActions = true,
+  onBlock,
 }: Props) {
   const { colors } = useTheme();
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
@@ -335,6 +338,15 @@ export default function ExpandedProfileModal({
             </View>
           )}
 
+          {onBlock && (
+            <TouchableOpacity style={styles.blockButton} onPress={onBlock} activeOpacity={0.7}>
+              <Ban size={16} color="#ef4444" />
+              <Text style={styles.blockButtonText}>
+                {isGroup ? 'Block this group' : `Block ${profile.name || 'this person'}`}
+              </Text>
+            </TouchableOpacity>
+          )}
+
           <View style={styles.spacer} />
         </View>
       </ScrollView>
@@ -377,6 +389,19 @@ export default function ExpandedProfileModal({
 }
 
 const styles = StyleSheet.create({
+  blockButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 24,
+    paddingVertical: 12,
+  },
+  blockButtonText: {
+    color: '#ef4444',
+    fontSize: 15,
+    fontWeight: '600',
+  },
   container: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 100, // Make sure it sits above the swiper cards

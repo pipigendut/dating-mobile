@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useCallback, React
 import { AppState, AppStateStatus, Platform } from 'react-native';
 import { useChatStore } from '../../store/useChatStore';
 import { useUserStore } from '../../store/useUserStore';
+import { useToastStore } from '../../store/useToastStore';
 import { BASE_URL, API_VERSION, getValidAccessToken } from '../../lib/api';
 import { wsEvents } from '../../utils/wsEvents';
 
@@ -153,7 +154,39 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
       case 'TYPING_STOP':
         setTypingStatus(conversation_id, 'idle');
         break;
+      case 'CONVERSATION_BLOCK':
+        // A block was made or lifted on either side: lock or unlock the chat
+        // right away, even if it is open.
+        applyBlockChange(payload.conversation_id ?? conversation_id, !!payload.is_blocked, !!payload.blocked_by_me);
+        break;
+      case 'ERROR':
+        handleWsError(conversation_id, payload);
+        break;
     }
+  };
+
+  const applyBlockChange = (conversationId: string, isBlocked: boolean, blockedByMe: boolean) => {
+    const chat = useChatStore.getState();
+    const known = [...chat.conversations, ...chat.newMatches].some((c) => c.id === conversationId);
+    if (known) {
+      chat.setConversationBlock(conversationId, isBlocked, blockedByMe);
+    } else {
+      chat.fetchConversations();
+    }
+  };
+
+  // The server refused something sent over the socket. Messages only appear
+  // once the server echoes them, so without this a refused one just vanishes.
+  const handleWsError = (conversationId: string | undefined, payload: any) => {
+    if (payload?.request !== 'SEND_MESSAGE') return;
+    if (payload.reason === 'blocked' && conversationId) {
+      const chat = useChatStore.getState();
+      const conv = [...chat.conversations, ...chat.newMatches].find((c) => c.id === conversationId);
+      chat.setConversationBlock(conversationId, true, !!conv?.blocked_by_me);
+      useToastStore.getState().showToast("You can't send messages in this conversation.", 'error');
+      return;
+    }
+    useToastStore.getState().showToast(payload?.message || 'Message could not be sent.', 'error');
   };
 
   // Proactive check logic
