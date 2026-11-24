@@ -9,6 +9,14 @@ import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useTheme } from '../../../shared/hooks/useTheme';
 
+// Attachments may have no caption, so the list shows what kind of message it is.
+const messagePreview = (message: { type: string; content: string }): string => {
+  if (message.type === 'image') return message.content || '📷 Photo';
+  if (message.type === 'video') return message.content || '🎥 Video';
+  if (message.type === 'gif') return 'GIF';
+  return message.content;
+};
+
 export default function ChatScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<any>();
@@ -66,7 +74,7 @@ export default function ChatScreen() {
                 { color: colors.textSecondary },
                 item.unread_count > 0 && [styles.unreadMessage, { color: colors.text }]
               ]} numberOfLines={1}>
-                {item.last_message ? item.last_message.content : 'No messages yet'}
+                {item.last_message ? messagePreview(item.last_message) : 'No messages yet'}
               </Text>
               {item.last_message && item.last_message.sender_id !== userData?.id && item.unread_count > 0 && (
                 <View style={[styles.yourMoveBadge, { backgroundColor: colors.primary + '20' }]}>

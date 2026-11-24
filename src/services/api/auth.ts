@@ -35,8 +35,9 @@ export interface LoginData {
   password: string;
 }
 
+/** A registration photo: media uploaded through the media flow. */
 export interface PhotoRequest {
-  url: string;
+  media_id: string;
   is_main: boolean;
 }
 

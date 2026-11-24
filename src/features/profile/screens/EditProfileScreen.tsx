@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Image, StyleSheet, Dimensions, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system/legacy';
 import { Camera, X, Star, ChevronLeft } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Slider from '@react-native-community/slider';
 
 import { userService, UpdateProfileRequest } from '../../../services/api/user';
+import { uploadMedia, isLocalFile } from '../../../services/mediaUpload';
 import { MasterItem, UserPhoto } from '../../../shared/types/user';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { useUserStore } from '../../../store/useUserStore';
@@ -92,45 +92,28 @@ export default function EditProfileScreen() {
   const handleSave = async () => {
     try {
       setUploading(true);
-      let formattedPhotos: { id?: string; url: string; is_main: boolean }[] = [];
+      // Existing photos are referenced by id; new ones by the media id returned
+      // from the upload flow.
+      let formattedPhotos: { id?: string; media_id?: string; is_main: boolean }[] = [];
 
       for (let idx = 0; idx < photos.length; idx++) {
         const p = photos[idx];
         const isMain = idx === mainPhotoIndex;
 
-        if (!p.url.startsWith('file://') && !p.url.startsWith('content://')) {
-          formattedPhotos.push({ 
-            id: p.id, 
-            url: p.url, 
-            is_main: isMain 
-          });
+        if (!isLocalFile(p.url)) {
+          if (p.id) {
+            formattedPhotos.push({ id: p.id, is_main: isMain });
+          }
           continue;
         }
 
         try {
-          const result = await userService.getUploadUrl();
-          const { upload_url, file_key } = result;
-
-          const uploadResp = await FileSystem.uploadAsync(upload_url, p.url, {
-            httpMethod: 'PUT',
-            uploadType: 0, // FileSystemUploadType.BINARY_CONTENT
-            headers: {
-              'Content-Type': 'image/jpeg',
-            },
-          });
-
-          if (uploadResp.status !== 200) {
-            throw new Error(`S3 Put failed with status ${uploadResp.status}`);
-          }
-
-          formattedPhotos.push({ 
-            url: file_key, 
-            is_main: isMain 
-          });
+          const mediaId = await uploadMedia(p.url, { purpose: 'profile_photo' });
+          formattedPhotos.push({ media_id: mediaId, is_main: isMain });
         } catch (uploadErr) {
-          console.error('[EditProfile] S3 upload error:', uploadErr);
+          console.error('[EditProfile] Photo upload error:', uploadErr);
           setUploading(false);
-          showToast('Failed to upload photo to S3', 'error');
+          showToast('Failed to upload photo', 'error');
           return; // Stop update on failure
         }
       }

@@ -17,24 +17,6 @@ export interface UpdateProfileRequest {
 
 export const userService = {
   /**
-   * Get presigned URL for profile image upload
-   */
-  getUploadUrl: async () => {
-    const response = await apiClient.get('/users/upload-url');
-    return response.data;
-  },
-
-  /**
-   * Get presigned URL for profile image upload (Unauthenticated)
-   */
-  getUploadUrlPublic: async (clientId: string) => {
-    const response = await apiClient.get('/users/upload-url/public', {
-      params: { client_id: clientId }
-    });
-    return response.data;
-  },
-
-  /**
    * Update user profile data
    */
   updateProfile: async (profileData: any) => {

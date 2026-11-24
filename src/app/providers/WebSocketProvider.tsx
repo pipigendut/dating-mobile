@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useEffect, useRef, useCallback, ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { useChatStore } from '../../store/useChatStore';
 import { useUserStore } from '../../store/useUserStore';
 
 interface WebSocketContextType {
-  sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif', metadata?: any) => void;
+  sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif' | 'video', metadata?: any, mediaId?: string) => void;
   sendTyping: (conversationId: string, status: 'typing' | 'idle') => void;
   sendReadReceipt: (conversationId: string, messageId: string) => void;
   isConnected: boolean;
@@ -34,7 +35,12 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     if (!token || !userData?.id || !isLoggedIn) return;
 
     const baseUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
-    const wsUrl = baseUrl.replace('http', 'ws') + `/ws?user_id=${userData.id}`;
+    // The server identifies the user from the access token, not from a user id.
+    // Native sends it as a header; browsers cannot set WebSocket headers, so web
+    // falls back to a query parameter.
+    const wsBase = baseUrl.replace('http', 'ws') + '/ws';
+    const isWeb = Platform.OS === 'web';
+    const wsUrl = isWeb ? `${wsBase}?token=${encodeURIComponent(token)}` : wsBase;
     
     // Close existing connection if any before creating a new one
     if (ws.current && (ws.current.readyState === WebSocket.OPEN || ws.current.readyState === WebSocket.CONNECTING)) {
@@ -44,8 +50,11 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
       isManualClose.current = false;
     }
 
-    console.log('🔗 Attempting WebSocket connection:', wsUrl);
-    const socket = new WebSocket(wsUrl);
+    console.log('🔗 Attempting WebSocket connection:', wsBase);
+    const socket = isWeb
+      ? new WebSocket(wsUrl)
+      : // React Native's WebSocket takes request headers as a third argument.
+        new (WebSocket as any)(wsUrl, null, { headers: { Authorization: `Bearer ${token}` } }) as WebSocket;
     ws.current = socket;
 
     socket.onopen = () => {
@@ -111,7 +120,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
   };
 
-  const sendMessage = useCallback((conversationId: string, content: string, type: 'text' | 'image' | 'gif' = 'text', metadata = {}) => {
+  // For image and video messages, mediaId is the id returned by uploadMedia().
+  const sendMessage = useCallback((conversationId: string, content: string, type: 'text' | 'image' | 'gif' | 'video' = 'text', metadata = {}, mediaId?: string) => {
     if (ws.current?.readyState === WebSocket.OPEN) {
       ws.current.send(JSON.stringify({
         type: 'SEND_MESSAGE',
@@ -119,7 +129,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
         payload: {
           content,
           message_type: type,
-          metadata
+          metadata,
+          ...(mediaId ? { media_id: mediaId } : {}),
         }
       }));
     }

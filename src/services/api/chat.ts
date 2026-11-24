@@ -1,4 +1,5 @@
 import apiClient from './client';
+import { MediaResponse } from './media';
 
 export interface ChatMetadata {
   gif_provider?: string;
@@ -10,9 +11,11 @@ export interface Message {
   id: string;
   conversation_id: string;
   sender_id: string;
-  type: 'text' | 'image' | 'gif';
+  type: 'text' | 'image' | 'gif' | 'video';
   content: string;
   metadata: ChatMetadata;
+  /** Uploaded attachment of an image or video message. Its url may expire. */
+  media?: MediaResponse;
   created_at: string;
   is_read: boolean;
 }
@@ -36,11 +39,6 @@ export interface Conversation {
   created_at?: string;
 }
 
-export interface ChatUploadResponse {
-  upload_url: string;
-  file_key: string;
-}
-
 export const chatApi = {
   getConversations: async (limit: number = 20, offset: number = 0) => {
     const response = await apiClient.get<Conversation[]>('/chat/conversations', {
@@ -62,9 +60,4 @@ export const chatApi = {
     const response = await apiClient.post<{ message: string }>(`/swipe/unmatch/${targetUserId}`);
     return response.data;
   },
-
-  getUploadUrl: (conversationId: string) => 
-    apiClient.get<ChatUploadResponse>('/chat/upload-url', {
-      params: { conversation_id: conversationId }
-    }),
 };
