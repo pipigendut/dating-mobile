@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useCallback, React
 import { AppState, AppStateStatus, Platform } from 'react-native';
 import { useChatStore } from '../../store/useChatStore';
 import { useUserStore } from '../../store/useUserStore';
-import { BASE_URL, API_VERSION } from '../../lib/api';
+import { BASE_URL, API_VERSION, getValidAccessToken } from '../../lib/api';
 import { wsEvents } from '../../utils/wsEvents';
 
 interface WebSocketContextType {
@@ -34,8 +34,9 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
   
   const [isConnected, setIsConnected] = useState(false);
   const isManualClose = useRef(false);
+  const isPreparing = useRef(false);
 
-  const connect = useCallback(() => {
+  const connect = useCallback(async () => {
     if (!token || !userData?.id || !isLoggedIn) {
       setIsConnected(false);
       return;
@@ -46,18 +47,39 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
       return;
     }
 
+    // Access tokens are short-lived and a handshake cannot be retried with a
+    // refreshed one, so make sure the token is valid before opening the socket.
+    // (The token in the store is the one from login; the current one lives in
+    // secure storage and is refreshed there.)
+    if (isPreparing.current) return;
+    isPreparing.current = true;
+    let accessToken: string | null = null;
+    try {
+      accessToken = await getValidAccessToken();
+    } finally {
+      isPreparing.current = false;
+    }
+    if (isManualClose.current) return;
+    if (!accessToken) {
+      scheduleReconnect();
+      return;
+    }
+    if (ws.current && (ws.current.readyState === WebSocket.OPEN || ws.current.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+
     // The server identifies the user from the access token, not from a user id.
     // Native sends it as a header; browsers cannot set WebSocket headers, so web
     // falls back to a query parameter.
     const wsBase = `${BASE_URL}/api/${API_VERSION}`.replace('http', 'ws') + '/ws';
     const isWeb = Platform.OS === 'web';
-    const wsUrl = isWeb ? `${wsBase}?token=${encodeURIComponent(token)}` : wsBase;
+    const wsUrl = isWeb ? `${wsBase}?token=${encodeURIComponent(accessToken)}` : wsBase;
 
     console.log('🔗 WebSocket connection attempt:', reconnectAttempts.current + 1);
     const socket = isWeb
       ? new WebSocket(wsUrl)
       : // React Native's WebSocket takes request headers as a third argument.
-        new (WebSocket as any)(wsUrl, null, { headers: { Authorization: `Bearer ${token}` } }) as WebSocket;
+        new (WebSocket as any)(wsUrl, null, { headers: { Authorization: `Bearer ${accessToken}` } }) as WebSocket;
     ws.current = socket;
 
     socket.onopen = () => {

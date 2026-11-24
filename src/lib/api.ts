@@ -9,6 +9,85 @@ export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.100.5
 const BASIC_AUTH_USER = process.env.EXPO_PUBLIC_BASIC_AUTH_USER || 'swipee-app';
 const BASIC_AUTH_PASS = process.env.EXPO_PUBLIC_BASIC_AUTH_PASS || 'swipee-secret-2026';
 
+// ---------------------------------------------------------------------------
+// Access token handling, shared by the HTTP client and the WebSocket.
+// ---------------------------------------------------------------------------
+
+let refreshInFlight: Promise<string> | null = null;
+
+/**
+ * Exchanges the refresh token for a new access token and stores both.
+ * Concurrent callers share a single request: the refresh token is rotated on
+ * use, so two parallel refreshes would invalidate each other.
+ */
+export const refreshAccessToken = (): Promise<string> => {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const refreshToken = await SecureStore.getItemAsync('auth_refresh_token');
+      const deviceId = await SecureStore.getItemAsync('device_id_tracking');
+      if (!refreshToken || !deviceId) {
+        throw new Error('No refresh token available');
+      }
+
+      const { data } = await axios.post(
+        `${BASE_URL}/api/${API_VERSION}/auth/refresh`,
+        { refresh_token: refreshToken, device_id: deviceId },
+        { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
+      );
+
+      const newAccessToken = data?.data?.token || data?.token;
+      const newRefreshToken = data?.data?.refresh_token || data?.refresh_token;
+      if (!newAccessToken || !newRefreshToken) {
+        throw new Error('Refresh response missing token fields');
+      }
+
+      await SecureStore.setItemAsync('auth_token', newAccessToken);
+      await SecureStore.setItemAsync('auth_refresh_token', newRefreshToken);
+      return newAccessToken as string;
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+};
+
+/** Expiry time of a JWT in milliseconds, or null when it cannot be read. */
+const tokenExpiresAt = (token: string): number | null => {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = payload + '='.repeat((4 - (payload.length % 4)) % 4);
+    const exp = JSON.parse((globalThis as any).atob(padded)).exp;
+    return typeof exp === 'number' ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Returns an access token that is still valid, refreshing it first when it has
+ * expired or is about to. Returns null when there is none or the refresh failed.
+ *
+ * HTTP requests recover from an expired token through the 401 handler below. A
+ * WebSocket handshake cannot, so the socket asks for a valid token up front.
+ */
+export const getValidAccessToken = async (): Promise<string | null> => {
+  const token = await SecureStore.getItemAsync('auth_token');
+  if (!token) return null;
+
+  const expiresAt = tokenExpiresAt(token);
+  const SAFETY_MARGIN_MS = 30 * 1000;
+  if (expiresAt === null || expiresAt - Date.now() > SAFETY_MARGIN_MS) {
+    return token;
+  }
+
+  try {
+    return await refreshAccessToken();
+  } catch (err) {
+    console.warn('Access token refresh failed:', err);
+    return null;
+  }
+};
+
 const createInstance = (version: string) => {
   const instance = axios.create({
     baseURL: `${BASE_URL}/api/${version}`,
@@ -95,48 +174,27 @@ const createInstance = (version: string) => {
         originalRequest._retry = true;
         isRefreshing = true;
 
-        const refreshToken = await SecureStore.getItemAsync('auth_refresh_token');
-        const deviceId = await SecureStore.getItemAsync('device_id_tracking');
-
-        if (!refreshToken || !deviceId) {
-          isRefreshing = false;
-          processQueue(error, null);
+        // refreshAccessToken is shared with the WebSocket, so only one refresh
+        // runs at a time across the whole app.
+        let newAccessToken: string;
+        try {
+          newAccessToken = await refreshAccessToken();
+        } catch (err) {
+          // Only a failed refresh ends the session.
+          processQueue(err, null);
           await forceLogout();
-          return Promise.reject(error);
+          return Promise.reject(err);
+        } finally {
+          isRefreshing = false;
         }
 
-        return new Promise((resolve, reject) => {
-          axios.post(
-            `${instance.defaults.baseURL}/auth/refresh`,
-            { refresh_token: refreshToken, device_id: deviceId },
-            { headers: { 'Content-Type': 'application/json' } }
-          )
-            .then(async ({ data }) => {
-              const newAccessToken = data?.data?.token || data?.token;
-              const newRefreshToken = data?.data?.refresh_token || data?.refresh_token;
+        instance.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        processQueue(null, newAccessToken);
 
-              if (!newAccessToken || !newRefreshToken) {
-                throw new Error('Refresh response missing token fields');
-              }
-
-              await SecureStore.setItemAsync('auth_token', newAccessToken);
-              await SecureStore.setItemAsync('auth_refresh_token', newRefreshToken);
-
-              instance.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
-              originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-              processQueue(null, newAccessToken);
-              resolve(instance(originalRequest));
-            })
-            .catch(async (err) => {
-              processQueue(err, null);
-              await forceLogout();
-              reject(err);
-            })
-            .finally(() => {
-              isRefreshing = false;
-            });
-        });
+        // A failure of the retried request itself is returned to the caller
+        // like any other error; it must not log the user out.
+        return instance(originalRequest);
       }
 
       return Promise.reject(error);
