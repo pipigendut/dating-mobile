@@ -29,6 +29,7 @@ interface ChatState {
   fetchNewMatches: (reset?: boolean) => Promise<void>;
   fetchLikesSummary: () => Promise<void>;
   fetchMessages: (conversationId: string, limit?: number, offset?: number) => Promise<void>;
+  refreshMessageMedia: (conversationId: string) => Promise<void>;
   unmatchUser: (targetUserId: string, conversationId: string, swiperEntityId?: string) => Promise<void>;
 }
 
@@ -207,6 +208,31 @@ export const useChatStore = create<ChatState>((set, get) => ({
     } catch (error: any) {
       console.error('Failed to fetch messages:', error);
       set({ error: error.message || 'Failed to fetch messages', isLoading: false });
+    }
+  },
+
+  // Private attachments are served through signed URLs that expire. This
+  // fetches fresh ones for the messages already on screen and patches them in
+  // place, leaving the loaded list (and scroll position) as it is.
+  refreshMessageMedia: async (conversationId) => {
+    const loaded = get().messages[conversationId] || [];
+    if (loaded.length === 0) return;
+    try {
+      const limit = Math.min(Math.max(loaded.length, 50), 200);
+      const { data } = await chatApi.getMessages(conversationId, limit, 0);
+      const freshMedia = new Map(data.filter((m) => m.media).map((m) => [m.id, m.media]));
+      if (freshMedia.size === 0) return;
+
+      set((state) => ({
+        messages: {
+          ...state.messages,
+          [conversationId]: (state.messages[conversationId] || []).map((m) =>
+            freshMedia.has(m.id) ? { ...m, media: freshMedia.get(m.id) } : m
+          ),
+        },
+      }));
+    } catch (error) {
+      console.error('Failed to refresh attachment URLs:', error);
     }
   },
 }));

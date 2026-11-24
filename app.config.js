@@ -81,6 +81,7 @@ export default ({ config }) => ({
     ],
     "@react-native-google-signin/google-signin",
     "expo-secure-store",
+    "expo-video",
     "@maplibre/maplibre-react-native",
     [
       "expo-build-properties",

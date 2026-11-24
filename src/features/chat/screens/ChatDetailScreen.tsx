@@ -10,9 +10,8 @@ import {
   Image,
   ActivityIndicator,
   Modal,
-  Linking,
 } from 'react-native';
-import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift, Play } from 'lucide-react-native';
+import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
@@ -34,6 +33,7 @@ import { getImageSource } from '../../../shared/utils/image';
 import { mapEntityToProfile } from '../../../utils/userMapper';
 import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
 import { uploadMedia } from '../../../services/mediaUpload';
+import { ChatVideo } from '../components/ChatVideo';
 import { compressImage } from '../../../shared/utils/imageCompressor';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
 
@@ -85,9 +85,10 @@ export default function ChatDetailScreen() {
   const [showActionSheet, setShowActionSheet] = useState(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [showGifPicker, setShowGifPicker] = useState(false);
-  const { messages, fetchMessages, addMessage, activeConversationId, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, hasMoreMessages, isLoading } = useChatStore();
+  const { messages, fetchMessages, refreshMessageMedia, addMessage, activeConversationId, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, hasMoreMessages, isLoading } = useChatStore();
   const { sendMessage, sendTyping, sendReadReceipt } = useWebSocket();
   const [isAttaching, setIsAttaching] = useState(false);
+  const lastMediaRefreshRef = useRef(0);
   const { userData } = useUserStore();
   const flatListRef = useRef<FlatList>(null);
 
@@ -306,24 +307,37 @@ export default function ChatDetailScreen() {
     );
   };
 
-  // Uploaded attachments: an image renders inline, a video opens in the system
-  // player. (GIFs come from the GIF provider and are rendered separately.)
+  // An attachment that fails to load has most likely outlived its signed URL
+  // (a chat left open for a long time). Ask for fresh URLs, at most once every
+  // 30 seconds so a genuinely missing file cannot cause a request loop.
+  const handleAttachmentError = () => {
+    const now = Date.now();
+    if (now - lastMediaRefreshRef.current < 30 * 1000) return;
+    lastMediaRefreshRef.current = now;
+    refreshMessageMedia(conversationId);
+  };
+
+  // Uploaded attachments: an image renders inline, a video plays inside the
+  // bubble once tapped. (GIFs come from the GIF provider and are rendered
+  // separately.)
   const renderAttachment = (item: any) => {
     const media = item.media;
-    const imageUri = item.type === 'image' ? media?.url : undefined;
+    const aspectRatio = media?.width && media?.height ? media.width / media.height : undefined;
 
-    if (imageUri) {
-      const aspectRatio = media?.width && media?.height ? media.width / media.height : 1;
-      return <Image source={{ uri: imageUri }} style={[styles.attachmentImage, { aspectRatio }]} resizeMode="cover" />;
+    if (item.type === 'image' && media?.url) {
+      return (
+        <Image
+          source={{ uri: media.url }}
+          style={[styles.attachmentImage, { aspectRatio: aspectRatio ?? 1 }]}
+          resizeMode="cover"
+          onError={handleAttachmentError}
+        />
+      );
     }
 
     if (item.type === 'video' && media?.url) {
-      return (
-        <TouchableOpacity style={styles.attachmentVideo} onPress={() => Linking.openURL(media.url)}>
-          <Play color="#fff" size={28} />
-          <Text style={styles.attachmentVideoLabel}>Video</Text>
-        </TouchableOpacity>
-      );
+      // Keyed by URL so a refreshed URL gives the player a new source.
+      return <ChatVideo key={media.url} uri={media.url} aspectRatio={aspectRatio} durationMs={media.duration_ms} onError={handleAttachmentError} />;
     }
 
     if (item.type === 'image' || item.type === 'video') {
@@ -616,20 +630,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 4,
     backgroundColor: '#0002',
-  },
-  attachmentVideo: {
-    width: 220,
-    height: 140,
-    borderRadius: 12,
-    marginBottom: 4,
-    backgroundColor: '#111827',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  attachmentVideoLabel: {
-    color: '#fff',
-    fontSize: 12,
-    marginTop: 6,
   },
   attachmentMissing: {
     fontSize: 13,
