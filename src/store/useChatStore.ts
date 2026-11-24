@@ -22,6 +22,8 @@ interface ChatState {
   setMessages: (conversationId: string, messages: Message[]) => void;
   setTypingStatus: (conversationId: string, status: string) => void;
   resetUnreadCount: (conversationId: string) => void;
+  /** Marks a conversation locked (or unlocked) by a block, in both lists. */
+  setConversationBlock: (conversationId: string, isBlocked: boolean, blockedByMe: boolean) => void;
   resetChat: () => void;
   
   // Async Thunks (manual implementation with Zustand)
@@ -93,6 +95,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       conv.id === conversationId ? { ...conv, unread_count: 0 } : conv
     )
   })),
+
+  setConversationBlock: (conversationId, isBlocked, blockedByMe) => set((state) => {
+    const apply = (c: Conversation) =>
+      c.id === conversationId ? { ...c, is_blocked: isBlocked, blocked_by_me: blockedByMe } : c;
+    return { conversations: state.conversations.map(apply), newMatches: state.newMatches.map(apply) };
+  }),
 
   resetChat: () => set({ 
     conversations: [], 

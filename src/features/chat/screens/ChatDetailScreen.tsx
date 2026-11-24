@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   Modal,
 } from 'react-native';
-import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift } from 'lucide-react-native';
+import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift, Ban } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
@@ -36,6 +36,7 @@ import { uploadMedia } from '../../../services/mediaUpload';
 import { ChatVideo } from '../components/ChatVideo';
 import { compressImage } from '../../../shared/utils/imageCompressor';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
+import { useBlock, useUnblock } from '../../../services/api/block';
 
 const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching }: any) => {
   return (
@@ -73,6 +74,25 @@ const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, ha
   );
 };
 
+/** Shown instead of the input when a block locked the chat. */
+const BlockedBar = ({ colors, blockedByMe, isGroup, onUnblock, isWorking }: any) => (
+  <View style={[styles.blockedBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+    <Ban color={colors.textSecondary} size={18} />
+    <Text style={[styles.blockedText, { color: colors.textSecondary }]}>
+      {blockedByMe
+        ? `You blocked this ${isGroup ? 'group' : 'person'}. Unblock to send messages.`
+        : "You can't reply to this conversation."}
+    </Text>
+    {blockedByMe && (
+      <TouchableOpacity onPress={onUnblock} disabled={isWorking}>
+        {isWorking
+          ? <ActivityIndicator size="small" color={colors.primary} />
+          : <Text style={[styles.unblockText, { color: colors.primary }]}>Unblock</Text>}
+      </TouchableOpacity>
+    )}
+  </View>
+);
+
 export default function ChatDetailScreen() {
   const { colors, isDark } = useTheme();
   const route = useRoute();
@@ -92,6 +112,17 @@ export default function ChatDetailScreen() {
   const { userData } = useUserStore();
   const flatListRef = useRef<FlatList>(null);
 
+  // Whether a block locked this chat (kept up to date by the chat list and
+  // by block / unblock below).
+  const conversation = useChatStore((state) =>
+    state.conversations.find((c) => c.id === conversationId) ?? state.newMatches.find((c) => c.id === conversationId)
+  );
+  const setConversationBlock = useChatStore((state) => state.setConversationBlock);
+  const isBlocked = !!conversation?.is_blocked;
+  const blockedByMe = !!conversation?.blocked_by_me;
+  const isGroup = type === 'group' || conversation?.entity?.type === 'group';
+  const blockMutation = useBlock();
+  const unblockMutation = useUnblock();
   const conversationMessages = messages[conversationId] || [];
   const otherUserTyping = typingStatus[conversationId];
 
@@ -269,8 +300,48 @@ export default function ChatDetailScreen() {
     );
   };
 
+  const handleBlock = () => {
+    setShowActionSheet(false);
+    if (!participantId) return;
+    const what = isGroup ? 'this group' : participantName || 'this person';
+    Alert.alert(
+      isGroup ? 'Block Group' : 'Block User',
+      `You and ${what} will no longer see each other. This chat stays, but nobody can send new messages. You can unblock in Settings.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await blockMutation.mutateAsync(participantId);
+              setConversationBlock(conversationId, true, true);
+            } catch (err) {
+              Alert.alert('Error', 'Failed to block. Please try again later.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleUnblock = async () => {
+    setShowActionSheet(false);
+    if (!participantId) return;
+    try {
+      await unblockMutation.mutateAsync(participantId);
+      setConversationBlock(conversationId, false, false);
+    } catch (err) {
+      Alert.alert('Error', 'Failed to unblock. Please try again later.');
+    }
+  };
+
   const handleViewProfile = async () => {
     if (!participantId) return;
+    if (isBlocked) {
+      Alert.alert('Profile unavailable', 'This profile is hidden because of a block.');
+      return;
+    }
     setIsLoadingProfile(true);
     try {
       const entity = await entityApi.getEntity(participantId);
@@ -449,16 +520,26 @@ export default function ChatDetailScreen() {
           ListFooterComponent={renderFooter}
         />
 
-        <InputBar
-          colors={colors}
-          isDark={isDark}
-          inputText={inputText}
-          handleInputChange={handleInputChange}
-          handleSend={handleSend}
-          handleToggleGifs={handleToggleGifs}
-          handleAttach={handleAttach}
-          isAttaching={isAttaching}
-        />
+        {isBlocked ? (
+          <BlockedBar
+            colors={colors}
+            blockedByMe={blockedByMe}
+            isGroup={isGroup}
+            onUnblock={handleUnblock}
+            isWorking={unblockMutation.isPending}
+          />
+        ) : (
+          <InputBar
+            colors={colors}
+            isDark={isDark}
+            inputText={inputText}
+            handleInputChange={handleInputChange}
+            handleSend={handleSend}
+            handleToggleGifs={handleToggleGifs}
+            handleAttach={handleAttach}
+            isAttaching={isAttaching}
+          />
+        )}
 
         {showGifPicker && (
           <GifPicker
@@ -497,15 +578,25 @@ export default function ChatDetailScreen() {
               <Text style={[styles.actionButtonText, { color: colors.text }]}>Unmatch</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.actionButton, { borderBottomColor: colors.border }]}
-              onPress={() => {
-                setShowActionSheet(false);
-                Alert.alert('Block', 'This feature is coming soon.');
-              }}
-            >
-              <Text style={[styles.actionButtonText, { color: '#ef4444' }]}>Block User</Text>
-            </TouchableOpacity>
+            {blockedByMe ? (
+              <TouchableOpacity
+                style={[styles.actionButton, { borderBottomColor: colors.border }]}
+                onPress={handleUnblock}
+              >
+                <Text style={[styles.actionButtonText, { color: colors.text }]}>
+                  {isGroup ? 'Unblock Group' : 'Unblock User'}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={[styles.actionButton, { borderBottomColor: colors.border }]}
+                onPress={handleBlock}
+              >
+                <Text style={[styles.actionButtonText, { color: '#ef4444' }]}>
+                  {isGroup ? 'Block Group' : 'Block User'}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               style={[styles.actionButton, styles.cancelButton, { backgroundColor: isDark ? colors.background : '#f3f4f6' }]}
@@ -672,6 +763,22 @@ const styles = StyleSheet.create({
   },
   statusIcon: {
     marginLeft: 2,
+  },
+  blockedBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+  },
+  blockedText: {
+    flex: 1,
+    fontSize: 13,
+  },
+  unblockText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   inputContainer: {
     flexDirection: 'row',

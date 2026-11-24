@@ -35,6 +35,10 @@ export interface Conversation {
   created_at?: string;
   swiper_entity_id?: string;
   entity?: EntityResponse;
+  /** A block between the two sides locked this chat: history only, no new messages. */
+  is_blocked?: boolean;
+  /** The signed-in user made the block and can lift it. */
+  blocked_by_me?: boolean;
 }
 
 export const chatApi = {
