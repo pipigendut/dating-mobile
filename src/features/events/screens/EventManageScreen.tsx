@@ -28,7 +28,7 @@ export default function EventManageScreen() {
   const [quota, setQuota] = useState(event.quota);
   useEffect(() => setQuota(event.quota), [event.quota]);
   const { data: invites } = useOrganizerInvites(event.id, true);
-  const { data: participants } = useEventParticipants(event.id);
+  const participants = useEventParticipants(event.id);
 
   const invite = useEventMutation(event.id, (e: string) => eventInsideApi.inviteByEmail(event.id, e));
   const link = useEventMutation(event.id, () => eventInsideApi.createLink(event.id));
@@ -175,10 +175,10 @@ export default function EventManageScreen() {
           </>
         )}
 
-      {!!participants?.items.length &&
+      {!!participants.items.length &&
         card(
           <>
-            <Text style={[styles.heading, { color: theme.textSecondary }]}>PARTICIPANTS</Text>
+            <Text style={[styles.heading, { color: theme.textSecondary }]}>PARTICIPANTS ({participants.total})</Text>
             {participants.items.map((p) => (
               <View key={p.entity_id} style={[styles.row, { borderBottomColor: theme.border }]}>
                 <PersonAvatar name={p.name} uri={p.photo_url} size={34} />
@@ -197,6 +197,11 @@ export default function EventManageScreen() {
                 </TouchableOpacity>
               </View>
             ))}
+            {participants.hasNextPage &&
+              button(`Show more (${participants.total - participants.items.length} more)`, () => participants.fetchNextPage(), {
+                ghost: true,
+                busy: participants.isFetchingNextPage,
+              })}
           </>
         )}
     </ScrollView>

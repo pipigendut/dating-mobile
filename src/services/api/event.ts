@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import apiClient from '../../lib/api';
 
@@ -189,9 +189,12 @@ export interface InviteLink {
 
 const E = (id: string) => `/events/${id}`;
 
+/** Participants come a page at a time, so large events load as you scroll. */
+export const PARTICIPANTS_PAGE = 30;
+
 export const eventInsideApi = {
   participants: async (id: string, page = 1) =>
-    (await apiClient.get<Page<EventParticipant>>(`${E(id)}/participants`, { params: { page, page_size: 100 } })).data,
+    (await apiClient.get<Page<EventParticipant>>(`${E(id)}/participants`, { params: { page, page_size: PARTICIPANTS_PAGE } })).data,
   profile: async (id: string, entityId: string) =>
     (await apiClient.get<EventProfile>(`${E(id)}/participants/${entityId}`)).data,
   like: async (id: string, entityId: string) =>
@@ -229,8 +232,23 @@ export const insideKeys = {
   invites: (id: string) => ['events', 'detail', id, 'invites'] as const,
 };
 
-export const useEventParticipants = (id: string) =>
-  useQuery({ queryKey: insideKeys.participants(id), queryFn: () => eventInsideApi.participants(id) });
+/** Participants, page by page (fetchNextPage loads more). */
+export function useEventParticipants(id: string) {
+  const query = useInfiniteQuery({
+    queryKey: insideKeys.participants(id),
+    queryFn: ({ pageParam }) => eventInsideApi.participants(id, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page * last.page_size < last.total ? last.page + 1 : undefined),
+  });
+  // Someone joining between two pages shifts the list (newest first), so a
+  // person can come twice: keep the first.
+  const seen = new Set<string>();
+  const items = (query.data?.pages.flatMap((p) => p.items) ?? []).filter((p) =>
+    seen.has(p.entity_id) ? false : (seen.add(p.entity_id), true)
+  );
+  const total = query.data?.pages[0]?.total ?? 0;
+  return { ...query, items, total };
+}
 export const useEventProfile = (id: string, entityId: string) =>
   useQuery({ queryKey: insideKeys.profile(id, entityId), queryFn: () => eventInsideApi.profile(id, entityId) });
 export const useEventComments = (id: string, entityId: string) =>

@@ -15,6 +15,7 @@ import * as Application from 'expo-application';
 import { deviceApi } from '../api/device';
 import { NotifeeService } from './NotifeeService';
 import { useUserStore } from '../../store/useUserStore';
+import { eventDestination } from '../../features/events/notificationRoute';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -55,6 +56,8 @@ export interface NotificationData {
   // event_* only
   event_id?: string;
   invite_id?: string;
+  /** event_comment: whose profile the comment is on. */
+  entity_id?: string;
   // verification_result only
   request_id?: string;
   status?: 'approved' | 'rejected';
@@ -204,7 +207,7 @@ export class FCMService {
       case 'event_results':
       case 'event_message':
         if (data.event_id) {
-          navigation.navigate('EventMode', { eventId: data.event_id });
+          navigation.navigate('EventMode', eventDestination(data));
         } else {
           navigation.navigate('Events');
         }
@@ -317,3 +320,4 @@ function getBodyForType(type: NotificationType): string {
     default: return 'You have a new message.';
   }
 }
+

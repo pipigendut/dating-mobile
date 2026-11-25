@@ -11,7 +11,8 @@ export default function EventParticipantsScreen() {
   const { event, theme } = useEventContext();
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  const { data, isLoading, refetch, isRefetching } = useEventParticipants(event.id);
+  const { items, total, isLoading, refetch, isRefetching, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useEventParticipants(event.id);
   const size = (width - 16 * 2 - 12) / 2;
 
   const renderItem = ({ item }: { item: EventParticipant }) => (
@@ -48,7 +49,10 @@ export default function EventParticipantsScreen() {
     <FlatList
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.list}
-      data={data?.items ?? []}
+      data={items}
+      onEndReached={() => hasNextPage && !isFetchingNextPage && fetchNextPage()}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color={theme.primary} style={{ marginTop: 12 }} /> : null}
       keyExtractor={(p) => p.entity_id}
       numColumns={2}
       columnWrapperStyle={{ gap: 12 }}
@@ -56,7 +60,7 @@ export default function EventParticipantsScreen() {
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={theme.text} />}
       ListHeaderComponent={
         <Text style={[styles.count, { color: theme.textSecondary }]}>
-          {data?.total ?? 0} {data?.total === 1 ? 'person' : 'people'} taking part
+          {total} {total === 1 ? 'person' : 'people'} taking part
           {event.status === 'published' ? ' · likes open when the event starts' : ''}
         </Text>
       }

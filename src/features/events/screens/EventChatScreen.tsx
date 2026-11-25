@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,10 +13,18 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Lock, Send } from 'lucide-react-native';
+import { Alert } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { ChevronLeft, Image as ImageIcon, Lock, Send, Smile } from 'lucide-react-native';
 
 import { useWebSocket } from '../../../app/providers/WebSocketProvider';
 import type { Message } from '../../../services/api/chat';
+import type { Gif } from '../../../services/api/gif/types';
+import { useEventMatches } from '../../../services/api/event';
+import { uploadMedia } from '../../../services/mediaUpload';
+import { compressImage } from '../../../shared/utils/imageCompressor';
+import { ChatVideo } from '../../chat/components/ChatVideo';
+import { GifPicker } from '../../chat/components/GifPicker';
 import { useChatStore } from '../../../store/useChatStore';
 import { useUserStore } from '../../../store/useUserStore';
 import PersonAvatar from '../components/PersonAvatar';
@@ -34,12 +42,21 @@ export default function EventChatScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
-  const { conversationId, name, photo } = route.params as { conversationId: string; name: string; photo?: string };
+  const params = route.params as { conversationId: string; name?: string; photo?: string };
+  const { conversationId } = params;
+  // Opened from a notification, only the chat is known: find who it is with.
+  const { data: matches } = useEventMatches(event.id, !params.name);
+  const match = matches?.find((m) => m.conversation_id === conversationId);
+  const name = params.name ?? match?.person.name ?? '';
+  const photo = params.photo ?? match?.person.photo_url;
   const myId = useUserStore((s) => s.userData.id);
   const messages = useChatStore((s) => s.messages[conversationId] ?? EMPTY);
-  const { fetchMessages, setActiveConversationId, isLoading } = useChatStore();
+  const { fetchMessages, setActiveConversationId, refreshMessageMedia, isLoading } = useChatStore();
   const { sendMessage, isConnected } = useWebSocket();
   const [draft, setDraft] = useState('');
+  const [showGifs, setShowGifs] = useState(false);
+  const [attaching, setAttaching] = useState(false);
+  const lastRefresh = useRef(0);
   const open = event.status === 'ongoing' && event.my_role === 'participant';
 
   useEffect(() => {
@@ -47,6 +64,47 @@ export default function EventChatScreen() {
     setActiveConversationId(conversationId);
     return () => setActiveConversationId(null);
   }, [conversationId, fetchMessages, setActiveConversationId]);
+
+  // Pick a photo or video, upload it, then send a message pointing at it
+  // (the same flow as the app's chats).
+  const attach = async () => {
+    if (attaching || !open) return;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 1 });
+      if (result.canceled || !result.assets?.length) return;
+      setAttaching(true);
+      const asset = result.assets[0];
+      const isVideo = asset.type === 'video';
+      const uri = isVideo ? asset.uri : await compressImage(asset.uri);
+      const mediaId = await uploadMedia(uri, {
+        purpose: 'chat_attachment',
+        mimeType: isVideo ? asset.mimeType : 'image/jpeg',
+        meta: {
+          width: asset.width || undefined,
+          height: asset.height || undefined,
+          duration_ms: isVideo && asset.duration ? Math.round(asset.duration) : undefined,
+        },
+      });
+      sendMessage(conversationId, '', isVideo ? 'video' : 'image', {}, mediaId);
+    } catch (err: any) {
+      Alert.alert('Upload failed', err?.response?.data?.message || err?.message || 'Could not send the attachment.');
+    } finally {
+      setAttaching(false);
+    }
+  };
+
+  const sendGif = (gif: Gif) => {
+    sendMessage(conversationId, gif.url, 'gif');
+    setShowGifs(false);
+  };
+
+  // A private attachment whose signed URL ran out: fetch fresh URLs (at most
+  // every 30 s, so a missing file cannot loop).
+  const mediaFailed = () => {
+    if (Date.now() - lastRefresh.current < 30_000) return;
+    lastRefresh.current = Date.now();
+    refreshMessageMedia(conversationId);
+  };
 
   const send = () => {
     const text = draft.trim();
@@ -58,6 +116,7 @@ export default function EventChatScreen() {
   const bubble = ({ item }: { item: Message }) => {
     const mine = item.sender_id === myId;
     const media = item.type === 'gif' ? item.content : item.media?.url;
+    const ratio = item.media?.width && item.media?.height ? item.media.width / item.media.height : undefined;
     return (
       <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
         <View
@@ -67,9 +126,15 @@ export default function EventChatScreen() {
           ]}
         >
           {(item.type === 'image' || item.type === 'gif') && media ? (
-            <Image source={{ uri: media }} style={styles.image} />
-          ) : item.type === 'video' ? (
-            <Text style={{ color: mine ? theme.onPrimary : theme.text, fontStyle: 'italic' }}>🎥 Video</Text>
+            <Image
+              source={{ uri: media }}
+              style={[styles.image, ratio ? { aspectRatio: ratio, height: undefined } : null]}
+              onError={item.type === 'image' ? mediaFailed : undefined}
+            />
+          ) : item.type === 'video' && media ? (
+            <ChatVideo key={media} uri={media} aspectRatio={ratio} durationMs={item.media?.duration_ms} onError={mediaFailed} />
+          ) : item.type === 'image' || item.type === 'video' ? (
+            <Text style={{ color: mine ? theme.onPrimary : theme.text, fontStyle: 'italic' }}>Attachment unavailable</Text>
           ) : (
             <Text style={{ color: mine ? theme.onPrimary : theme.text, fontSize: 15 }}>{item.content}</Text>
           )}
@@ -105,8 +170,15 @@ export default function EventChatScreen() {
         />
       )}
 
+      {open && showGifs && <GifPicker onGifSelect={sendGif} onClose={() => setShowGifs(false)} />}
       {open ? (
         <View style={[styles.composer, { backgroundColor: theme.surface, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 8) }]}>
+          <TouchableOpacity onPress={attach} disabled={attaching || !isConnected} style={styles.tool} accessibilityLabel="Send a photo or video">
+            {attaching ? <ActivityIndicator color={theme.text} /> : <ImageIcon size={22} color={theme.text} />}
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setShowGifs((v) => !v)} disabled={!isConnected} style={styles.tool} accessibilityLabel="Send a GIF">
+            <Smile size={22} color={theme.text} />
+          </TouchableOpacity>
           <TextInput
             style={[styles.input, { color: theme.text, borderColor: theme.border }]}
             placeholder={isConnected ? 'Message' : 'Connecting…'}
@@ -151,5 +223,6 @@ const styles = StyleSheet.create({
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
   input: { flex: 1, minHeight: 40, maxHeight: 120, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15 },
   send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  tool: { width: 34, height: 40, alignItems: 'center', justifyContent: 'center' },
   closed: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
 });

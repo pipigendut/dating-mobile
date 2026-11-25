@@ -132,7 +132,14 @@ export default function AppNavigator() {
           <Stack.Screen name="InviteAccept" component={InviteAcceptScreen} />
           <Stack.Screen name="FaceVerification" component={FaceVerificationScreen} />
           <Stack.Screen name="Events" component={EventsScreen} options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="EventMode" component={EventModeScreen} options={{ animation: 'fade' }} />
+          <Stack.Screen
+            name="EventMode"
+            component={EventModeScreen}
+            options={{ animation: 'fade' }}
+            // One screen per event, so opening another event (e.g. from a
+            // notification) does not reuse the open one's screens.
+            getId={({ params }) => (params as { eventId?: string } | undefined)?.eventId}
+          />
           <Stack.Screen name="EventInviteLink" component={EventInviteLinkScreen} />
         </Stack.Group>
       )}
