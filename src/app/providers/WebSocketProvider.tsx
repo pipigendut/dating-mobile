@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useCallback, ReactNode, useState } from 'react';
 import { AppState, AppStateStatus, Platform } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useChatStore } from '../../store/useChatStore';
 import { useUserStore } from '../../store/useUserStore';
 import { useToastStore } from '../../store/useToastStore';
@@ -32,6 +33,7 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { userData, token, isLoggedIn } = useUserStore();
   const { addMessage, setTypingStatus } = useChatStore();
+  const queryClient = useQueryClient();
   
   const [isConnected, setIsConnected] = useState(false);
   const isManualClose = useRef(false);
@@ -145,9 +147,16 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     const { type, conversation_id, payload } = event;
 
     switch (type) {
-      case 'RECEIVE_MESSAGE':
+      case 'RECEIVE_MESSAGE': {
         addMessage(conversation_id, payload, userData?.id);
+        // Not one of the app's chats: an event chat. Refresh the event
+        // match lists (their last message).
+        const chat = useChatStore.getState();
+        if (![...chat.conversations, ...chat.newMatches].some((c) => c.id === conversation_id)) {
+          queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'events' && q.queryKey[3] === 'matches' });
+        }
         break;
+      }
       case 'TYPING_START':
         setTypingStatus(conversation_id, 'typing');
         break;
@@ -179,6 +188,12 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
   // once the server echoes them, so without this a refused one just vanishes.
   const handleWsError = (conversationId: string | undefined, payload: any) => {
     if (payload?.request !== 'SEND_MESSAGE') return;
+    if (payload.reason === 'event_closed') {
+      // The event ended (or the sender left it): its chats are read-only.
+      useToastStore.getState().showToast('The event is over. This chat is read-only.', 'error');
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      return;
+    }
     if (payload.reason === 'blocked' && conversationId) {
       const chat = useChatStore.getState();
       const conv = [...chat.conversations, ...chat.newMatches].find((c) => c.id === conversationId);

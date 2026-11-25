@@ -10,6 +10,10 @@ export interface ReportTarget {
   conversationId?: string;
   /** They are from a chat that already ended (unmatch or deleted account). */
   endedChat?: boolean;
+  /** Reported from inside an event: there is no blocking there. */
+  eventId?: string;
+  /** Reporting a comment in the event (its author is entityId). */
+  commentId?: string;
   /** Runs when the report also blocked them (e.g. close the profile, lock the chat). */
   onBlocked?: () => void;
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CalendarClock, MapPin, Users } from 'lucide-react-native';
 
+import EventRanking from '../components/EventRanking';
 import { useEventContext } from '../EventThemeContext';
 import { formatEventRange, STATUS_LABEL } from '../format';
 
@@ -16,6 +17,7 @@ export default function EventInfoScreen() {
   );
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content}>
+      <EventRanking />
       {event.cover_url ? <Image source={{ uri: event.cover_url }} style={styles.cover} /> : null}
       <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Text style={[styles.status, { backgroundColor: theme.primary, color: theme.onPrimary }]}>

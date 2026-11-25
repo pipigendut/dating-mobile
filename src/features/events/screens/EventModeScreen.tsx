@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Alert, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Heart, Info, MessageCircle, Settings2, Users } from 'lucide-react-native';
@@ -11,15 +12,18 @@ import EventCard from '../components/EventCard';
 import { EventProvider, useEventContext } from '../EventThemeContext';
 import { STATUS_LABEL } from '../format';
 import { eventTheme } from '../theme';
+import EventChatScreen from './EventChatScreen';
 import EventInfoScreen from './EventInfoScreen';
-import { pendingTab } from './EventPendingTab';
+import EventManageScreen from './EventManageScreen';
+import { eventMatchList } from './EventMatchesScreen';
+import EventParticipantsScreen from './EventParticipantsScreen';
+import EventProfileScreen from './EventProfileScreen';
 
 const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
 
-const ParticipantsTab = pendingTab('Participants', 'The people taking part, their profiles and comments.');
-const MatchesTab = pendingTab('Matches', 'People you liked who liked you back.');
-const ChatsTab = pendingTab('Chats', 'Your chats with your matches in this event.');
-const ManageTab = pendingTab('Manage', 'Invite people, the quota, and starting and ending the event.');
+const MatchesTab = eventMatchList(false);
+const ChatsTab = eventMatchList(true);
 
 function EventHeader() {
   const { event, theme } = useEventContext();
@@ -67,11 +71,11 @@ function EventTabs() {
           },
         })}
       >
-        <Tab.Screen name="EventParticipants" component={ParticipantsTab} options={{ title: 'Participants' }} />
+        <Tab.Screen name="EventParticipants" component={EventParticipantsScreen} options={{ title: 'Participants' }} />
         {!organizer && <Tab.Screen name="EventMatches" component={MatchesTab} options={{ title: 'Matches' }} />}
         {!organizer && <Tab.Screen name="EventChats" component={ChatsTab} options={{ title: 'Chats' }} />}
         <Tab.Screen name="EventInfo" component={EventInfoScreen} options={{ title: 'Info' }} />
-        {organizer && <Tab.Screen name="EventManage" component={ManageTab} options={{ title: 'Manage' }} />}
+        {organizer && <Tab.Screen name="EventManage" component={EventManageScreen} options={{ title: 'Manage' }} />}
       </Tab.Navigator>
     </View>
   );
@@ -160,7 +164,12 @@ export default function EventModeScreen() {
           <InvitedView inviteId={event.invite_id} />
         </View>
       ) : (
-        <EventTabs />
+        // Profiles and chats open over the tabs, still inside the event.
+        <Stack.Navigator id="EventStack" screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
+          <Stack.Screen name="EventHome" component={EventTabs} />
+          <Stack.Screen name="EventProfile" component={EventProfileScreen} />
+          <Stack.Screen name="EventChat" component={EventChatScreen} />
+        </Stack.Navigator>
       )}
     </EventProvider>
   );

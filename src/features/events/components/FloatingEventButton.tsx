@@ -13,8 +13,8 @@ import { useUserStore } from '../../../store/useUserStore';
 
 const SIZE = 56;
 const MARGIN = 10;
-/** Routes that belong to the Events area; there the button leads back to Swipee. */
-const EVENT_ROUTES = new Set(['Events', 'EventMode', 'EventInviteLink']);
+/** Screens of the Events area outside event mode; there too the button leads back. */
+const EVENT_ROUTES = new Set(['Events', 'EventInviteLink']);
 
 /**
  * A floating button, like iOS's AssistiveTouch: it can be dragged and rests
@@ -41,7 +41,7 @@ export default function FloatingEventButton() {
     });
     return () => sub.remove();
   }, [active, refetch]);
-  const { position, setPosition, initialize, exit } = useEventModeStore();
+  const { position, setPosition, initialize, exit, activeEventId } = useEventModeStore();
   const [route, setRoute] = useState<string | undefined>();
 
   useEffect(() => {
@@ -55,7 +55,8 @@ export default function FloatingEventButton() {
     return navigation.addListener?.('state', update);
   }, [navigation]);
 
-  const inEvents = !!route && EVENT_ROUTES.has(route);
+  // Event mode (and every screen inside it) sets activeEventId.
+  const inEvents = !!activeEventId || (!!route && EVENT_ROUTES.has(route));
   const invitations = data?.invitations.length ?? 0;
   const hasEvents = invitations + (data?.participating.length ?? 0) + (data?.organizing.length ?? 0) > 0;
 

@@ -95,3 +95,158 @@ export const useDeclineEventInvite = () => {
 export function apiMessage(err: any, fallback: string): string {
   return err?.response?.data?.message || fallback;
 }
+
+// ---- inside an event ---------------------------------------------------------
+
+export interface EventPersonCard {
+  entity_id: string;
+  user_id?: string;
+  name: string;
+  age: number;
+  photo_url?: string;
+  is_verified: boolean;
+}
+
+export interface EventParticipant extends EventPersonCard {
+  type: string;
+  joined_at: string;
+  liked_by_me: boolean;
+}
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
+export interface EventMatch {
+  match_id: string;
+  matched_at: string;
+  person: EventPersonCard;
+  conversation_id?: string;
+  last_message?: string;
+  last_message_at?: string;
+}
+
+export interface EventProfile {
+  entity_id: string;
+  profile: {
+    id: string;
+    full_name: string;
+    age: number;
+    bio: string;
+    height_cm: number;
+    location_city?: string;
+    verified_at?: string;
+    photos?: { id: string; url: string; is_main: boolean }[];
+    interests?: { id: string; name: string; icon: string }[];
+    languages?: { id: string; name: string; icon: string }[];
+  };
+  liked_by_me: boolean;
+  match?: EventMatch;
+}
+
+export interface EventComment {
+  id: string;
+  parent_id?: string;
+  body: string;
+  created_at: string;
+  author: EventPersonCard;
+  can_delete: boolean;
+  replies?: EventComment[];
+}
+
+export interface EventResult {
+  rank: number;
+  likes: number;
+  person: EventPersonCard;
+}
+
+export interface EventResults {
+  items: EventResult[];
+  total: number;
+  mine?: EventResult;
+}
+
+export interface OrganizerInvite {
+  id: string;
+  kind: 'direct' | 'link';
+  status: 'pending' | 'accepted' | 'declined' | 'revoked';
+  expired: boolean;
+  created_at: string;
+  expires_at: string;
+  invitee?: { user_id: string; name: string };
+  used_by?: { user_id: string; name: string };
+}
+
+export interface InviteLink {
+  invite_id: string;
+  url: string;
+  token: string;
+  expires_at: string;
+}
+
+const E = (id: string) => `/events/${id}`;
+
+export const eventInsideApi = {
+  participants: async (id: string, page = 1) =>
+    (await apiClient.get<Page<EventParticipant>>(`${E(id)}/participants`, { params: { page, page_size: 100 } })).data,
+  profile: async (id: string, entityId: string) =>
+    (await apiClient.get<EventProfile>(`${E(id)}/participants/${entityId}`)).data,
+  like: async (id: string, entityId: string) =>
+    (await apiClient.post<{ matched: boolean; conversation_id?: string }>(`${E(id)}/participants/${entityId}/like`)).data,
+  unlike: (id: string, entityId: string) => apiClient.delete(`${E(id)}/participants/${entityId}/like`),
+  matches: async (id: string) => (await apiClient.get<EventMatch[]>(`${E(id)}/matches`)).data ?? [],
+  comments: async (id: string, entityId: string) =>
+    (await apiClient.get<Page<EventComment>>(`${E(id)}/participants/${entityId}/comments`, { params: { page_size: 100 } })).data,
+  addComment: async (id: string, entityId: string, body: string, parentId?: string) =>
+    (await apiClient.post<EventComment>(`${E(id)}/participants/${entityId}/comments`, { body, parent_id: parentId })).data,
+  deleteComment: (id: string, commentId: string) => apiClient.delete(`${E(id)}/comments/${commentId}`),
+  reportComment: (id: string, commentId: string, reason: string, details?: string) =>
+    apiClient.post(`${E(id)}/comments/${commentId}/report`, { reason, details }),
+  results: async (id: string) => (await apiClient.get<EventResults>(`${E(id)}/results`, { params: { page_size: 100 } })).data,
+
+  // Organizers.
+  invites: async (id: string) =>
+    (await apiClient.get<Page<OrganizerInvite>>(`${E(id)}/invites`, { params: { page_size: 100 } })).data,
+  inviteByEmail: async (id: string, email: string) =>
+    (await apiClient.post<OrganizerInvite>(`${E(id)}/invites`, { email })).data,
+  createLink: async (id: string) => (await apiClient.post<InviteLink>(`${E(id)}/invite-links`)).data,
+  revokeInvite: (id: string, inviteId: string) => apiClient.delete(`${E(id)}/invites/${inviteId}`),
+  setQuota: (id: string, quota: number) => apiClient.patch(`${E(id)}/quota`, { quota }),
+  removeParticipant: (id: string, entityId: string) => apiClient.delete(`${E(id)}/participants/${entityId}`),
+  start: (id: string) => apiClient.post(`${E(id)}/start`),
+  end: (id: string) => apiClient.post(`${E(id)}/end`),
+};
+
+export const insideKeys = {
+  participants: (id: string) => ['events', 'detail', id, 'participants'] as const,
+  profile: (id: string, entityId: string) => ['events', 'detail', id, 'profile', entityId] as const,
+  comments: (id: string, entityId: string) => ['events', 'detail', id, 'comments', entityId] as const,
+  matches: (id: string) => ['events', 'detail', id, 'matches'] as const,
+  results: (id: string) => ['events', 'detail', id, 'results'] as const,
+  invites: (id: string) => ['events', 'detail', id, 'invites'] as const,
+};
+
+export const useEventParticipants = (id: string) =>
+  useQuery({ queryKey: insideKeys.participants(id), queryFn: () => eventInsideApi.participants(id) });
+export const useEventProfile = (id: string, entityId: string) =>
+  useQuery({ queryKey: insideKeys.profile(id, entityId), queryFn: () => eventInsideApi.profile(id, entityId) });
+export const useEventComments = (id: string, entityId: string) =>
+  useQuery({ queryKey: insideKeys.comments(id, entityId), queryFn: () => eventInsideApi.comments(id, entityId) });
+export const useEventMatches = (id: string, enabled = true) =>
+  useQuery({ queryKey: insideKeys.matches(id), queryFn: () => eventInsideApi.matches(id), enabled });
+export const useEventResults = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: insideKeys.results(id), queryFn: () => eventInsideApi.results(id), enabled });
+export const useOrganizerInvites = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: insideKeys.invites(id), queryFn: () => eventInsideApi.invites(id), enabled });
+
+/** A change inside the event: refresh everything about it. */
+export function useEventMutation<V, R>(id: string, fn: (v: V) => Promise<R>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.detail(id) }),
+  });
+}

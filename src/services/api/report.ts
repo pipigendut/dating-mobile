@@ -31,6 +31,8 @@ export interface ReportRequest {
   /** Set when reporting from a chat: the last messages go with the report. */
   conversation_id?: string;
   also_block: boolean;
+  /** Set when reporting from inside an event. */
+  event_id?: string;
 }
 
 /** Someone from a chat that ended (an unmatch, or they deleted their account). */
