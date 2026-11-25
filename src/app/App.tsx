@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WebSocketProvider } from './providers/WebSocketProvider';
 import { useTheme } from '../shared/hooks/useTheme';
 import NotificationHandler from '../shared/components/NotificationHandler';
+import ReportSheet from '../shared/components/ReportSheet';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,6 +69,7 @@ function ThemedNavigationContainer() {
       <AppNavigator />
       <NotificationHandler />
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      <ReportSheet />
       <ToastContainer />
     </NavigationContainer>
   );

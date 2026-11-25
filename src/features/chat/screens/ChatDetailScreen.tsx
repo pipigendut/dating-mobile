@@ -19,6 +19,7 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import { GifPicker } from '../components/GifPicker';
 import { Gif } from '../../../services/api/gif/types';
 import { useChatStore } from '../../../store/useChatStore';
+import { useReportStore } from '../../../store/useReportStore';
 import { useWebSocket } from '../../../shared/hooks/useWebSocket';
 import { useUserStore } from '../../../store/useUserStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
@@ -325,6 +326,25 @@ export default function ChatDetailScreen() {
     );
   };
 
+  const openReport = useReportStore((state) => state.open);
+
+  const handleReport = () => {
+    setShowActionSheet(false);
+    if (!participantId) return;
+    // iOS cannot show a modal while another one is still closing.
+    setTimeout(
+      () =>
+        openReport({
+          entityId: participantId,
+          name: participantName,
+          isGroup,
+          conversationId,
+          onBlocked: () => setConversationBlock(conversationId, true, true),
+        }),
+      Platform.OS === 'ios' ? 400 : 0
+    );
+  };
+
   const handleUnblock = async () => {
     setShowActionSheet(false);
     if (!participantId) return;
@@ -576,6 +596,15 @@ export default function ChatDetailScreen() {
               onPress={handleUnmatch}
             >
               <Text style={[styles.actionButtonText, { color: colors.text }]}>Unmatch</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionButton, { borderBottomColor: colors.border }]}
+              onPress={handleReport}
+            >
+              <Text style={[styles.actionButtonText, { color: '#ef4444' }]}>
+                {isGroup ? 'Report Group' : 'Report User'}
+              </Text>
             </TouchableOpacity>
 
             {blockedByMe ? (

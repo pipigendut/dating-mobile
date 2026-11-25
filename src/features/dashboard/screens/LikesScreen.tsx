@@ -19,6 +19,7 @@ import { useUserStore } from '../../../store/useUserStore';
 import { useGroupStore } from '../../../store/useGroupStore';
 import ExpandedProfileModal from '../components/ExpandedProfileModal';
 import { useConfirmBlock } from '../../../shared/hooks/useConfirmBlock';
+import { useReportStore } from '../../../store/useReportStore';
 import MatchModal from '../components/MatchModal';
 import { Profile } from '../../../shared/types/profile';
 import { mapEntityToProfile } from '../../../utils/userMapper';
@@ -106,6 +107,7 @@ export default function LikesScreen() {
   const [selectedProfile, setSelectedProfile] = useState<{ profile: Profile; swiperEntityId: string } | null>(null);
   const [isDetailMode, setIsDetailMode] = useState(false);
   const confirmBlock = useConfirmBlock();
+  const openReport = useReportStore((state) => state.open);
   const [matchData, setMatchData] = useState<{
     matchedUserPhoto: string;
     matchedUserName: string;
@@ -435,6 +437,14 @@ export default function LikesScreen() {
           onCrush={() => handleAction('CRUSH')}
           showActions={true}
           onBlock={() => confirmBlock(selectedProfile.profile, () => setIsDetailMode(false))}
+          onReport={() =>
+            openReport({
+              entityId: selectedProfile.profile.id,
+              name: selectedProfile.profile.name,
+              isGroup: selectedProfile.profile.type === 'group',
+              onBlocked: () => setIsDetailMode(false),
+            })
+          }
         />
       )}
       <MatchModal

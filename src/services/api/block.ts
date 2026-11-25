@@ -31,7 +31,7 @@ export const useBlockedList = (enabled = true) =>
  * After a block or unblock, everything that lists people may have changed:
  * discovery, likes, the chat list (locked chats) and the blocked list itself.
  */
-function useRefreshAfterBlockChange() {
+export function useRefreshAfterBlockChange() {
   const queryClient = useQueryClient();
   return () => {
     queryClient.invalidateQueries({ queryKey: blockKeys.all });

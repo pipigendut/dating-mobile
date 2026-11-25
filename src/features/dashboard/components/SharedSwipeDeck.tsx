@@ -7,6 +7,7 @@ import { Profile } from '../../../shared/types/profile';
 import { swipeService, MatchResponse } from '../../../services/api/swipe';
 import ExpandedProfileModal from './ExpandedProfileModal';
 import { useConfirmBlock } from '../../../shared/hooks/useConfirmBlock';
+import { useReportStore } from '../../../store/useReportStore';
 import MatchModal from './MatchModal';
 import { useUserStore } from '../../../store/useUserStore';
 import { useToastStore } from '../../../store/useToastStore';
@@ -152,14 +153,22 @@ export default function SharedSwipeDeck({
   };
 
   const confirmBlock = useConfirmBlock();
+  const openReport = useReportStore(state => state.open);
 
   // A blocked profile leaves the deck without recording a swipe (which the
   // server would refuse after the block anyway).
-  const handleBlock = (profile: Profile) =>
-    confirmBlock(profile, () => {
-      setIsDetailMode(false);
-      setSwipedIds(prev => new Set(prev).add(profile.id));
-      setDeckKey(prev => prev + 1);
+  const dropBlocked = (profile: Profile) => {
+    setIsDetailMode(false);
+    setSwipedIds(prev => new Set(prev).add(profile.id));
+    setDeckKey(prev => prev + 1);
+  };
+  const handleBlock = (profile: Profile) => confirmBlock(profile, () => dropBlocked(profile));
+  const handleReport = (profile: Profile) =>
+    openReport({
+      entityId: profile.id,
+      name: profile.name,
+      isGroup: profile.type === 'group',
+      onBlocked: () => dropBlocked(profile),
     });
 
   const toggleDetail = (card: Profile, mode: boolean, config?: { hideActions?: boolean }) => {
@@ -289,6 +298,7 @@ export default function SharedSwipeDeck({
           onCrush={() => swiperRef.current?.swipeTop()}
           showActions={!hideActionsInDetail}
           onBlock={() => handleBlock(selectedProfile)}
+          onReport={() => handleReport(selectedProfile)}
         />
       )}
 
