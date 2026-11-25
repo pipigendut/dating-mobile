@@ -22,7 +22,9 @@ export type NotificationType =
   | 'new_like'
   | 'new_crush'
   // An admin approved or rejected the user's face verification.
-  | 'verification_result';
+  | 'verification_result'
+  // A moderator reviewed a report the user made (the outcome is not shared).
+  | 'report_reviewed';
 
 export interface NotificationData {
   notification_type?: NotificationType;
@@ -247,6 +249,7 @@ function getTitleForType(type: NotificationType): string {
     case 'new_like': return 'Someone liked you!';
     case 'new_crush': return 'You got a Crush!';
     case 'verification_result': return 'Verification update';
+    case 'report_reviewed': return 'We reviewed your report';
     case 'new_message':
     default: return 'New Message';
   }
@@ -258,6 +261,7 @@ function getBodyForType(type: NotificationType): string {
     case 'new_like': return 'Someone liked your profile. Go check them out!';
     case 'new_crush': return 'Someone sent you a Crush! They really like you.';
     case 'verification_result': return 'Your face verification was reviewed. Tap to see the result.';
+    case 'report_reviewed': return 'Thanks for helping keep Swipee safe.';
     case 'new_message':
     default: return 'You have a new message.';
   }

@@ -59,7 +59,9 @@ function channelForType(type: NotificationType): typeof CHANNEL_ID[keyof typeof 
     case 'new_match':   return CHANNEL_ID.MATCHES;
     case 'new_like':    return CHANNEL_ID.LIKES;
     case 'new_crush':   return CHANNEL_ID.CRUSHES;
-    case 'verification_result': return CHANNEL_ID.ACCOUNT;
+    case 'verification_result':
+    case 'report_reviewed':
+      return CHANNEL_ID.ACCOUNT;
     case 'new_message':
     default:            return CHANNEL_ID.MESSAGES;
   }
@@ -72,6 +74,7 @@ const EMOJI_PREFIX: Record<NotificationType, string> = {
   new_like:    '❤️',
   new_crush:   '🔥',
   verification_result: '',
+  report_reviewed: '',
 };
 
 export class NotifeeService {
@@ -110,9 +113,11 @@ export class NotifeeService {
     const type = data.notification_type ?? 'new_message';
 
     // Check master + per-channel preference. Account notices (a verification
-    // decision) are not marketing or social noise, so they always show.
+    // decision, a reviewed report) are not marketing or social noise, so they
+    // always show.
     const { isTypeEnabled } = useNotificationStore.getState();
-    if (type !== 'verification_result' && !isTypeEnabled(type)) return;
+    const isAccountNotice = type === 'verification_result' || type === 'report_reviewed';
+    if (!isAccountNotice && !isTypeEnabled(type)) return;
 
     const channelId = channelForType(type);
     const emoji = EMOJI_PREFIX[type] ?? '';
