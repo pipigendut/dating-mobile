@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import apiClient from '../../lib/api';
 import { useRefreshAfterBlockChange } from './block';
@@ -33,15 +33,41 @@ export interface ReportRequest {
   also_block: boolean;
 }
 
-export const reportApi = {
-  report: (body: ReportRequest) => apiClient.post('/reports', body),
+/** Someone from a chat that ended (an unmatch, or they deleted their account). */
+export interface EndedChat {
+  entity_id: string;
+  type: 'user' | 'group';
+  name: string;
+  photo_url?: string;
+  account_deleted: boolean;
+  ended_at: string;
+  /** You already reported them since the chat ended. */
+  reported: boolean;
+}
+
+export const reportKeys = {
+  recentChats: ['reports', 'recent-chats'] as const,
 };
 
+export const reportApi = {
+  report: (body: ReportRequest) => apiClient.post('/reports', body),
+  recentChats: async () => {
+    const response = await apiClient.get<EndedChat[]>('/reports/recent-chats');
+    return response.data || [];
+  },
+};
+
+/** Chats that ended in the last 30 days: they can still be reported. */
+export const useRecentEndedChats = (enabled = true) =>
+  useQuery({ queryKey: reportKeys.recentChats, queryFn: reportApi.recentChats, enabled });
+
 export const useReport = () => {
+  const queryClient = useQueryClient();
   const refreshAfterBlock = useRefreshAfterBlockChange();
   return useMutation({
     mutationFn: reportApi.report,
     onSuccess: (_data, body) => {
+      queryClient.invalidateQueries({ queryKey: reportKeys.recentChats });
       if (body.also_block) refreshAfterBlock();
     },
   });

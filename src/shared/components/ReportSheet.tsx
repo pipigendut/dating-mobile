@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,37 +16,49 @@ import { Check, Flag, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAX_REPORT_DETAILS, REPORT_REASONS, ReportReason, useReport } from '../../services/api/report';
-import { useReportStore } from '../../store/useReportStore';
+import { ReportTarget, useReportStore } from '../../store/useReportStore';
 import { useToastStore } from '../../store/useToastStore';
 import { useTheme } from '../hooks/useTheme';
 
 /**
- * The report form: a reason, optional details, and "also block" (on by
- * default). Mounted once at the app root and opened with useReportStore.
+ * The report sheet, mounted once at the app root and opened with
+ * useReportStore from anywhere.
  */
 export default function ReportSheet() {
-  const { colors, isDark } = useTheme();
-  const insets = useSafeAreaInsets();
   const target = useReportStore((s) => s.target);
   const close = useReportStore((s) => s.close);
+  if (!target) return null;
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={close}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <TouchableOpacity
+          style={StyleSheet.absoluteFill}
+          activeOpacity={1}
+          onPress={close}
+          accessibilityLabel="Close"
+        />
+        <ReportForm target={target} onClose={close} />
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/**
+ * The report form: a reason, optional details, and "also block" (on by
+ * default). Rendered by ReportSheet, or inside another screen's own modal
+ * (iOS cannot always show a modal on top of another one). Give it a `key` per
+ * target so each report starts fresh.
+ */
+export function ReportForm({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
+  const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const report = useReport();
 
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   const [alsoBlock, setAlsoBlock] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  // Start fresh for every report.
-  useEffect(() => {
-    if (target) {
-      setReason(null);
-      setDetails('');
-      setAlsoBlock(true);
-      setError(null);
-    }
-  }, [target]);
-
-  if (!target) return null;
 
   const who = target.name || (target.isGroup ? 'this group' : 'this person');
   const needsDetails = reason === 'other' && details.trim() === '';
@@ -66,10 +78,13 @@ export default function ReportSheet() {
       {
         onSuccess: () => {
           const onBlocked = alsoBlock ? target.onBlocked : undefined;
-          close();
+          onClose();
           useToastStore
             .getState()
-            .showToast(alsoBlock ? `Thanks for reporting. ${who} is blocked.` : 'Thanks for reporting. Our team will review it.', 'success');
+            .showToast(
+              alsoBlock ? `Thanks for reporting. ${who} is blocked.` : 'Thanks for reporting. Our team will review it.',
+              'success'
+            );
           onBlocked?.();
         },
         onError: (err: any) => {
@@ -85,102 +100,109 @@ export default function ReportSheet() {
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={close} accessibilityLabel="Close" />
-        <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
-            <Flag size={20} color={colors.primary} />
-            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
-              Report {who}
-            </Text>
-            <TouchableOpacity onPress={close} hitSlop={12} accessibilityLabel="Close">
-              <X size={22} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {target.conversationId
-              ? 'Our team reviews every report. The last messages of this chat are included. They will not know who reported them.'
-              : 'Our team reviews every report. If you chatted, recent messages are included, even after an unmatch. They will not know who reported them.'}
-          </Text>
+    <View
+      style={[
+        styles.sheet,
+        {
+          backgroundColor: colors.surface,
+          paddingBottom: Math.max(insets.bottom, 16),
+        },
+      ]}
+    >
+      <View style={styles.header}>
+        <Flag size={20} color={colors.primary} />
+        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+          Report {who}
+        </Text>
+        <TouchableOpacity onPress={onClose} hitSlop={12} accessibilityLabel="Close">
+          <X size={22} color={colors.textSecondary} />
+        </TouchableOpacity>
+      </View>
+      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+        {target.conversationId
+          ? 'Our team reviews every report. The last messages of this chat are included. They will not know who reported them.'
+          : target.endedChat
+            ? 'Our team reviews every report. Your chat with them is included. They will not know who reported them.'
+            : 'Our team reviews every report. If you chatted, recent messages are included, even after an unmatch. They will not know who reported them.'}
+      </Text>
 
-          <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-            {REPORT_REASONS.map((r) => {
-              const selected = reason === r.value;
-              return (
-                <TouchableOpacity
-                  key={r.value}
-                  style={[
-                    styles.reason,
-                    { borderColor: selected ? colors.primary : colors.border },
-                    selected && { backgroundColor: isDark ? '#ef44441a' : '#fef2f2' },
-                  ]}
-                  onPress={() => setReason(r.value)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                >
-                  <View style={styles.reasonText}>
-                    <Text style={[styles.reasonLabel, { color: colors.text }]}>{r.label}</Text>
-                    <Text style={[styles.reasonHint, { color: colors.textSecondary }]}>{r.hint}</Text>
-                  </View>
-                  <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.border }]}>
-                    {selected && <Check size={14} color={colors.primary} strokeWidth={3} />}
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-
-            {reason && (
-              <>
-                <Text style={[styles.label, { color: colors.text }]}>
-                  {reason === 'other' ? 'What happened?' : 'Anything else we should know? (optional)'}
-                </Text>
-                <TextInput
-                  style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                  value={details}
-                  onChangeText={setDetails}
-                  placeholder="Describe what happened"
-                  placeholderTextColor={colors.textSecondary}
-                  multiline
-                  maxLength={MAX_REPORT_DETAILS}
-                  textAlignVertical="top"
-                />
-              </>
-            )}
-
-            <View style={[styles.blockRow, { borderColor: colors.border }]}>
+      <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+        {REPORT_REASONS.map((r) => {
+          const selected = reason === r.value;
+          return (
+            <TouchableOpacity
+              key={r.value}
+              style={[
+                styles.reason,
+                { borderColor: selected ? colors.primary : colors.border },
+                selected && {
+                  backgroundColor: isDark ? '#ef44441a' : '#fef2f2',
+                },
+              ]}
+              onPress={() => setReason(r.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+            >
               <View style={styles.reasonText}>
-                <Text style={[styles.reasonLabel, { color: colors.text }]}>Also block {who}</Text>
-                <Text style={[styles.reasonHint, { color: colors.textSecondary }]}>
-                  You will no longer see each other. You can unblock in Settings.
-                </Text>
+                <Text style={[styles.reasonLabel, { color: colors.text }]}>{r.label}</Text>
+                <Text style={[styles.reasonHint, { color: colors.textSecondary }]}>{r.hint}</Text>
               </View>
-              <Switch
-                value={alsoBlock}
-                onValueChange={setAlsoBlock}
-                trackColor={{ true: colors.primary, false: colors.border }}
-                accessibilityLabel={`Also block ${who}`}
-              />
-            </View>
+              <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.border }]}>
+                {selected && <Check size={14} color={colors.primary} strokeWidth={3} />}
+              </View>
+            </TouchableOpacity>
+          );
+        })}
 
-            {error && <Text style={styles.error}>{error}</Text>}
-          </ScrollView>
+        {reason && (
+          <>
+            <Text style={[styles.label, { color: colors.text }]}>
+              {reason === 'other' ? 'What happened?' : 'Anything else we should know? (optional)'}
+            </Text>
+            <TextInput
+              style={[styles.input, { color: colors.text, borderColor: colors.border }]}
+              value={details}
+              onChangeText={setDetails}
+              placeholder="Describe what happened"
+              placeholderTextColor={colors.textSecondary}
+              multiline
+              maxLength={MAX_REPORT_DETAILS}
+              textAlignVertical="top"
+            />
+          </>
+        )}
 
-          <TouchableOpacity
-            style={[styles.submit, { backgroundColor: colors.primary, opacity: canSubmit ? 1 : 0.5 }]}
-            onPress={submit}
-            disabled={!canSubmit}
-            accessibilityRole="button"
-          >
-            {report.isPending ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.submitText}>{alsoBlock ? 'Report and block' : 'Send report'}</Text>
-            )}
-          </TouchableOpacity>
+        <View style={[styles.blockRow, { borderColor: colors.border }]}>
+          <View style={styles.reasonText}>
+            <Text style={[styles.reasonLabel, { color: colors.text }]}>Also block {who}</Text>
+            <Text style={[styles.reasonHint, { color: colors.textSecondary }]}>
+              You will no longer see each other. You can unblock in Settings.
+            </Text>
+          </View>
+          <Switch
+            value={alsoBlock}
+            onValueChange={setAlsoBlock}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            accessibilityLabel={`Also block ${who}`}
+          />
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        {error && <Text style={styles.error}>{error}</Text>}
+      </ScrollView>
+
+      <TouchableOpacity
+        style={[styles.submit, { backgroundColor: colors.primary, opacity: canSubmit ? 1 : 0.5 }]}
+        onPress={submit}
+        disabled={!canSubmit}
+        accessibilityRole="button"
+      >
+        {report.isPending ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.submitText}>{alsoBlock ? 'Report and block' : 'Send report'}</Text>
+        )}
+      </TouchableOpacity>
+    </View>
   );
 }
 

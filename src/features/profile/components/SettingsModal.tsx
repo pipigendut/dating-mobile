@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, Linking, Alert, TextInput, Platform } from 'react-native';
-import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Eye, Trash2, Smartphone, Sun, Moon, Monitor, Palette, Check, Ban } from 'lucide-react-native';
+import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Eye, Trash2, Smartphone, Sun, Moon, Monitor, Palette, Check, Ban, Flag } from 'lucide-react-native';
 import { useUserStore } from '../../../store/useUserStore';
 import { authService } from '../../../services/api/auth';
 import { userService } from '../../../services/api/user';
@@ -14,6 +14,7 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { useNotificationStore } from '../../../store/useNotificationStore';
 import { NotificationSettingsModal } from './NotificationSettingsModal';
 import { BlockedUsersModal } from './BlockedUsersModal';
+import { RecentChatsModal } from './RecentChatsModal';
 import { FCMService } from '../../../services/notifications/FCMService';
 import { deviceApi } from '../../../services/api/device';
 
@@ -33,6 +34,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false);
+  const [isRecentChatsOpen, setIsRecentChatsOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const { showToast } = useToastStore();
   const { themeMode, setThemeMode } = useThemeStore();
@@ -150,12 +152,23 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.item, styles.lastItem]}
+                    style={[styles.item, { borderBottomColor: colors.border }]}
                     onPress={() => setIsBlockedModalOpen(true)}
                   >
                     <View style={styles.itemLeft}>
                       <Ban size={20} color={colors.textSecondary} />
                       <Text style={[styles.itemLabel, { color: colors.text }]}>Blocked</Text>
+                    </View>
+                    <ChevronRight size={18} color={colors.textSecondary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.item, styles.lastItem]}
+                    onPress={() => setIsRecentChatsOpen(true)}
+                  >
+                    <View style={styles.itemLeft}>
+                      <Flag size={20} color={colors.textSecondary} />
+                      <Text style={[styles.itemLabel, { color: colors.text }]}>Report a past chat</Text>
                     </View>
                     <ChevronRight size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
@@ -233,6 +246,11 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       <BlockedUsersModal
         isOpen={isBlockedModalOpen}
         onClose={() => setIsBlockedModalOpen(false)}
+      />
+
+      <RecentChatsModal
+        isOpen={isRecentChatsOpen}
+        onClose={() => setIsRecentChatsOpen(false)}
       />
 
       {/* Push Notification Settings Modal */}

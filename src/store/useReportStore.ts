@@ -8,6 +8,8 @@ export interface ReportTarget {
   isGroup?: boolean;
   /** Set when reporting from a chat, to attach its last messages. */
   conversationId?: string;
+  /** They are from a chat that already ended (unmatch or deleted account). */
+  endedChat?: boolean;
   /** Runs when the report also blocked them (e.g. close the profile, lock the chat). */
   onBlocked?: () => void;
 }
