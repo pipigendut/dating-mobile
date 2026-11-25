@@ -16,6 +16,19 @@ import { deviceApi } from '../api/device';
 import { NotifeeService } from './NotifeeService';
 import { useUserStore } from '../../store/useUserStore';
 
+type Listener = () => void;
+const listeners = new Set<Listener>();
+/** Tells event screens a push about events arrived while the app is open. */
+export const eventNotices = {
+  emit: () => listeners.forEach((l) => l()),
+  on: (l: Listener) => {
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  },
+};
+
 export type NotificationType =
   | 'new_match'
   | 'new_message'
@@ -24,7 +37,13 @@ export type NotificationType =
   // An admin approved or rejected the user's face verification.
   | 'verification_result'
   // A moderator reviewed a report the user made (the outcome is not shared).
-  | 'report_reviewed';
+  | 'report_reviewed'
+  // Events: an invitation, a match, a comment, the results, a chat message.
+  | 'event_invite'
+  | 'event_match'
+  | 'event_comment'
+  | 'event_results'
+  | 'event_message';
 
 export interface NotificationData {
   notification_type?: NotificationType;
@@ -33,6 +52,9 @@ export interface NotificationData {
   sender_id?: string;
   sender_name?: string;
   type?: string;
+  // event_* only
+  event_id?: string;
+  invite_id?: string;
   // verification_result only
   request_id?: string;
   status?: 'approved' | 'rejected';
@@ -173,6 +195,21 @@ export class FCMService {
         navigation.navigate('FaceVerification');
         break;
 
+      case 'event_invite':
+        navigation.navigate('Events');
+        break;
+
+      case 'event_match':
+      case 'event_comment':
+      case 'event_results':
+      case 'event_message':
+        if (data.event_id) {
+          navigation.navigate('EventMode', { eventId: data.event_id });
+        } else {
+          navigation.navigate('Events');
+        }
+        break;
+
       default:
         break;
     }
@@ -193,6 +230,9 @@ export class FCMService {
 
       // Show differentiated local notification via Notifee
       // Show the badge straight away instead of on the next profile load.
+      if (data?.notification_type?.startsWith('event_')) {
+        eventNotices.emit();
+      }
       if (data?.notification_type === 'verification_result' && data.status === 'approved') {
         useUserStore.getState().setUserData({ verifiedAt: new Date().toISOString() });
       }
@@ -250,6 +290,11 @@ function getTitleForType(type: NotificationType): string {
     case 'new_crush': return 'You got a Crush!';
     case 'verification_result': return 'Verification update';
     case 'report_reviewed': return 'We reviewed your report';
+    case 'event_invite': return "You're invited to an event";
+    case 'event_match': return "It's a match!";
+    case 'event_comment': return 'New comment';
+    case 'event_results': return 'The ranking is out';
+    case 'event_message': return 'New message';
     case 'new_message':
     default: return 'New Message';
   }
@@ -262,6 +307,12 @@ function getBodyForType(type: NotificationType): string {
     case 'new_crush': return 'Someone sent you a Crush! They really like you.';
     case 'verification_result': return 'Your face verification was reviewed. Tap to see the result.';
     case 'report_reviewed': return 'Thanks for helping keep Swipee safe.';
+    case 'event_invite': return 'Open Swipee to see the event.';
+    case 'event_match':
+    case 'event_comment':
+    case 'event_results':
+    case 'event_message':
+      return 'Open the event to see it.';
     case 'new_message':
     default: return 'You have a new message.';
   }

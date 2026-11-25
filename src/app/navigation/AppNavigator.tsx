@@ -21,6 +21,9 @@ import OnboardingScreen from '../../features/onboarding/screens/OnboardingScreen
 import FaceVerificationScreen from '../../features/face-verification/screens/FaceVerificationScreen';
 import GroupManagementScreen from '../../features/profile/screens/GroupManagementScreen';
 import InviteAcceptScreen from '../../features/dashboard/screens/InviteAcceptScreen';
+import EventsScreen from '../../features/events/screens/EventsScreen';
+import EventModeScreen from '../../features/events/screens/EventModeScreen';
+import EventInviteLinkScreen from '../../features/events/screens/EventInviteLinkScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -128,6 +131,9 @@ export default function AppNavigator() {
           <Stack.Screen name="GroupManagement" component={GroupManagementScreen} />
           <Stack.Screen name="InviteAccept" component={InviteAcceptScreen} />
           <Stack.Screen name="FaceVerification" component={FaceVerificationScreen} />
+          <Stack.Screen name="Events" component={EventsScreen} options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="EventMode" component={EventModeScreen} options={{ animation: 'fade' }} />
+          <Stack.Screen name="EventInviteLink" component={EventInviteLinkScreen} />
         </Stack.Group>
       )}
     </Stack.Navigator>

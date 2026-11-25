@@ -12,6 +12,8 @@ import { WebSocketProvider } from './providers/WebSocketProvider';
 import { useTheme } from '../shared/hooks/useTheme';
 import NotificationHandler from '../shared/components/NotificationHandler';
 import ReportSheet from '../shared/components/ReportSheet';
+import FloatingEventButton from '../features/events/components/FloatingEventButton';
+import EventLinkHandler from '../features/events/components/EventLinkHandler';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -69,6 +71,8 @@ function ThemedNavigationContainer() {
       <AppNavigator />
       <NotificationHandler />
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      <EventLinkHandler />
+      <FloatingEventButton />
       <ReportSheet />
       <ToastContainer />
     </NavigationContainer>

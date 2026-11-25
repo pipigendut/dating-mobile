@@ -14,6 +14,7 @@ export const CHANNEL_ID = {
   LIKES:    'channel_likes',
   CRUSHES:  'channel_crushes',
   ACCOUNT:  'channel_account',
+  EVENTS:   'channel_events',
 } as const;
 
 // ─── Channel config per type ──────────────────────────────────────────────────
@@ -45,6 +46,12 @@ const CHANNEL_CONFIG: Record<
     lightColor: '#FF6B6B',
     vibration: true,
   },
+  [CHANNEL_ID.EVENTS]: {
+    name: 'Events',
+    importance: AndroidImportance.HIGH,
+    lightColor: '#7C3AED',
+    vibration: true,
+  },
   [CHANNEL_ID.ACCOUNT]: {
     name: 'Account',
     importance: AndroidImportance.HIGH,
@@ -62,6 +69,12 @@ function channelForType(type: NotificationType): typeof CHANNEL_ID[keyof typeof 
     case 'verification_result':
     case 'report_reviewed':
       return CHANNEL_ID.ACCOUNT;
+    case 'event_invite':
+    case 'event_match':
+    case 'event_comment':
+    case 'event_results':
+    case 'event_message':
+      return CHANNEL_ID.EVENTS;
     case 'new_message':
     default:            return CHANNEL_ID.MESSAGES;
   }
@@ -75,6 +88,11 @@ const EMOJI_PREFIX: Record<NotificationType, string> = {
   new_crush:   '🔥',
   verification_result: '',
   report_reviewed: '',
+  event_invite: '🎉',
+  event_match: '💘',
+  event_comment: '💬',
+  event_results: '🏆',
+  event_message: '💬',
 };
 
 export class NotifeeService {
@@ -116,7 +134,10 @@ export class NotifeeService {
     // decision, a reviewed report) are not marketing or social noise, so they
     // always show.
     const { isTypeEnabled } = useNotificationStore.getState();
-    const isAccountNotice = type === 'verification_result' || type === 'report_reviewed';
+    // Event notices belong to the event's own space, not to the app's
+    // social notification settings.
+    const isAccountNotice =
+      type === 'verification_result' || type === 'report_reviewed' || type.startsWith('event_');
     if (!isAccountNotice && !isTypeEnabled(type)) return;
 
     const channelId = channelForType(type);
