@@ -101,7 +101,7 @@ export default function ReportSheet() {
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             {target.conversationId
               ? 'Our team reviews every report. The last messages of this chat are included. They will not know who reported them.'
-              : 'Our team reviews every report. They will not know who reported them.'}
+              : 'Our team reviews every report. If you chatted, recent messages are included, even after an unmatch. They will not know who reported them.'}
           </Text>
 
           <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
