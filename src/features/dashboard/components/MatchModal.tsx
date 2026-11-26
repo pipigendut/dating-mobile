@@ -106,7 +106,7 @@ export default function MatchModal({
             </View>
 
             <View style={styles.headerContainer}>
-              <Text style={styles.titleStyle}>IT'S A</Text>
+              <Text style={styles.titleStyle}>IT’S A</Text>
               <Text style={styles.matchText}>Match</Text>
             </View>
 

@@ -231,8 +231,8 @@ export default function LoginScreen() {
             <View style={[styles.iconCircle, { backgroundColor: isDark ? colors.surface : '#fee2e2' }]}>
               <Mail size={32} color="#ef4444" />
             </View>
-            <Text style={[styles.stepTitle, { color: colors.text }]}>What's your email?</Text>
-            <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>We'll check if you have an account</Text>
+            <Text style={[styles.stepTitle, { color: colors.text }]}>What’s your email?</Text>
+            <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>We’ll check if you have an account</Text>
 
             <View style={styles.inputGroup}>
               <Text style={[styles.label, { color: colors.textSecondary }]}>Email Address</Text>

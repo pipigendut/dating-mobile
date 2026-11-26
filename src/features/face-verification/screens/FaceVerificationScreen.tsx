@@ -237,7 +237,7 @@ export default function FaceVerificationScreen() {
           </View>
           <Text style={[styles.resultTitle, { color: colors.text }]}>Verification Unavailable</Text>
           <Text style={[styles.resultSub, { color: colors.textSecondary }]}>
-            We couldn't check your selfie right now. This attempt didn't count toward your daily limit. Please try again in a few minutes.
+            We couldn’t check your selfie right now. This attempt didn’t count toward your daily limit. Please try again in a few minutes.
           </Text>
           <TouchableOpacity
             style={[styles.doneBtn, { backgroundColor: colors.primary }]}
@@ -308,7 +308,7 @@ export default function FaceVerificationScreen() {
                 onPress={startCountdown}
               >
                 <CameraIcon color="white" size={24} style={{ marginRight: 8 }} />
-                <Text style={styles.captureBtnText}>I'm Ready</Text>
+                <Text style={styles.captureBtnText}>I’m Ready</Text>
               </TouchableOpacity>
             )}
           </View>

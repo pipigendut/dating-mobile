@@ -78,7 +78,7 @@ export default function ActivateBoostModal({ isOpen, onClose, onGetMore, entityI
           </View>
           <Text style={[styles.title, { color: colors.text }]}>Boost Activated!</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            You're now more visible to people around you.
+            You’re now more visible to people around you.
           </Text>
           <Button
             title="Done"

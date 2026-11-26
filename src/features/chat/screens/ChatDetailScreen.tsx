@@ -10,6 +10,7 @@ import {
   Image,
   ActivityIndicator,
   Modal,
+  Alert,
 } from 'react-native';
 import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift, Ban } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -26,7 +27,6 @@ import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { NotifeeService } from '../../../services/notifications/NotifeeService';
-import { Alert } from 'react-native';
 import { entityApi } from '../../../services/api/entity';
 import { Profile } from '../../../shared/types/profile';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';

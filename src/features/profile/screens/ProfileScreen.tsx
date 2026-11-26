@@ -211,7 +211,7 @@ export default function ProfileScreen() {
 
           <View style={styles.table}>
             <View style={styles.tableHeader}>
-              <Text style={styles.tableColTitle}>What's included</Text>
+              <Text style={styles.tableColTitle}>What’s included</Text>
               <Text style={styles.tablePlanTitle}>Plus</Text>
               <Text style={styles.tablePlanTitle}>Premium</Text>
               <Text style={styles.tablePlanTitle}>Ultimate</Text>

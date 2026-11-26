@@ -84,6 +84,14 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         showToast('Account deleted successfully', 'success');
       } catch (e: any) {
         console.error('Delete account error:', e);
+        // The account stays: turn push notifications back on for this device.
+        FCMService.registerDevice();
+        if (e.response?.status === 409) {
+          // An organizer of an event that is running cannot leave yet.
+          setIsDeleteModalOpen(false);
+          Alert.alert('Your event is running', e.response?.data?.message);
+          return;
+        }
         showToast(e.response?.data?.message || 'Failed to delete account', 'error');
       }
     }

@@ -251,7 +251,7 @@ export default function ExpandedProfileModal({
                     { color: isActive ? colors.text : colors.textSecondary },
                     isActive && { fontWeight: '700' }
                   ]}>
-                    {member.full_name?.split(' ')[0]}'s details
+                    {member.full_name?.split(' ')[0]}’s details
                   </Text>
                 </TouchableOpacity>
               );

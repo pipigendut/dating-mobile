@@ -69,6 +69,13 @@ npm start
 - Press `a` to open in Android emulator
 - Scan the QR code with Expo Go to run on a physical device
 
+### Checks
+```bash
+npm run typecheck   # TypeScript
+npm run lint        # ESLint (eslint-config-expo); errors fail, warnings are old clean-up
+npm test            # Jest (jest-expo); tests live in __tests__ folders next to the code
+```
+
 ### Running on Physical Device (USB)
 1. **Enable Developer Options & USB Debugging** on your device.
 2. Connect your device to your computer via USB cable.

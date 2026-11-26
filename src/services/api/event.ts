@@ -232,20 +232,31 @@ export const insideKeys = {
   invites: (id: string) => ['events', 'detail', id, 'invites'] as const,
 };
 
+/** The page after `last`, or undefined when everything is loaded. */
+export function nextPageOf<T>(last: Page<T>): number | undefined {
+  return last.page * last.page_size < last.total ? last.page + 1 : undefined;
+}
+
+/**
+ * The people of all loaded pages, in order. Someone joining between two pages
+ * shifts the list (newest first), so a person can come twice: keep the first.
+ */
+export function mergeParticipantPages<T extends { entity_id: string }>(pages: Page<T>[] | undefined): T[] {
+  const seen = new Set<string>();
+  return (pages?.flatMap((p) => p.items) ?? []).filter((p) =>
+    seen.has(p.entity_id) ? false : (seen.add(p.entity_id), true)
+  );
+}
+
 /** Participants, page by page (fetchNextPage loads more). */
 export function useEventParticipants(id: string) {
   const query = useInfiniteQuery({
     queryKey: insideKeys.participants(id),
     queryFn: ({ pageParam }) => eventInsideApi.participants(id, pageParam),
     initialPageParam: 1,
-    getNextPageParam: (last) => (last.page * last.page_size < last.total ? last.page + 1 : undefined),
+    getNextPageParam: nextPageOf,
   });
-  // Someone joining between two pages shifts the list (newest first), so a
-  // person can come twice: keep the first.
-  const seen = new Set<string>();
-  const items = (query.data?.pages.flatMap((p) => p.items) ?? []).filter((p) =>
-    seen.has(p.entity_id) ? false : (seen.add(p.entity_id), true)
-  );
+  const items = mergeParticipantPages(query.data?.pages);
   const total = query.data?.pages[0]?.total ?? 0;
   return { ...query, items, total };
 }

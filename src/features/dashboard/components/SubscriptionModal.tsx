@@ -107,7 +107,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
             <View style={styles.headerTop}>
               <View>
                 <Text style={styles.headerTitle}>Upgrade your plan</Text>
-                <Text style={styles.headerSubtitle}>Choose the plan that's right for you</Text>
+                <Text style={styles.headerSubtitle}>Choose the plan that’s right for you</Text>
               </View>
               <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
                 <X size={24} color="white" />
@@ -159,7 +159,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
                 </LinearGradient>
 
                 <View style={styles.benefitsSection}>
-                  <Text style={styles.benefitsTitle}>What's included in {currentPlan.name || (currentPlan as any).Name}</Text>
+                  <Text style={styles.benefitsTitle}>What’s included in {currentPlan.name || (currentPlan as any).Name}</Text>
 
                   {Object.entries(groupedFeatures).map(([category, features]: [string, any[]]) => (
                     <View key={category} style={styles.categoryGroup}>

@@ -39,7 +39,7 @@ export default function VerifyAccountModal({ isOpen, onClose }: VerifyAccountMod
 
             <Text style={[styles.title, { color: colors.text }]}>Get Verified</Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Verified users get up to 2x more matches and show others you're real.
+              Verified users get up to 2x more matches and show others you’re real.
             </Text>
 
             <View style={[styles.benefits, { backgroundColor: isDark ? colors.background : '#f0fdfa' }]}>

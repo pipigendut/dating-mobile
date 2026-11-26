@@ -351,7 +351,7 @@ export default function LikesScreen() {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={[styles.emptyTitle, { color: colors.text }]}>Nothing to see yet</Text>
-              <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>When people like you, they'll appear here.</Text>
+              <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>When people like you, they’ll appear here.</Text>
             </View>
           }
           ListFooterComponent={
@@ -383,7 +383,7 @@ export default function LikesScreen() {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={[styles.emptyTitle, { color: colors.text }]}>Nothing to see yet</Text>
-              <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>You haven't liked anyone yet. Start swiping!</Text>
+              <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>You haven’t liked anyone yet. Start swiping!</Text>
             </View>
           }
           ListFooterComponent={
