@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, ScrollView, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { X, Search, Navigation, Check } from 'lucide-react-native';
-import { Button } from '../../../shared/components/ui/Button';
 
-const { width } = Dimensions.get('window');
 
 interface LocationSearchModalProps {
   isOpen: boolean;

@@ -15,7 +15,7 @@ import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import GroupGridPhoto from './GroupLikeGrid';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
 interface MatchModalProps {
   isVisible: boolean;

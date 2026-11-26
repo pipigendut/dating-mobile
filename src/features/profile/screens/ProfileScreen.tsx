@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Settings as SettingsIcon, Edit2, Shield, ChevronRight, Zap, Star, Check, CheckCircle2, Lock, Users } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';

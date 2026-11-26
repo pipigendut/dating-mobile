@@ -12,7 +12,7 @@ import {
   Modal,
   Alert,
 } from 'react-native';
-import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Gift, Ban } from 'lucide-react-native';
+import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Ban } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
@@ -104,9 +104,9 @@ export default function ChatDetailScreen() {
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [isProfileVisible, setIsProfileVisible] = useState(false);
   const [showActionSheet, setShowActionSheet] = useState(false);
-  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+  const [, setIsLoadingProfile] = useState(false);
   const [showGifPicker, setShowGifPicker] = useState(false);
-  const { messages, fetchMessages, refreshMessageMedia, addMessage, activeConversationId, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, hasMoreMessages, isLoading } = useChatStore();
+  const { messages, fetchMessages, refreshMessageMedia, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, hasMoreMessages, isLoading } = useChatStore();
   const { sendMessage, sendTyping, sendReadReceipt } = useWebSocket();
   const [isAttaching, setIsAttaching] = useState(false);
   const lastMediaRefreshRef = useRef(0);
@@ -292,7 +292,7 @@ export default function ChatDetailScreen() {
             try {
               await unmatchUser(participantId, conversationId, swiperEntityId);
               navigation.goBack();
-            } catch (err) {
+            } catch {
               Alert.alert('Error', 'Failed to unmatch user. Please try again later.');
             }
           }
@@ -317,7 +317,7 @@ export default function ChatDetailScreen() {
             try {
               await blockMutation.mutateAsync(participantId);
               setConversationBlock(conversationId, true, true);
-            } catch (err) {
+            } catch {
               Alert.alert('Error', 'Failed to block. Please try again later.');
             }
           },
@@ -351,7 +351,7 @@ export default function ChatDetailScreen() {
     try {
       await unblockMutation.mutateAsync(participantId);
       setConversationBlock(conversationId, false, false);
-    } catch (err) {
+    } catch {
       Alert.alert('Error', 'Failed to unblock. Please try again later.');
     }
   };

@@ -13,7 +13,7 @@ interface StepIdentityInfoProps {
 }
 
 export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [fullName, setFullName] = useState(userData.fullName || '');
   const [dateOfBirth, setDateOfBirth] = useState(userData.dateOfBirth || '');
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -88,33 +88,6 @@ export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoP
         />
       </View>
     );
-  };
-
-  const handleBirthDateChange = (text: string) => {
-    const cleaned = text.replace(/\D/g, '');
-    let day = cleaned.slice(0, 2);
-    let month = cleaned.slice(2, 4);
-    let year = cleaned.slice(4, 8);
-
-    // Validate Day
-    if (day.length === 2) {
-      const d = parseInt(day);
-      if (d > 31) day = '31';
-      else if (d === 0) day = '01';
-    }
-
-    // Validate Month
-    if (month.length === 2) {
-      const m = parseInt(month);
-      if (m > 12) month = '12';
-      else if (m === 0) month = '01';
-    }
-
-    let formatted = day;
-    if (cleaned.length > 2) formatted += '/' + month;
-    if (cleaned.length > 4) formatted += '/' + year;
-
-    setDateOfBirth(formatted);
   };
 
   const checkAge = (dateStr: string) => {

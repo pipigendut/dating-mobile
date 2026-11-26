@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Search, Heart, Check } from 'lucide-react-native';
+import { Search, Check } from 'lucide-react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
 import { UserData } from '../../../shared/types/user';

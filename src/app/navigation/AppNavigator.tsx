@@ -5,7 +5,6 @@ import { Heart, Layers, MessageCircle, User as UserIcon } from 'lucide-react-nat
 import { useUserStore } from '../../store/useUserStore';
 import { authEvents } from '../../utils/authEvents';
 import { useThemeStore } from '../../store/useThemeStore';
-import { useBoostStore } from '../../store/useBoostStore';
 import { useTheme } from '../../shared/hooks/useTheme';
 import { useNotificationStore } from '../../store/useNotificationStore';
 

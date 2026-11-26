@@ -1,11 +1,10 @@
-import React, { useState, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, Dimensions, ActivityIndicator } from 'react-native';
+import React, { useState, useRef } from 'react';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator } from 'react-native';
 import MapLibreGL from '@maplibre/maplibre-react-native';
 import { X, Navigation, MapPin } from 'lucide-react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { useTheme } from '../../../shared/hooks/useTheme';
 
-const { width } = Dimensions.get('window');
 
 // Simple Raster OSM Style to avoid external dependency issues
 const osmStyle = {
@@ -52,13 +51,13 @@ export default function MapLocationPicker({
   onSelectLocation, 
   initialLocation 
 }: MapLocationPickerProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [coordinates, setCoordinates] = useState<[number, number]>([
     initialLocation?.longitude || 106.8456, // Default Jakarta
     initialLocation?.latitude || -6.2088,
   ]);
   const [isMoving, setIsMoving] = useState(false);
-  const [addressPreview, setAddressPreview] = useState(
+  const [addressPreview] = useState(
     initialLocation?.city ? `${initialLocation.city}${initialLocation.country ? `, ${initialLocation.country}` : ''}` : 'Jakarta, Indonesia'
   );
   

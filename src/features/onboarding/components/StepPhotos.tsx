@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { Camera, X, Plus, Loader2 } from 'lucide-react-native';
+import { Camera, X, Plus } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';

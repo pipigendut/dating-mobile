@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { ChevronLeft, Flag, MessageCircleOff } from 'lucide-react-native';
+import { ChevronLeft, MessageCircleOff } from 'lucide-react-native';
 
 import { EndedChat, useRecentEndedChats } from '../../../services/api/report';
 import { ReportForm } from '../../../shared/components/ReportSheet';

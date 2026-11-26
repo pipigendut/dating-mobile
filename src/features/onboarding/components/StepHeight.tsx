@@ -13,7 +13,7 @@ interface StepHeightProps {
 }
 
 export default function StepHeight({ userData, onNext }: StepHeightProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [heightCm, setHeightCm] = useState(userData.heightCm || 170);
 
   const handleSubmit = () => {

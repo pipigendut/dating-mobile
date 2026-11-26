@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, ScrollView, ViewStyle, RefreshControl, RefreshControlProps } from 'react-native';
+import { StyleSheet, ScrollView, ViewStyle, RefreshControlProps } from 'react-native';
 import { ScreenLayout } from './ScreenLayout';
 import { spacing } from '../../theme/theme';
 

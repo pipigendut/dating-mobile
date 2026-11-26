@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, Image, FlatList, TouchableOpacity, Dimensions, 
 import { LinearGradient } from 'expo-linear-gradient';
 import { Star, X, Clock, CheckCircle2, Zap } from 'lucide-react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '../../../shared/components/ui/Button';
 import { swipeService, IncomingLikeResponse, SentLikeResponse } from '../../../services/api/swipe';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
@@ -16,7 +15,6 @@ import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import GroupGridPhoto from '../components/GroupLikeGrid';
 import { useUserStore } from '../../../store/useUserStore';
-import { useGroupStore } from '../../../store/useGroupStore';
 import ExpandedProfileModal from '../components/ExpandedProfileModal';
 import { useConfirmBlock } from '../../../shared/hooks/useConfirmBlock';
 import { useReportStore } from '../../../store/useReportStore';
@@ -71,8 +69,6 @@ export default function LikesScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const { userData } = useUserStore();
-  const { group } = useGroupStore();
-  const activeEntityId = group?.entity_id || group?.id || userData.entityId;
 
   const {
     data: incomingPayload,

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, ScrollView, TouchableOpacity, Switch, Dimensions } from 'react-native';
-import { X, Globe, Lock, ShieldCheck, Wifi } from 'lucide-react-native';
+import { Globe } from 'lucide-react-native';
 import Slider from '@react-native-community/slider';
 import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import { Button } from '../../../shared/components/ui/Button';

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { Users, CheckCircle2, XCircle, ChevronLeft } from 'lucide-react-native';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';

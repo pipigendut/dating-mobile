@@ -8,7 +8,6 @@ import {
   ScrollView,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { useQuery } from '@tanstack/react-query';
 import { userService } from '../../../services/api/user';
 import { Sliders, User, Users } from 'lucide-react-native';
 import UserSwipeDeck from '../components/UserSwipeDeck';

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, Linking, Alert, TextInput, Platform } from 'react-native';
-import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Eye, Trash2, Smartphone, Sun, Moon, Monitor, Palette, Check, Ban, Flag } from 'lucide-react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Linking, Alert, TextInput } from 'react-native';
+import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag } from 'lucide-react-native';
 import { useUserStore } from '../../../store/useUserStore';
 import { authService } from '../../../services/api/auth';
 import { userService } from '../../../services/api/user';

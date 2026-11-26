@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, KeyboardAvoidingView, Platform, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, Platform, Alert } from 'react-native';
 import * as Location from 'expo-location';
 import { MapPin, Navigation, Check } from 'lucide-react-native';
 import { Button } from '../../../shared/components/ui/Button';
@@ -86,7 +86,7 @@ export default function StepLocation({ userData, onNext, isSubmitting }: StepLoc
             longitude: location.coords.longitude,
           });
           return results && results.length > 0 ? results[0] : null;
-        } catch (e) {
+        } catch {
           return null;
         }
       };

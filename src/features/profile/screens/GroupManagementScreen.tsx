@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft, Users, Plus, UserPlus, Check, X, Share2, Crown, LogOut, Trash2 } from 'lucide-react-native';
+import { ChevronLeft, Users, Plus, Check, X, Share2, Crown, LogOut, Trash2 } from 'lucide-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
@@ -39,7 +39,7 @@ export default function GroupManagementScreen() {
   const [groupName, setGroupName] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
-  const { group, setGroup, setIsLoading: setStoreLoading } = useGroupStore();
+  const { group, setGroup } = useGroupStore();
   const isOwner = group?.created_by === userData?.id;
 
   // Fetch user group

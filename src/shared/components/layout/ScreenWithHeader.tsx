@@ -1,5 +1,4 @@
 import { StyleSheet, View, ViewStyle } from 'react-native';
-import { spacing } from '../../theme/theme';
 import { useTheme } from '../../hooks/useTheme';
 
 interface ScreenWithHeaderProps {

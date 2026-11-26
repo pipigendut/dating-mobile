@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, ActivityIndicator, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { X, Check, Star, Zap, Crown, Heart, Eye, Globe, ShieldOff, Coins } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Button } from '../../../shared/components/ui/Button';
 import { useSubscriptionPlans } from '../../../services/api/monetization';
 import { SubscriptionPlanFeature } from '../../../shared/types/monetization';
-import { spacing } from '../../../shared/theme/theme';
 
 interface SubscriptionModalProps {
   isVisible: boolean;
@@ -13,7 +12,6 @@ interface SubscriptionModalProps {
   initialPlanId?: string;
 }
 
-const { width } = Dimensions.get('window');
 
 const IconMap: Record<string, any> = {
   Heart,

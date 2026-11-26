@@ -99,7 +99,7 @@ const signOutNative = async (): Promise<void> => {
     });
     // Just try signing out; if not signed in or not configured properly it will throw
     await GoogleSignin.signOut();
-  } catch (error) {
+  } catch {
     // Expected to throw if unconfigured or user hasn't signed in natively at all
     // console.log('Bypassing native Google Sign-out. (User not logged in via Google)');
   }

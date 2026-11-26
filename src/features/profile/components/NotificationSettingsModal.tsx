@@ -1,17 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  ScrollView,
-  Switch,
-  Dimensions,
-  ActivityIndicator,
-  Linking,
-  Alert,
-} from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, ActivityIndicator, Linking, Alert } from 'react-native';
 import { Bell, BellOff, MessageCircle, Heart, Flame, Sparkles, ChevronLeft, Info } from 'lucide-react-native';
 import { getMessaging, hasPermission, AuthorizationStatus } from '@react-native-firebase/messaging';
 import { useTheme } from '../../../shared/hooks/useTheme';

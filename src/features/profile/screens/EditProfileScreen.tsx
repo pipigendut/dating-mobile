@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Image, StyleSheet, Dimensions, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, X, Star, ChevronLeft } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Slider from '@react-native-community/slider';
 
 import { userService, UpdateProfileRequest } from '../../../services/api/user';
@@ -19,7 +19,6 @@ import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHe
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
 
-const { width } = Dimensions.get('window');
 
 export default function EditProfileScreen() {
   const navigation = useNavigation();
@@ -148,7 +147,7 @@ export default function EditProfileScreen() {
           isMain: photos.length === 0,
         };
         setPhotos([...photos, newPhoto]);
-      } catch (error) {
+      } catch {
         showToast('Failed to process photo', 'error');
       } finally {
         setUploading(false);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, RefreshControl } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { MessageCircle, CheckCircle2, Heart } from 'lucide-react-native';
@@ -21,7 +21,7 @@ const messagePreview = (message: { type: string; content: string }): string => {
 };
 
 export default function ChatScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const navigation = useNavigation<any>();
   const {
     conversations,
@@ -31,7 +31,6 @@ export default function ChatScreen() {
     fetchConversations,
     fetchNewMatches,
     isLoading,
-    error
   } = useChatStore();
   const { userData } = useUserStore();
   const [refreshing, setRefreshing] = useState(false);
@@ -262,13 +261,6 @@ export default function ChatScreen() {
     </ScreenLayout>
   );
 }
-
-const MatchSkeleton = ({ colors }: { colors: any }) => (
-  <View style={styles.matchSkeletonItem}>
-    <View style={[styles.matchSkeletonAvatar, { backgroundColor: colors.surface }]} />
-    <View style={[styles.matchSkeletonName, { backgroundColor: colors.surface }]} />
-  </View>
-);
 
 const ChatSkeleton = ({ colors }: { colors: any }) => (
   <View style={styles.skeletonItem}>

@@ -8,7 +8,6 @@ import { uploadMedia, isLocalFile } from '../../../services/mediaUpload';
 import { useToastStore } from '../../../store/useToastStore';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { ChevronLeft } from 'lucide-react-native';
-import axios from 'axios';
 import uuid from 'react-native-uuid';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
@@ -17,15 +16,12 @@ import { FCMService } from '../../../services/notifications/FCMService';
 
 // Import Steps
 import StepIdentityInfo from '../components/StepIdentityInfo';
-import StepHeight from '../components/StepHeight';
 import StepPhotos from '../components/StepPhotos';
 import StepGender from '../components/StepGender';
 // import StepInterestedIn from '../components/StepInterestedIn';
 import StepLocation from '../components/StepLocation';
-import StepLookingFor from '../components/StepLookingFor';
 // import StepBio from '../components/StepBio';
 // import StepInterests from '../components/StepInterests';
-import StepLanguage from '../components/StepLanguage';
 
 export default function OnboardingScreen() {
   const { colors, isDark } = useTheme();
@@ -260,7 +256,7 @@ export default function OnboardingScreen() {
               try {
                 const { signOutWithGoogle } = require('../../auth/services/googleAuth');
                 await signOutWithGoogle();
-              } catch (e) { }
+              } catch { }
               await resetUser();
             }
           }
