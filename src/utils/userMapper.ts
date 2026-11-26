@@ -173,7 +173,7 @@ export const mapEntityToProfile = (entity: any, currentUserCoords?: Coords): Pro
     name: u.full_name ?? u.fullName,
     age: u.age ?? 0,
     location: {
-      city: u.location_city ?? u.locationCity ?? 'Somewhere',
+      city: u.location_city ?? u.locationCity ?? '',
       country: u.location_country ?? u.locationCountry ?? '',
       distance: calculateDistanceKm(currentUserCoords, u),
     },
