@@ -55,7 +55,7 @@ export const reportApi = {
   report: (body: ReportRequest) => apiClient.post('/reports', body),
   recentChats: async () => {
     const response = await apiClient.get<EndedChat[]>('/reports/recent-chats');
-    return response.data || [];
+    return response.data;
   },
 };
 

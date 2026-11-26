@@ -9,7 +9,7 @@ export class KlipyProvider implements GifProvider {
       const response = await apiClient.get<Gif[]>('/chat/gifs/search', {
         params: { q: query, limit, offset },
       });
-      return response.data || [];
+      return response.data;
     } catch (error) {
       console.error('Klipy search error:', error);
       return [];
@@ -21,7 +21,7 @@ export class KlipyProvider implements GifProvider {
       const response = await apiClient.get<Gif[]>('/chat/gifs/trending', {
         params: { limit, offset },
       });
-      return response.data || [];
+      return response.data;
     } catch (error) {
       console.error('Klipy trending error:', error);
       return [];

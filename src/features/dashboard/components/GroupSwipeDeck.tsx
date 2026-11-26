@@ -68,7 +68,7 @@ export default function GroupSwipeDeck({
       entity_type: 'group',
     };
     const candidates = await swipeService.getCandidates(apiFilter);
-    return (candidates ?? [])
+    return candidates
       .map((e: any) => mapEntityToProfile(e, coords))
       .filter((p): p is Profile => p !== null);
   }, [swiperEntityId]);

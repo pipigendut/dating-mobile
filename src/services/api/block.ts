@@ -17,7 +17,7 @@ export const blockKeys = {
 export const blockApi = {
   list: async () => {
     const response = await apiClient.get<BlockedEntry[]>('/blocks');
-    return response.data || [];
+    return response.data;
   },
   /** Block a user or a group by its entity ID. */
   block: (entityId: string) => apiClient.post('/blocks', { entity_id: entityId }),

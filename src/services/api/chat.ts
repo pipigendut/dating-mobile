@@ -46,14 +46,14 @@ export const chatApi = {
     const response = await apiClient.get<Conversation[]>('/chat/conversations', {
       params: { limit, cursor },
     });
-    return response.data || [];
+    return response.data;
   },
 
   getNewMatches: async (limit: number = 20, cursor?: string) => {
     const response = await apiClient.get<Conversation[]>('/chat/new-matches', {
       params: { limit, cursor },
     });
-    return response.data || [];
+    return response.data;
   },
 
   getMessages: (conversationId: string, limit = 50, offset = 0) =>

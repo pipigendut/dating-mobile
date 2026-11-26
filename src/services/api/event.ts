@@ -200,7 +200,7 @@ export const eventInsideApi = {
   like: async (id: string, entityId: string) =>
     (await apiClient.post<{ matched: boolean; conversation_id?: string }>(`${E(id)}/participants/${entityId}/like`)).data,
   unlike: (id: string, entityId: string) => apiClient.delete(`${E(id)}/participants/${entityId}/like`),
-  matches: async (id: string) => (await apiClient.get<EventMatch[]>(`${E(id)}/matches`)).data ?? [],
+  matches: async (id: string) => (await apiClient.get<EventMatch[]>(`${E(id)}/matches`)).data,
   comments: async (id: string, entityId: string) =>
     (await apiClient.get<Page<EventComment>>(`${E(id)}/participants/${entityId}/comments`, { params: { page_size: 100 } })).data,
   addComment: async (id: string, entityId: string, body: string, parentId?: string) =>

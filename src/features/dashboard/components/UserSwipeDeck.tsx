@@ -49,7 +49,7 @@ export default function UserSwipeDeck({
       entity_type: 'user',
     };
     const candidates = await swipeService.getCandidates(apiFilter);
-    return (candidates ?? [])
+    return candidates
       .map((e: any) => mapEntityToProfile(e, coords))
       .filter((p): p is Profile => p !== null);
   }, [swiperEntityId]);
