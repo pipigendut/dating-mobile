@@ -139,16 +139,11 @@ export default function SharedSwipeDeck({
       deck.putBack(variables.profile);
 
       const msg = err?.response?.data?.message || err?.response?.data?.error || 'Failed to record swipe';
-      // Out of today's likes or swipes: a plan lifts the limit.
-      if (err?.response?.status === 429 && /limit reached/i.test(msg)) {
+      // Out of likes for now (passes are never limited): a plan lifts it.
+      if (err?.response?.status === 429 && /like limit reached/i.test(msg)) {
         useToastStore
           .getState()
-          .showToast(
-            /like/i.test(msg)
-              ? "You've used today's likes. Get a plan for unlimited likes."
-              : "You've used today's swipes. Come back tomorrow, or get a plan.",
-            'info'
-          );
+          .showToast("You're out of likes for now. Get a plan for unlimited likes.", 'info');
         onOpenSubscription?.();
         return;
       }
