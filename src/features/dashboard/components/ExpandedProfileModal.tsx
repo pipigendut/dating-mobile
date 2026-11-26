@@ -15,7 +15,7 @@ interface Props {
   profile: Profile;
   onClose: () => void;
   onLike?: () => void;
-  onDislike?: () => void;
+  onPass?: () => void;
   onCrush?: () => void;
   showActions?: boolean;
   /** Shows a "Block" button at the end of the profile. */
@@ -27,7 +27,7 @@ export default function ExpandedProfileModal({
   profile,
   onClose,
   onLike,
-  onDislike,
+  onPass,
   onCrush,
   showActions = true,
   onBlock,
@@ -364,13 +364,15 @@ export default function ExpandedProfileModal({
       </ScrollView>
 
       {/* Action Buttons - Fixed at bottom */}
-      {showActions && (onLike || onDislike || onCrush) && (
+      {showActions && (onLike || onPass || onCrush) && (
         <View style={styles.buttonsWrapper}>
           <View style={styles.buttonsContainer}>
-            {onDislike && (
+            {onPass && (
               <TouchableOpacity
-                style={[styles.button, styles.dislikeButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                onPress={onDislike}
+                style={[styles.button, styles.passButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                accessibilityRole="button"
+                accessibilityLabel="Pass"
+                onPress={onPass}
               >
                 <X size={32} color="#ef4444" strokeWidth={3} />
               </TouchableOpacity>
@@ -379,6 +381,8 @@ export default function ExpandedProfileModal({
             {onCrush && (
               <TouchableOpacity
                 style={[styles.button, styles.crushButton]}
+                accessibilityRole="button"
+                accessibilityLabel="Crush"
                 onPress={onCrush}
               >
                 <Star size={24} color="white" fill="white" />
@@ -388,6 +392,8 @@ export default function ExpandedProfileModal({
             {onLike && (
               <TouchableOpacity
                 style={[styles.button, styles.likeButton]}
+                accessibilityRole="button"
+                accessibilityLabel="Like"
                 onPress={onLike}
               >
                 <Heart size={32} color="white" fill="white" />
@@ -632,7 +638,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 4.65,
   },
-  dislikeButton: {
+  passButton: {
     width: 65,
     height: 65,
     borderWidth: 1,

@@ -18,7 +18,7 @@ import { useSubscriptionStatus } from '../../../services/api/monetization';
 import { SwipeDeck, SwipeDeckHandle, SwipeDirection } from '../deck/SwipeDeck';
 import { useCandidateQueue } from '../deck/useCandidateQueue';
 
-type SwipeKind = 'LIKE' | 'DISLIKE' | 'CRUSH';
+type SwipeKind = 'LIKE' | 'PASS' | 'CRUSH';
 /** A card swiped this session and how. */
 interface Swiped {
   profile: Profile;
@@ -79,8 +79,8 @@ export default function SharedSwipeDeck({
   const [hideActionsInDetail, setHideActionsInDetail] = React.useState(false);
   // Swiped this session, most recent last, for the rewind button.
   const history = useRef<Swiped[]>([]);
-  // Only a dislike can be rewound, and only the last swipe.
-  const [lastWasDislike, setLastWasDislike] = React.useState(false);
+  // Only a pass can be rewound, and only the last swipe.
+  const [lastWasPass, setLastWasPass] = React.useState(false);
   // Swipes still being sent, by card: a rewind waits for its swipe to land.
   const pending = useRef(new Map<string, Promise<unknown>>());
   const [rewinding, setRewinding] = React.useState(false);
@@ -88,7 +88,7 @@ export default function SharedSwipeDeck({
   const canRewind = !!subscription?.features?.rewind;
   const remember = (next: Swiped[]) => {
     history.current = next;
-    setLastWasDislike(next[next.length - 1]?.direction === 'DISLIKE');
+    setLastWasPass(next[next.length - 1]?.direction === 'PASS');
   };
 
   const { userData } = useUserStore();
@@ -105,7 +105,7 @@ export default function SharedSwipeDeck({
   const profiles = deck.queue;
 
   const swipeMutation = useMutation({
-    mutationFn: ({ profile, direction }: { profile: Profile, direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
+    mutationFn: ({ profile, direction }: { profile: Profile, direction: 'LIKE' | 'PASS' | 'CRUSH' }) => {
       if (!swiperEntityId) throw new Error('No swiper entity ID');
       return swipeService.swipe(swiperEntityId, profile.id, direction);
     },
@@ -132,7 +132,7 @@ export default function SharedSwipeDeck({
       }
 
     },
-    onError: (err: any, variables: { profile: Profile; direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
+    onError: (err: any, variables: { profile: Profile; direction: 'LIKE' | 'PASS' | 'CRUSH' }) => {
       console.error('Swipe error:', err);
       // The swipe was not recorded: the card comes back on top.
       remember(history.current.filter(h => h.profile.id !== variables.profile.id));
@@ -149,7 +149,7 @@ export default function SharedSwipeDeck({
     deck.refresh();
   };
 
-  const DIRECTION: Record<SwipeDirection, SwipeKind> = { left: 'DISLIKE', right: 'LIKE', top: 'CRUSH' };
+  const DIRECTION: Record<SwipeDirection, SwipeKind> = { left: 'PASS', right: 'LIKE', top: 'CRUSH' };
   const handleSwiped = (profile: Profile, direction: SwipeDirection) => {
     deck.take(profile.id);
     remember([...history.current, { profile, direction: DIRECTION[direction] }]);
@@ -161,7 +161,7 @@ export default function SharedSwipeDeck({
     setIsDetailMode(false);
   };
 
-  // Takes back the last dislike on the server, then shows the card again.
+  // Takes back the last pass on the server, then shows the card again.
   // Subscribers with rewind only; others see the plans.
   const handleRewind = async () => {
     if (!canRewind) {
@@ -170,7 +170,7 @@ export default function SharedSwipeDeck({
       return;
     }
     const last = history.current[history.current.length - 1];
-    if (!last || last.direction !== 'DISLIKE' || rewinding || !swiperEntityId) return;
+    if (!last || last.direction !== 'PASS' || rewinding || !swiperEntityId) return;
     setRewinding(true);
     try {
       await pending.current.get(last.profile.id);
@@ -253,7 +253,7 @@ export default function SharedSwipeDeck({
           profile={selectedProfile}
           onClose={() => setIsDetailMode(false)}
           onLike={() => deckRef.current?.swipe('right')}
-          onDislike={() => deckRef.current?.swipe('left')}
+          onPass={() => deckRef.current?.swipe('left')}
           onCrush={() => deckRef.current?.swipe('top')}
           showActions={!hideActionsInDetail}
           onBlock={() => handleBlock(selectedProfile)}
@@ -298,7 +298,9 @@ export default function SharedSwipeDeck({
       {profiles.length > 0 && (
         <View style={styles.buttonsContainer}>
           <TouchableOpacity
-            style={[styles.button, styles.dislikeButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.button, styles.passButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            accessibilityRole="button"
+            accessibilityLabel="Pass"
             onPress={() => {
               deckRef.current?.swipe('left');
               setIsDetailMode(false);
@@ -312,13 +314,13 @@ export default function SharedSwipeDeck({
               styles.button,
               styles.rewindButton,
               { backgroundColor: colors.surface, borderColor: colors.border },
-              canRewind && !lastWasDislike && styles.buttonDisabled,
+              canRewind && !lastWasPass && styles.buttonDisabled,
             ]}
             onPress={handleRewind}
-            // Only the last swipe, and only a dislike: a like has been sent.
-            disabled={rewinding || (canRewind && !lastWasDislike)}
+            // Only the last swipe, and only a pass: a like has been sent.
+            disabled={rewinding || (canRewind && !lastWasPass)}
             accessibilityRole="button"
-            accessibilityLabel={canRewind ? 'Rewind last dislike' : 'Rewind last dislike (Premium)'}
+            accessibilityLabel={canRewind ? 'Rewind last pass' : 'Rewind last pass (Premium)'}
           >
             {rewinding ? (
               <ActivityIndicator size="small" color={colors.textSecondary} />
@@ -334,6 +336,8 @@ export default function SharedSwipeDeck({
 
           <TouchableOpacity
             style={[styles.button, styles.crushButton]}
+            accessibilityRole="button"
+            accessibilityLabel="Crush"
             onPress={() => {
               deckRef.current?.swipe('top');
               setIsDetailMode(false);
@@ -344,6 +348,8 @@ export default function SharedSwipeDeck({
 
           <TouchableOpacity
             style={[styles.button, styles.likeButton]}
+            accessibilityRole="button"
+            accessibilityLabel="Like"
             onPress={() => {
               deckRef.current?.swipe('right');
               setIsDetailMode(false);
@@ -384,7 +390,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 2,
   },
-  dislikeButton: {
+  passButton: {
     width: 65,
     height: 65,
     borderWidth: 1,

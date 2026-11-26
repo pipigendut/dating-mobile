@@ -152,7 +152,7 @@ export default function LikesScreen() {
   });
 
   const swipeMutation = useMutation({
-    mutationFn: ({ swipedId, direction, swiperEntityId }: { swipedId: string, direction: 'LIKE' | 'DISLIKE' | 'CRUSH', swiperEntityId: string }) =>
+    mutationFn: ({ swipedId, direction, swiperEntityId }: { swipedId: string, direction: 'LIKE' | 'PASS' | 'CRUSH', swiperEntityId: string }) =>
       swipeService.swipe(swiperEntityId, swipedId, direction),
     onSuccess: (data, variables) => {
       // Optimistically decrement crush count when a CRUSH swipe succeeds
@@ -182,7 +182,7 @@ export default function LikesScreen() {
     },
   });
 
-  const handleAction = (direction: 'LIKE' | 'DISLIKE' | 'CRUSH') => {
+  const handleAction = (direction: 'LIKE' | 'PASS' | 'CRUSH') => {
     if (selectedProfile) {
       swipeMutation.mutate({ swipedId: selectedProfile.profile.id, direction, swiperEntityId: selectedProfile.swiperEntityId });
     }
@@ -433,7 +433,7 @@ export default function LikesScreen() {
           profile={selectedProfile.profile}
           onClose={() => setIsDetailMode(false)}
           onLike={() => handleAction('LIKE')}
-          onDislike={() => handleAction('DISLIKE')}
+          onPass={() => handleAction('PASS')}
           onCrush={() => handleAction('CRUSH')}
           showActions={true}
           onBlock={() => confirmBlock(selectedProfile.profile, () => setIsDetailMode(false))}

@@ -191,7 +191,7 @@ function DeckCard<T extends Identified>({
   const like = useAnimatedStyle(() => ({
     opacity: isTop ? interpolate(x.value, [0, width * SWIPE_X], [0, 1], Extrapolation.CLAMP) : 0,
   }));
-  const nope = useAnimatedStyle(() => ({
+  const pass = useAnimatedStyle(() => ({
     opacity: isTop ? interpolate(x.value, [-width * SWIPE_X, 0], [1, 0], Extrapolation.CLAMP) : 0,
   }));
   const crush = useAnimatedStyle(() => ({
@@ -209,8 +209,8 @@ function DeckCard<T extends Identified>({
         <Animated.View style={[styles.stamp, styles.likeStamp, like]} pointerEvents="none">
           <Text style={[styles.stampText, { color: '#22c55e' }]}>LIKE</Text>
         </Animated.View>
-        <Animated.View style={[styles.stamp, styles.nopeStamp, nope]} pointerEvents="none">
-          <Text style={[styles.stampText, { color: '#ef4444' }]}>NOPE</Text>
+        <Animated.View style={[styles.stamp, styles.passStamp, pass]} pointerEvents="none">
+          <Text style={[styles.stampText, { color: '#ef4444' }]}>PASS</Text>
         </Animated.View>
         <Animated.View style={[styles.stamp, styles.crushStamp, crush]} pointerEvents="none">
           <Text style={[styles.stampText, { color: '#3b82f6' }]}>CRUSH</Text>
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-14deg' }],
     borderColor: '#22c55e',
   },
-  nopeStamp: {
+  passStamp: {
     top: 48,
     right: 24,
     transform: [{ rotate: '14deg' }],
