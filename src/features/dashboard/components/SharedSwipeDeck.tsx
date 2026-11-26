@@ -18,6 +18,13 @@ import { useSubscriptionStatus } from '../../../services/api/monetization';
 import { SwipeDeck, SwipeDeckHandle, SwipeDirection } from '../deck/SwipeDeck';
 import { useCandidateQueue } from '../deck/useCandidateQueue';
 
+type SwipeKind = 'LIKE' | 'DISLIKE' | 'CRUSH';
+/** A card swiped this session and how. */
+interface Swiped {
+  profile: Profile;
+  direction: SwipeKind;
+}
+
 export interface SharedSwipeDeckProps {
   swiperEntityId?: string;
   /** Fetches one batch of candidates; the deck asks again before it runs low. */
@@ -32,7 +39,7 @@ export interface SharedSwipeDeckProps {
   emptySubtitle: string;
   isDetailMode: boolean;
   setIsDetailMode: (mode: boolean) => void;
-  /** Opens the plans (undo is part of a subscription). */
+  /** Opens the plans (rewind is part of a subscription). */
   onOpenSubscription?: () => void;
   renderCard: (
     card: Profile,
@@ -70,17 +77,18 @@ export default function SharedSwipeDeck({
     matchedUserId: undefined,
   });
   const [hideActionsInDetail, setHideActionsInDetail] = React.useState(false);
-  // Swiped this session, most recent last, for the undo button.
-  const history = useRef<Profile[]>([]);
-  const [historySize, setHistorySize] = React.useState(0);
-  // Swipes still being sent, by card: an undo waits for its swipe to land.
+  // Swiped this session, most recent last, for the rewind button.
+  const history = useRef<Swiped[]>([]);
+  // Only a dislike can be rewound, and only the last swipe.
+  const [lastWasDislike, setLastWasDislike] = React.useState(false);
+  // Swipes still being sent, by card: a rewind waits for its swipe to land.
   const pending = useRef(new Map<string, Promise<unknown>>());
-  const [undoing, setUndoing] = React.useState(false);
+  const [rewinding, setRewinding] = React.useState(false);
   const { data: subscription } = useSubscriptionStatus();
-  const canUndo = !!subscription?.features?.undo_swipe;
-  const remember = (next: Profile[]) => {
+  const canRewind = !!subscription?.features?.rewind;
+  const remember = (next: Swiped[]) => {
     history.current = next;
-    setHistorySize(next.length);
+    setLastWasDislike(next[next.length - 1]?.direction === 'DISLIKE');
   };
 
   const { userData } = useUserStore();
@@ -127,7 +135,7 @@ export default function SharedSwipeDeck({
     onError: (err: any, variables: { profile: Profile; direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
       console.error('Swipe error:', err);
       // The swipe was not recorded: the card comes back on top.
-      remember(history.current.filter(p => p.id !== variables.profile.id));
+      remember(history.current.filter(h => h.profile.id !== variables.profile.id));
       deck.putBack(variables.profile);
 
       const msg = err?.response?.data?.message || err?.response?.data?.error || 'Failed to record swipe';
@@ -141,12 +149,10 @@ export default function SharedSwipeDeck({
     deck.refresh();
   };
 
-  const DIRECTION_OF_LAST = useRef(new Map<string, 'LIKE' | 'DISLIKE' | 'CRUSH'>());
-  const DIRECTION: Record<SwipeDirection, 'LIKE' | 'DISLIKE' | 'CRUSH'> = { left: 'DISLIKE', right: 'LIKE', top: 'CRUSH' };
+  const DIRECTION: Record<SwipeDirection, SwipeKind> = { left: 'DISLIKE', right: 'LIKE', top: 'CRUSH' };
   const handleSwiped = (profile: Profile, direction: SwipeDirection) => {
     deck.take(profile.id);
-    remember([...history.current, profile]);
-    DIRECTION_OF_LAST.current.set(profile.id, DIRECTION[direction]);
+    remember([...history.current, { profile, direction: DIRECTION[direction] }]);
     const sent = swipeMutation
       .mutateAsync({ profile, direction: DIRECTION[direction] })
       .catch(() => undefined) // reported in onError
@@ -155,28 +161,24 @@ export default function SharedSwipeDeck({
     setIsDetailMode(false);
   };
 
-  // Takes back the last swipe on the server, then shows the card again.
-  // Subscribers with undo only; others see the plans.
-  const handleUndo = async () => {
-    if (!canUndo) {
+  // Takes back the last dislike on the server, then shows the card again.
+  // Subscribers with rewind only; others see the plans.
+  const handleRewind = async () => {
+    if (!canRewind) {
       if (onOpenSubscription) onOpenSubscription();
-      else useToastStore.getState().showToast('Undo is part of Premium.', 'info');
+      else useToastStore.getState().showToast('Rewind is part of Premium.', 'info');
       return;
     }
     const last = history.current[history.current.length - 1];
-    if (!last || undoing || !swiperEntityId) return;
-    setUndoing(true);
+    if (!last || last.direction !== 'DISLIKE' || rewinding || !swiperEntityId) return;
+    setRewinding(true);
     try {
-      await pending.current.get(last.id);
+      await pending.current.get(last.profile.id);
       // The swipe failed and the card is already back.
-      if (!history.current.some(p => p.id === last.id)) return;
-      await swipeService.undo(swiperEntityId, last.id);
-      remember(history.current.filter(p => p.id !== last.id));
-      deck.putBack(last);
-      if (DIRECTION_OF_LAST.current.get(last.id) === 'CRUSH') {
-        // The server refunded the crush (a negative decrement adds one).
-        useUserStore.getState().decrementConsumable('crush', -1);
-      }
+      if (!history.current.includes(last)) return;
+      await swipeService.rewind(swiperEntityId, last.profile.id);
+      remember(history.current.filter(h => h !== last));
+      deck.putBack(last.profile);
     } catch (err: any) {
       const status = err?.response?.status;
       if (status === 402) {
@@ -184,12 +186,12 @@ export default function SharedSwipeDeck({
         return;
       }
       if (status === 409) {
-        // Matched, or no longer the last swipe: it cannot come back.
-        remember(history.current.filter(p => p.id !== last.id));
+        // No longer the last swipe: it cannot come back.
+        remember(history.current.filter(h => h !== last));
       }
-      useToastStore.getState().showToast(err?.response?.data?.message || 'Could not undo the swipe', 'error');
+      useToastStore.getState().showToast(err?.response?.data?.message || 'Could not rewind', 'error');
     } finally {
-      setUndoing(false);
+      setRewinding(false);
     }
   };
 
@@ -310,19 +312,20 @@ export default function SharedSwipeDeck({
               styles.button,
               styles.rewindButton,
               { backgroundColor: colors.surface, borderColor: colors.border },
-              canUndo && historySize === 0 && styles.buttonDisabled,
+              canRewind && !lastWasDislike && styles.buttonDisabled,
             ]}
-            onPress={handleUndo}
-            disabled={undoing || (canUndo && historySize === 0)}
+            onPress={handleRewind}
+            // Only the last swipe, and only a dislike: a like has been sent.
+            disabled={rewinding || (canRewind && !lastWasDislike)}
             accessibilityRole="button"
-            accessibilityLabel={canUndo ? 'Undo last swipe' : 'Undo last swipe (Premium)'}
+            accessibilityLabel={canRewind ? 'Rewind last dislike' : 'Rewind last dislike (Premium)'}
           >
-            {undoing ? (
+            {rewinding ? (
               <ActivityIndicator size="small" color={colors.textSecondary} />
             ) : (
-              <RotateCcw size={20} color={canUndo ? '#f59e0b' : colors.textSecondary} strokeWidth={2.5} />
+              <RotateCcw size={20} color={canRewind ? '#f59e0b' : colors.textSecondary} strokeWidth={2.5} />
             )}
-            {!canUndo && (
+            {!canRewind && (
               <View style={styles.lockBadge}>
                 <Lock size={10} color="#fff" strokeWidth={3} />
               </View>

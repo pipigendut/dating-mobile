@@ -61,15 +61,16 @@ export const swipeService = {
   },
 
   /**
-   * Take back the last swipe (plans with undo_swipe). The server refuses an
-   * older swipe or a like that already matched (409), and other plans (402).
+   * Rewind: take back the last swipe when it was a dislike, so the card can be
+   * seen again (plans with the rewind feature). The server refuses a like or
+   * crush, or a swipe that is no longer the last (409), and other plans (402).
    */
-  undo: async (swiperEntityId: string, swipedEntityId: string) => {
-    const response = await apiClient.post('/swipe/undo', {
+  rewind: async (swiperEntityId: string, swipedEntityId: string) => {
+    const response = await apiClient.post('/swipe/rewind', {
       swiper_entity_id: swiperEntityId,
       swiped_entity_id: swipedEntityId,
     });
-    return response.data as { direction: 'LIKE' | 'DISLIKE' | 'CRUSH' };
+    return response.data;
   },
 
   /**

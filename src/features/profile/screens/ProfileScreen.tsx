@@ -51,7 +51,7 @@ export default function ProfileScreen() {
     { label: 'See Who Likes', key: 'see_likes' },
     { label: 'Free Boost', key: 'monthly_boost' },
     { label: 'Free Crush', key: 'monthly_crush' },
-    { label: 'Undo Swipe', key: 'undo_swipe' },
+    { label: 'Rewind', key: 'rewind' },
     { label: 'Hide Ads', key: 'hide_ads' },
   ].map(item => ({
     label: item.label,
