@@ -4,10 +4,20 @@ import { authEvents } from '../utils/authEvents';
 import { wsEvents } from '../utils/wsEvents';
 
 export const API_VERSION = 'v1';
-export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.100.55:8080';
+/**
+ * A value from .env.<environment>. The build must set it: a missing one stops
+ * the app at start with its name, rather than talking to the wrong server.
+ * (Expo inlines process.env.EXPO_PUBLIC_* only when written out in full, so
+ * each is read by name below.)
+ */
+function required(name: string, value: string | undefined): string {
+  if (!value) throw new Error(`${name} is not set: add it to .env.<environment>`);
+  return value;
+}
 
-const BASIC_AUTH_USER = process.env.EXPO_PUBLIC_BASIC_AUTH_USER || 'swipee-app';
-const BASIC_AUTH_PASS = process.env.EXPO_PUBLIC_BASIC_AUTH_PASS || 'swipee-secret-2026';
+export const BASE_URL = required('EXPO_PUBLIC_API_URL', process.env.EXPO_PUBLIC_API_URL);
+const BASIC_AUTH_USER = required('EXPO_PUBLIC_BASIC_AUTH_USER', process.env.EXPO_PUBLIC_BASIC_AUTH_USER);
+const BASIC_AUTH_PASS = required('EXPO_PUBLIC_BASIC_AUTH_PASS', process.env.EXPO_PUBLIC_BASIC_AUTH_PASS);
 
 // ---------------------------------------------------------------------------
 // Access token handling, shared by the HTTP client and the WebSocket.
@@ -35,8 +45,9 @@ export const refreshAccessToken = (): Promise<string> => {
         { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
       );
 
-      const newAccessToken = data?.data?.token || data?.token;
-      const newRefreshToken = data?.data?.refresh_token || data?.refresh_token;
+      // A plain axios call: the response is the API envelope { data: {...} }.
+      const newAccessToken = data?.data?.token;
+      const newRefreshToken = data?.data?.refresh_token;
       if (!newAccessToken || !newRefreshToken) {
         throw new Error('Refresh response missing token fields');
       }

@@ -457,7 +457,7 @@ export default function LikesScreen() {
           if (!mData?.matchId) return;
           try {
             const res = await chatApi.getConversationByMatch(mData.matchId);
-            const conv = (res as any).data || res;
+            const conv = res.data;
             navigation.navigate('ChatDetail', {
               conversationId: conv.id,
               participantName: mData.matchedUserName,

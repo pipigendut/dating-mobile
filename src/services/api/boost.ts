@@ -37,7 +37,7 @@ export const boostService = {
     const response = await apiClient.post('/boosts/activate', {
       entity_id: entityId
     });
-    return (response.data?.data || response.data) as BoostActivationResponse;
+    return response.data as BoostActivationResponse;
   },
 };
 
