@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useUserStore } from '../../../store/useUserStore';
 import { useGroupStore } from '../../../store/useGroupStore';
@@ -45,60 +45,40 @@ export default function GroupSwipeDeck({
 
   const swiperEntityId = group?.entity_id ?? group?.id;
 
-  const {
-    data: rawCandidates,
-    isLoading: isLoadingCandidates,
-    isError,
-    refetch: refetchCandidates,
-    isFetching,
-  } = useQuery({
-    queryKey: [
-      'swipeCandidates', 'group',
-      swiperEntityId, filters,
-      userData.latitude, userData.longitude, userData.updatedAt,
-    ],
-    queryFn: () => {
-      if (!swiperEntityId) return [];
+  // Read at fetch time, so a location update does not restart the deck.
+  const latest = useRef({ filters, userData, userCoords });
+  latest.current = { filters, userData, userCoords };
 
-      const apiFilter: SwipeFilter = {
-        swiper_entity_id: swiperEntityId,
-        distance: filters?.distance,
-        min_age: filters?.ageRange?.[0],
-        max_age: filters?.ageRange?.[1],
-        genders: filters?.gender,
-        interests: filters?.interests,
-        relationship_types: filters?.lookingFor,
-        latitude: filters?.explorerMode && filters?.latitude ? filters.latitude : userData.latitude,
-        longitude: filters?.explorerMode && filters?.longitude ? filters.longitude : userData.longitude,
-        min_height: filters?.heightRange?.[0],
-        max_height: filters?.heightRange?.[1],
-        entity_type: 'group',
-      };
-
-      return swipeService.getCandidates(apiFilter);
-    },
-    enabled: !!swiperEntityId,
-  });
-
-  const profiles = useMemo<Profile[]>(() => {
-    return (rawCandidates ?? [])
-      .map((e: any) => mapEntityToProfile(e, userCoords))
+  const fetchBatch = useCallback(async (): Promise<Profile[]> => {
+    const { filters: f, userData: u, userCoords: coords } = latest.current;
+    if (!swiperEntityId) return [];
+    const apiFilter: SwipeFilter = {
+      swiper_entity_id: swiperEntityId,
+      distance: f?.distance,
+      min_age: f?.ageRange?.[0],
+      max_age: f?.ageRange?.[1],
+      genders: f?.gender,
+      interests: f?.interests,
+      relationship_types: f?.lookingFor,
+      latitude: f?.explorerMode && f?.latitude ? f.latitude : u.latitude,
+      longitude: f?.explorerMode && f?.longitude ? f.longitude : u.longitude,
+      min_height: f?.heightRange?.[0],
+      max_height: f?.heightRange?.[1],
+      entity_type: 'group',
+    };
+    const candidates = await swipeService.getCandidates(apiFilter);
+    return (candidates ?? [])
+      .map((e: any) => mapEntityToProfile(e, coords))
       .filter((p): p is Profile => p !== null);
-  }, [rawCandidates, userCoords]);
-
-  const handleRefresh = () => {
-    refetchGroup();
-    if (swiperEntityId) refetchCandidates();
-  };
+  }, [swiperEntityId]);
 
   return (
     <SharedSwipeDeck
       swiperEntityId={swiperEntityId}
-      rawProfiles={profiles}
-      isLoading={isLoadingGroup || isLoadingCandidates}
-      isFetching={isFetching}
-      isError={isError}
-      refetch={handleRefresh}
+      fetchBatch={fetchBatch}
+      resetKey={JSON.stringify(filters ?? {})}
+      isPreparing={isLoadingGroup}
+      onRefresh={() => refetchGroup()}
       emptyMessage={group ? 'No double date groups nearby' : 'Create a group first!'}
       emptySubtitle={group ? 'Check back later!' : 'Go to your profile to start a group!'}
       isDetailMode={isDetailMode}

@@ -1,5 +1,4 @@
-import React, { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { useUserStore } from '../../../store/useUserStore';
 import { swipeService, SwipeFilter } from '../../../services/api/swipe';
 import { mapEntityToProfile } from '../../../utils/userMapper';
@@ -27,49 +26,38 @@ export default function UserSwipeDeck({
     longitude: userData.longitude ?? 0,
   }), [userData.latitude, userData.longitude]);
 
-  const { data: rawCandidates, isLoading, isError, refetch, isFetching } = useQuery({
-    queryKey: [
-      'swipeCandidates', 'user',
-      swiperEntityId, filters,
-      userData.latitude, userData.longitude, userData.updatedAt,
-    ],
-    queryFn: () => {
-      if (!swiperEntityId) return [];
+  // Read at fetch time, so a location update does not restart the deck.
+  const latest = useRef({ filters, userData, userCoords });
+  latest.current = { filters, userData, userCoords };
 
-      const apiFilter: SwipeFilter = {
-        swiper_entity_id: swiperEntityId,
-        distance: filters?.distance,
-        min_age: filters?.ageRange?.[0],
-        max_age: filters?.ageRange?.[1],
-        genders: filters?.gender,
-        interests: filters?.interests,
-        relationship_types: filters?.lookingFor,
-        latitude: filters?.explorerMode && filters?.latitude ? filters.latitude : userData.latitude,
-        longitude: filters?.explorerMode && filters?.longitude ? filters.longitude : userData.longitude,
-        min_height: filters?.heightRange?.[0],
-        max_height: filters?.heightRange?.[1],
-        entity_type: 'user',
-      };
-
-      return swipeService.getCandidates(apiFilter);
-    },
-    enabled: !!swiperEntityId,
-  });
-
-  const profiles = useMemo<Profile[]>(() => {
-    return (rawCandidates ?? [])
-      .map((e: any) => mapEntityToProfile(e, userCoords))
+  const fetchBatch = useCallback(async (): Promise<Profile[]> => {
+    const { filters: f, userData: u, userCoords: coords } = latest.current;
+    if (!swiperEntityId) return [];
+    const apiFilter: SwipeFilter = {
+      swiper_entity_id: swiperEntityId,
+      distance: f?.distance,
+      min_age: f?.ageRange?.[0],
+      max_age: f?.ageRange?.[1],
+      genders: f?.gender,
+      interests: f?.interests,
+      relationship_types: f?.lookingFor,
+      latitude: f?.explorerMode && f?.latitude ? f.latitude : u.latitude,
+      longitude: f?.explorerMode && f?.longitude ? f.longitude : u.longitude,
+      min_height: f?.heightRange?.[0],
+      max_height: f?.heightRange?.[1],
+      entity_type: 'user',
+    };
+    const candidates = await swipeService.getCandidates(apiFilter);
+    return (candidates ?? [])
+      .map((e: any) => mapEntityToProfile(e, coords))
       .filter((p): p is Profile => p !== null);
-  }, [rawCandidates, userCoords]);
+  }, [swiperEntityId]);
 
   return (
     <SharedSwipeDeck
       swiperEntityId={swiperEntityId}
-      rawProfiles={profiles}
-      isLoading={isLoading}
-      isFetching={isFetching}
-      isError={isError}
-      refetch={refetch}
+      fetchBatch={fetchBatch}
+      resetKey={JSON.stringify(filters ?? {})}
       emptyMessage="No more profiles"
       emptySubtitle="Check back later for new people!"
       isDetailMode={isDetailMode}

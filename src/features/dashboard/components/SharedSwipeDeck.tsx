@@ -1,6 +1,5 @@
-import React, { useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
-import Swiper from 'react-native-deck-swiper';
 import { Heart, X, Star, RotateCcw } from 'lucide-react-native';
 import { useMutation } from '@tanstack/react-query';
 import { Profile } from '../../../shared/types/profile';
@@ -15,14 +14,19 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { mapEntityToProfile } from '../../../utils/userMapper';
 import { useNavigation } from '@react-navigation/native';
 import { chatApi } from '../../../services/api/chat';
+import { SwipeDeck, SwipeDeckHandle, SwipeDirection } from '../deck/SwipeDeck';
+import { useCandidateQueue } from '../deck/useCandidateQueue';
 
 export interface SharedSwipeDeckProps {
   swiperEntityId?: string;
-  rawProfiles: Profile[];
-  isLoading: boolean;
-  isFetching: boolean;
-  isError: boolean;
-  refetch: () => void;
+  /** Fetches one batch of candidates; the deck asks again before it runs low. */
+  fetchBatch: () => Promise<Profile[]>;
+  /** Changing it starts a new deck (other filters). Location updates do not. */
+  resetKey: string;
+  /** Something else is still loading (e.g. the user's group). */
+  isPreparing?: boolean;
+  /** Also run on Refresh (e.g. reload the group). */
+  onRefresh?: () => void;
   emptyMessage: string;
   emptySubtitle: string;
   isDetailMode: boolean;
@@ -35,11 +39,10 @@ export interface SharedSwipeDeckProps {
 
 export default function SharedSwipeDeck({
   swiperEntityId,
-  rawProfiles,
-  isLoading,
-  isFetching,
-  isError,
-  refetch,
+  fetchBatch,
+  resetKey,
+  isPreparing,
+  onRefresh,
   emptyMessage,
   emptySubtitle,
   isDetailMode,
@@ -47,7 +50,7 @@ export default function SharedSwipeDeck({
   renderCard,
 }: SharedSwipeDeckProps) {
   const navigation = useNavigation<any>();
-  const swiperRef = useRef<any>(null);
+  const deckRef = useRef<SwipeDeckHandle>(null);
   
   const [selectedProfile, setSelectedProfile] = React.useState<Profile | null>(null);
   const [matchData, setMatchData] = React.useState<{ 
@@ -62,26 +65,27 @@ export default function SharedSwipeDeck({
     matchedUser: null,
     matchedUserId: undefined,
   });
-  const [deckKey, setDeckKey] = React.useState(0);
-  const [swipedIds, setSwipedIds] = React.useState<Set<string>>(new Set());
   const [hideActionsInDetail, setHideActionsInDetail] = React.useState(false);
-  
+  // Swiped this session, most recent last, for the rewind button.
+  const history = useRef<Profile[]>([]);
+
   const { userData } = useUserStore();
   const { colors } = useTheme();
   const userPhoto = (userData.photos?.find(p => p.isMain) || userData.photos?.[0])?.url;
 
-  // Apply swiped IDs filter
-  // We only re-filter when rawProfiles changes or a manual refresh (deckKey) occurs.
-  // This prevents the deck from being modified while the user is actively swiping,
-  // which causes the swiper to skip cards or display incorrect ones.
-  const profiles = React.useMemo(() => {
-    return rawProfiles.filter(p => !swipedIds.has(p.id));
-  }, [rawProfiles, deckKey]);
+  const photoOf = useCallback((p: Profile) => p.mainPhoto || p.photos?.[0], []);
+  const deck = useCandidateQueue<Profile>({
+    fetchBatch,
+    resetKey: `${swiperEntityId ?? ''}|${resetKey}`,
+    enabled: !!swiperEntityId && !isPreparing,
+    photoOf,
+  });
+  const profiles = deck.queue;
 
   const swipeMutation = useMutation({
-    mutationFn: ({ swipedId, direction }: { swipedId: string, direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
+    mutationFn: ({ profile, direction }: { profile: Profile, direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
       if (!swiperEntityId) throw new Error('No swiper entity ID');
-      return swipeService.swipe(swiperEntityId, swipedId, direction);
+      return swipeService.swipe(swiperEntityId, profile.id, direction);
     },
     onSuccess: (data: MatchResponse, variables) => {
       if (variables.direction === 'CRUSH') {
@@ -105,51 +109,36 @@ export default function SharedSwipeDeck({
         });
       }
 
-      if (profiles.length > 0 && swipedIds.size >= profiles.length + swipedIds.size - 1) {
-        // This is a rough check, but better to handle it in onSwipedAll
-      }
     },
-    onError: (err: any, variables: { swipedId: string; direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
+    onError: (err: any, variables: { profile: Profile; direction: 'LIKE' | 'DISLIKE' | 'CRUSH' }) => {
       console.error('Swipe error:', err);
-
-      setSwipedIds(prev => {
-        const next = new Set(prev);
-        next.delete(variables.swipedId);
-        return next;
-      });
-
-      setTimeout(() => {
-        if (swiperRef.current) {
-          swiperRef.current.swipeBack();
-        }
-      }, 50);
+      // The swipe was not recorded: the card comes back on top.
+      history.current = history.current.filter(p => p.id !== variables.profile.id);
+      deck.putBack(variables.profile);
 
       const msg = err?.response?.data?.message || err?.response?.data?.error || 'Failed to record swipe';
       useToastStore.getState().showToast(msg, 'error');
     }
   });
 
-  const handleSwipeAll = () => {
-    setIsDetailMode(false);
-    // When all are swiped, we force a refresh to get new cards
-    // and clear the session's swiped IDs so the filter can run again
-    setDeckKey(prev => prev + 1);
-    refetch();
-  };
-
   const handleRefresh = () => {
-    setSwipedIds(new Set());
-    setDeckKey(prev => prev + 1);
-    refetch();
+    history.current = [];
+    onRefresh?.();
+    deck.refresh();
   };
 
-  const handleSwipeAction = (index: number, direction: 'LIKE' | 'DISLIKE' | 'CRUSH') => {
-    const swipedProfile = profiles[index];
-    if (swipedProfile) {
-      setSwipedIds(prev => new Set(prev).add(swipedProfile.id));
-      swipeMutation.mutate({ swipedId: swipedProfile.id, direction });
-    }
+  const DIRECTION: Record<SwipeDirection, 'LIKE' | 'DISLIKE' | 'CRUSH'> = { left: 'DISLIKE', right: 'LIKE', top: 'CRUSH' };
+  const handleSwiped = (profile: Profile, direction: SwipeDirection) => {
+    deck.take(profile.id);
+    history.current.push(profile);
+    swipeMutation.mutate({ profile, direction: DIRECTION[direction] });
     setIsDetailMode(false);
+  };
+
+  // Shows the last swiped card again (the swipe itself stays recorded).
+  const handleRewind = () => {
+    const last = history.current.pop();
+    if (last) deck.putBack(last);
   };
 
   const confirmBlock = useConfirmBlock();
@@ -159,8 +148,7 @@ export default function SharedSwipeDeck({
   // server would refuse after the block anyway).
   const dropBlocked = (profile: Profile) => {
     setIsDetailMode(false);
-    setSwipedIds(prev => new Set(prev).add(profile.id));
-    setDeckKey(prev => prev + 1);
+    deck.take(profile.id);
   };
   const handleBlock = (profile: Profile) => confirmBlock(profile, () => dropBlocked(profile));
   const handleReport = (profile: Profile) =>
@@ -180,111 +168,28 @@ export default function SharedSwipeDeck({
   return (
     <View style={styles.container}>
       <View style={styles.swiperContainer}>
-        {isLoading || (isFetching && profiles.length === 0) ? (
+        {profiles.length === 0 && (isPreparing || deck.loading || (!deck.exhausted && !deck.error && !!swiperEntityId)) ? (
           <View style={styles.emptyContainer}>
             <ActivityIndicator size="large" color="#ef4444" />
             <Text style={[styles.emptyTitle, { color: colors.text }]}>Finding perfect matches...</Text>
           </View>
-        ) : isError || (profiles.length === 0 && !isFetching) ? (
+        ) : profiles.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>{emptyMessage}</Text>
-            <Text style={styles.emptySubtitle}>{emptySubtitle}</Text>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              {deck.error ? 'Could not load profiles' : emptyMessage}
+            </Text>
+            <Text style={styles.emptySubtitle}>{deck.error ? 'Check your connection and try again.' : emptySubtitle}</Text>
             <TouchableOpacity style={styles.refreshButton} onPress={handleRefresh}>
               <Text style={styles.refreshButtonText}>Refresh</Text>
             </TouchableOpacity>
           </View>
         ) : (
-          <Swiper
-            key={`deck_${deckKey}`}
-            ref={swiperRef}
+          <SwipeDeck
+            ref={deckRef}
             cards={profiles}
-            renderCard={(card) => {
-              if (!card) return null;
-              return renderCard(card, (mode, config) => toggleDetail(card, mode, config));
-            }}
-            onSwipedLeft={(index) => handleSwipeAction(index, 'DISLIKE')}
-            onSwipedRight={(index) => handleSwipeAction(index, 'LIKE')}
-            onSwipedTop={(index) => handleSwipeAction(index, 'CRUSH')}
-            onSwipedAll={handleSwipeAll}
-            disableLeftSwipe={isDetailMode}
-            disableRightSwipe={isDetailMode}
-            disableTopSwipe={isDetailMode}
-            disableBottomSwipe={true}
-            cardIndex={0}
-            backgroundColor={'transparent'}
-            stackSize={3}
-            showSecondCard={true}
-            stackSeparation={12}
-            stackScale={4}
-            cardHorizontalMargin={0}
-            cardVerticalMargin={40}
-            overlayLabels={{
-              left: {
-                title: 'NOPE',
-                style: {
-                  label: {
-                    backgroundColor: 'transparent',
-                    borderColor: '#ef4444',
-                    color: '#ef4444',
-                    borderWidth: 4,
-                    fontSize: 32,
-                    fontWeight: 'bold',
-                    textAlign: 'center',
-                  },
-                  wrapper: {
-                    flexDirection: 'column',
-                    alignItems: 'flex-end',
-                    justifyContent: 'flex-start',
-                    marginTop: 30,
-                    marginLeft: -30,
-                  },
-                },
-              },
-              right: {
-                title: 'LIKE',
-                style: {
-                  label: {
-                    backgroundColor: 'transparent',
-                    borderColor: '#22c55e',
-                    color: '#22c55e',
-                    borderWidth: 4,
-                    fontSize: 32,
-                    fontWeight: 'bold',
-                    textAlign: 'center',
-                  },
-                  wrapper: {
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    justifyContent: 'flex-start',
-                    marginTop: 30,
-                    marginLeft: 30,
-                  },
-                },
-              },
-              top: {
-                title: 'CRUSH',
-                style: {
-                  label: {
-                    backgroundColor: 'transparent',
-                    borderColor: '#3b82f6',
-                    color: '#3b82f6',
-                    borderWidth: 4,
-                    fontSize: 32,
-                    fontWeight: 'bold',
-                    textAlign: 'center',
-                  },
-                  wrapper: {
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginTop: 80,
-                  },
-                },
-              },
-            }}
-            animateOverlayLabelsOpacity
-            animateCardOpacity
-            swipeBackCard
+            disabled={isDetailMode}
+            onSwiped={handleSwiped}
+            renderCard={(card) => renderCard(card, (mode, config) => toggleDetail(card, mode, config))}
           />
         )}
       </View>
@@ -293,9 +198,9 @@ export default function SharedSwipeDeck({
         <ExpandedProfileModal
           profile={selectedProfile}
           onClose={() => setIsDetailMode(false)}
-          onLike={() => swiperRef.current?.swipeRight()}
-          onDislike={() => swiperRef.current?.swipeLeft()}
-          onCrush={() => swiperRef.current?.swipeTop()}
+          onLike={() => deckRef.current?.swipe('right')}
+          onDislike={() => deckRef.current?.swipe('left')}
+          onCrush={() => deckRef.current?.swipe('top')}
           showActions={!hideActionsInDetail}
           onBlock={() => handleBlock(selectedProfile)}
           onReport={() => handleReport(selectedProfile)}
@@ -336,12 +241,12 @@ export default function SharedSwipeDeck({
       )}
 
       {/* Action Buttons */}
-      {profiles.length > 0 && !isLoading && !isFetching && (
+      {profiles.length > 0 && (
         <View style={styles.buttonsContainer}>
           <TouchableOpacity
             style={[styles.button, styles.dislikeButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => {
-              if (swiperRef.current) swiperRef.current.swipeLeft();
+              deckRef.current?.swipe('left');
               setIsDetailMode(false);
             }}
           >
@@ -351,7 +256,7 @@ export default function SharedSwipeDeck({
           <TouchableOpacity
             style={[styles.button, styles.rewindButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => {
-              if (swiperRef.current) swiperRef.current.swipeBack();
+              handleRewind();
             }}
           >
             <RotateCcw size={20} color={colors.textSecondary} strokeWidth={2.5} />
@@ -360,7 +265,7 @@ export default function SharedSwipeDeck({
           <TouchableOpacity
             style={[styles.button, styles.crushButton]}
             onPress={() => {
-              if (swiperRef.current) swiperRef.current.swipeTop();
+              deckRef.current?.swipe('top');
               setIsDetailMode(false);
             }}
           >
@@ -370,7 +275,7 @@ export default function SharedSwipeDeck({
           <TouchableOpacity
             style={[styles.button, styles.likeButton]}
             onPress={() => {
-              if (swiperRef.current) swiperRef.current.swipeRight();
+              deckRef.current?.swipe('right');
               setIsDetailMode(false);
             }}
           >
@@ -388,7 +293,6 @@ const styles = StyleSheet.create({
   },
   swiperContainer: {
     flex: 1,
-    marginTop: -40,
   },
   buttonsContainer: {
     flexDirection: 'row',
