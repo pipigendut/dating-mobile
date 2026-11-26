@@ -1,200 +1,130 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, Image, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MapPin, Users, ArrowUp } from 'lucide-react-native';
-import { useTheme } from '../../../shared/hooks/useTheme';
+import { ChevronUp, MapPin, Users } from 'lucide-react-native';
+
+import { Profile } from '../../../shared/types/profile';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
+import { groupFacts, membersOf, placeOfGroup } from './groupFacts';
 
-const { width, height: screenHeight } = Dimensions.get('window');
+const { height: screenHeight } = Dimensions.get('window');
 // Same as ProfileCard: room below for the cards behind and the buttons.
 const CARD_HEIGHT = screenHeight * 0.72;
 
 interface GroupCardProps {
-  profile: any; // Mapped group profile
+  profile: Profile;
   onToggleDetail?: (isDetailMode: boolean, config?: { hideActions?: boolean }) => void;
 }
 
+/**
+ * A double-date group in the deck, like ProfileCard: the members' photos side
+ * by side (tap left or right to browse them together), then the group's name,
+ * how far it is and who is in it. The lower part opens the group's profile.
+ */
 export default function GroupCard({ profile, onToggleDetail }: GroupCardProps) {
-  const { colors } = useTheme();
-  const members = profile.members || [];
-  const memberCount = Math.min(members.length, 4);
+  const members = useMemo(() => membersOf(profile), [profile]);
+  const shown = members.slice(0, 4);
+  const pages = Math.max(1, ...shown.map((m) => m.photos.length || 1));
+  const [page, setPage] = useState(0);
+  const facts = groupFacts(profile);
+  const place = placeOfGroup(profile);
+  const open = () => onToggleDetail?.(true, { hideActions: true });
 
-  const maxPhotos = useMemo(() => {
-    let max = 1;
-    members.slice(0, 4).forEach((member: any) => {
-      const pCount = member.photos?.length || 1;
-      if (pCount > max) max = pCount;
-    });
-    return max;
-  }, [members]);
+  // A new group starts at the first photos.
+  useEffect(() => setPage(0), [profile.id]);
 
-  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
-
-  useEffect(() => {
-    setCurrentPhotoIndex(0);
-  }, [profile.id]);
-
-  const nextPhoto = () => {
-    if (currentPhotoIndex < maxPhotos - 1) {
-      setCurrentPhotoIndex(currentPhotoIndex + 1);
-    }
-  };
-
-  const prevPhoto = () => {
-    if (currentPhotoIndex > 0) {
-      setCurrentPhotoIndex(currentPhotoIndex - 1);
-    }
-  };
-
-  const getMemberPhotoAt = (member: any, index: number) => {
-    const photos = member?.photos || [];
-    if (photos.length === 0) return DEFAULT_IMAGES.SWIPE_PLACEHOLDER;
-    const safeIndex = Math.min(index, photos.length - 1);
-    return photos[safeIndex].url || DEFAULT_IMAGES.SWIPE_PLACEHOLDER;
-  };
-
-  const renderLayout = () => {
-    if (memberCount === 2) {
-      return (
-        <View style={styles.gridContainerRow}>
-          <View style={styles.flex1}>
-            <Image source={getImageSource(getMemberPhotoAt(members[0], currentPhotoIndex))} style={styles.image} />
-          </View>
-          <View style={styles.dividerVertical} />
-          <View style={styles.flex1}>
-            <Image source={getImageSource(getMemberPhotoAt(members[1], currentPhotoIndex))} style={styles.image} />
-          </View>
-        </View>
-      );
-    }
-
-    if (memberCount === 3) {
-      return (
-        <View style={styles.gridContainerColumn}>
-          <View style={styles.gridContainerRow}>
-            <View style={styles.flex1}>
-              <Image source={getImageSource(getMemberPhotoAt(members[0], currentPhotoIndex))} style={styles.image} />
-            </View>
-            <View style={styles.dividerVertical} />
-            <View style={styles.flex1}>
-              <Image source={getImageSource(getMemberPhotoAt(members[1], currentPhotoIndex))} style={styles.image} />
-            </View>
-          </View>
-          <View style={styles.dividerHorizontal} />
-          <View style={styles.flex1}>
-            <Image source={getImageSource(getMemberPhotoAt(members[2], currentPhotoIndex))} style={styles.image} />
-          </View>
-        </View>
-      );
-    }
-
-    if (memberCount >= 4) {
-      return (
-        <View style={styles.gridContainerColumn}>
-          <View style={styles.gridContainerRow}>
-            <View style={styles.flex1}>
-              <Image source={getImageSource(getMemberPhotoAt(members[0], currentPhotoIndex))} style={styles.image} />
-            </View>
-            <View style={styles.dividerVertical} />
-            <View style={styles.flex1}>
-              <Image source={getImageSource(getMemberPhotoAt(members[1], currentPhotoIndex))} style={styles.image} />
-            </View>
-          </View>
-          <View style={styles.dividerHorizontal} />
-          <View style={styles.gridContainerRow}>
-            <View style={styles.flex1}>
-              <Image source={getImageSource(getMemberPhotoAt(members[2], currentPhotoIndex))} style={styles.image} />
-            </View>
-            <View style={styles.dividerVertical} />
-            <View style={styles.flex1}>
-              <Image source={getImageSource(getMemberPhotoAt(members[3], currentPhotoIndex))} style={styles.image} />
-            </View>
-          </View>
-        </View>
-      );
-    }
-
-    // Default or 1 member
-    return (
-      <Image source={getImageSource(getMemberPhotoAt(members[0] || {}, currentPhotoIndex))} style={styles.image} />
-    );
-  };
+  const photoOf = (photos: string[]) =>
+    photos.length ? photos[Math.min(page, photos.length - 1)] : DEFAULT_IMAGES.SWIPE_PLACEHOLDER;
+  const rows = shown.length <= 2 ? [shown] : [shown.slice(0, 2), shown.slice(2)];
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]} collapsable={false}>
-      {/* Grid Photo Section */}
-      <View style={styles.photoSection} collapsable={false}>
-        {renderLayout()}
+    <View style={styles.card} collapsable={false}>
+      <View style={styles.grid}>
+        {rows.map((row, r) => (
+          <View key={r} style={styles.gridRow}>
+            {row.map((m) => (
+              <Image key={m.id} source={getImageSource(photoOf(m.photos))} style={styles.gridImage} />
+            ))}
+          </View>
+        ))}
+      </View>
 
-        {/* Photo indicators */}
-        {maxPhotos > 1 && (
-          <View style={styles.indicators}>
-            {Array.from({ length: maxPhotos }).map((_, index) => (
-              <View
-                key={index}
-                style={[
-                  styles.indicator,
-                  index === currentPhotoIndex ? styles.activeIndicator : styles.inactiveIndicator
-                ]}
-              />
+      {pages > 1 && (
+        <View style={styles.progress} pointerEvents="none">
+          {Array.from({ length: pages }).map((_, i) => (
+            <View key={i} style={[styles.segment, i === page && styles.segmentActive]} />
+          ))}
+        </View>
+      )}
+
+      {pages > 1 && (
+        <View style={styles.browse} collapsable={false}>
+          <TouchableOpacity
+            style={styles.half}
+            activeOpacity={1}
+            onPress={() => setPage((p) => Math.max(0, p - 1))}
+            accessibilityLabel="Previous photos"
+          />
+          <TouchableOpacity
+            style={styles.half}
+            activeOpacity={1}
+            onPress={() => setPage((p) => Math.min(pages - 1, p + 1))}
+            accessibilityLabel="Next photos"
+          />
+        </View>
+      )}
+
+      <LinearGradient
+        colors={['transparent', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.85)']}
+        locations={[0, 0.35, 1]}
+        style={styles.shade}
+        pointerEvents="none"
+      />
+
+      <TouchableOpacity
+        style={styles.info}
+        activeOpacity={0.9}
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={`Open the group ${profile.name}`}
+      >
+        <View style={styles.nameRow}>
+          <View style={styles.nameBlock}>
+            <Text style={styles.name} numberOfLines={1}>
+              {profile.name}
+            </Text>
+            <View style={styles.count}>
+              <Users size={14} color="#fff" />
+              <Text style={styles.countText}>{members.length}</Text>
+            </View>
+          </View>
+          <View style={styles.more}>
+            <ChevronUp size={22} color="#111827" strokeWidth={2.5} />
+          </View>
+        </View>
+
+        {!!place && (
+          <View style={styles.placeRow}>
+            <MapPin size={14} color="rgba(255,255,255,0.85)" />
+            <Text style={styles.place} numberOfLines={1}>
+              {place}
+            </Text>
+          </View>
+        )}
+
+        {facts.length > 0 && (
+          <View style={styles.chips}>
+            {facts.map((f) => (
+              <View key={f.key} style={styles.chip}>
+                <Text style={styles.chipText} numberOfLines={1}>
+                  {f.label}
+                </Text>
+              </View>
             ))}
           </View>
         )}
-
-        {/* Touch areas for photo navigation */}
-        {maxPhotos > 1 && (
-          <View style={styles.navContainer} collapsable={false}>
-            <TouchableOpacity style={styles.navArea} onPressIn={prevPhoto} activeOpacity={1} />
-            <TouchableOpacity style={styles.navArea} onPressIn={nextPhoto} activeOpacity={1} />
-          </View>
-        )}
-
-        <View pointerEvents="none" style={styles.gradient}>
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.8)']}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
-
-        <View style={styles.infoWrapper} collapsable={false}>
-          <View style={styles.basicInfo} collapsable={false}>
-            <View style={styles.nameRow} collapsable={false}>
-              <View style={styles.nameHeader}>
-                <Text style={styles.name} numberOfLines={1}>{profile.name}</Text>
-                <View style={styles.memberBadge}>
-                  <Users size={14} color="white" />
-                  <Text style={styles.memberCountText}>{members.length}</Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                style={styles.openDetailButton}
-                onPressIn={() => onToggleDetail?.(true, { hideActions: true })}
-                activeOpacity={0.8}
-              >
-                <ArrowUp size={20} color="#111827" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.locationRow}>
-              <MapPin size={18} color="white" />
-              <Text style={styles.locationText}>
-                Double Date • {profile.location.city}
-              </Text>
-            </View>
-
-            <Text style={styles.bioText} numberOfLines={2}>
-              {profile.bio}
-            </Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.detailClickArea}
-          onPress={() => onToggleDetail?.(true, { hideActions: true })}
-          activeOpacity={1}
-        />
-      </View>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -202,151 +132,137 @@ export default function GroupCard({ profile, onToggleDetail }: GroupCardProps) {
 const styles = StyleSheet.create({
   card: {
     height: CARD_HEIGHT,
-    // borderRadius: 24,
-    overflow: 'hidden',
+    backgroundColor: '#1f2937',
   },
-  photoSection: {
-    height: CARD_HEIGHT,
-    position: 'relative',
+  grid: {
+    ...StyleSheet.absoluteFillObject,
+    gap: 2,
   },
-  gridContainerRow: {
+  gridRow: {
     flex: 1,
     flexDirection: 'row',
+    gap: 2,
   },
-  gridContainerColumn: {
+  gridImage: {
     flex: 1,
-    flexDirection: 'column',
-  },
-  flex1: {
-    flex: 1,
-  },
-  dividerVertical: {
-    width: 2,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-  },
-  dividerHorizontal: {
-    height: 2,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-  },
-  image: {
-    width: '100%',
     height: '100%',
     resizeMode: 'cover',
   },
-  indicators: {
+  progress: {
     position: 'absolute',
-    top: 15,
-    left: 10,
-    right: 10,
+    top: 10,
+    left: 12,
+    right: 12,
     flexDirection: 'row',
-    gap: 5,
-    zIndex: 20,
+    gap: 4,
   },
-  indicator: {
+  segment: {
     flex: 1,
     height: 3,
     borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.35)',
   },
-  activeIndicator: {
-    backgroundColor: 'white',
+  segmentActive: {
+    backgroundColor: '#fff',
   },
-  inactiveIndicator: {
-    backgroundColor: 'rgba(255,255,255,0.4)',
-  },
-  navContainer: {
+  browse: {
     position: 'absolute',
     top: 0,
-    bottom: '40%', // Leave bottom area entirely for button touches
     left: 0,
     right: 0,
+    bottom: '45%',
     flexDirection: 'row',
-    zIndex: 10,
   },
-  navArea: {
+  half: {
     flex: 1,
   },
-  gradient: {
+  shade: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '45%',
-    zIndex: 11,
+    height: '55%',
   },
-  infoWrapper: {
+  info: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '45%',
-    justifyContent: 'flex-end',
-    padding: 24,
-    zIndex: 12,
-  },
-  basicInfo: {
-    marginBottom: 0,
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    paddingBottom: 20,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 5,
+    gap: 12,
   },
-  nameHeader: {
+  nameBlock: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-    marginRight: 10,
-    gap: 8,
+    gap: 10,
   },
   name: {
-    color: 'white',
-    fontSize: 24,
-    fontWeight: 'bold',
     flexShrink: 1,
+    color: '#fff',
+    // A little smaller than a person's name: group names run longer.
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.5,
   },
-  memberBadge: {
+  count: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
     gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.2)',
   },
-  memberCountText: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: 'bold',
+  countText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700',
   },
-  locationRow: {
+  more: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
     gap: 5,
+    marginTop: 4,
   },
-  locationText: {
-    color: 'white',
-    fontSize: 16,
-    opacity: 0.9,
+  place: {
+    flexShrink: 1,
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 15,
+    fontWeight: '500',
   },
-  bioText: {
-    color: 'white',
-    fontSize: 14,
-    opacity: 0.8,
-    lineHeight: 20,
-    paddingBottom: 15
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
   },
-  openDetailButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    justifyContent: 'center',
-    alignItems: 'center',
+  chip: {
+    maxWidth: '100%',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.35)',
   },
-  detailClickArea: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 5,
+  chipText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
