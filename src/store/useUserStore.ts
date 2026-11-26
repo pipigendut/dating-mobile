@@ -76,7 +76,6 @@ export const useUserStore = create<UserState>((set, get) => ({
 
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
-    await SecureStore.deleteItemAsync('saved_user_data'); // Cleanup legacy key
     try {
       await FileSystem.deleteAsync(USER_DATA_PATH, { idempotent: true });
     } catch (e) {
