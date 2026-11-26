@@ -39,6 +39,9 @@ const OUT_DURATION = 220;
 // How the cards behind are drawn: each a bit smaller and lower.
 const STACK_SCALE = 0.05;
 const STACK_OFFSET = 14;
+/** The card's shape: inset from the screen edges, with rounded corners. */
+export const CARD_MARGIN = 12;
+export const CARD_RADIUS = 24;
 
 /**
  * A stack of cards: the top one follows the finger; the ones behind grow into
@@ -201,7 +204,8 @@ function DeckCard<T extends Identified>({
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.card, style]} pointerEvents={isTop ? 'auto' : 'none'}>
-        {children}
+        {/* The shadow sits outside, the rounded clip inside: iOS clips shadows with overflow. */}
+        <View style={styles.clip}>{children}</View>
         <Animated.View style={[styles.stamp, styles.likeStamp, like]} pointerEvents="none">
           <Text style={[styles.stampText, { color: '#22c55e' }]}>LIKE</Text>
         </Animated.View>
@@ -222,9 +226,20 @@ const styles = StyleSheet.create({
   },
   card: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+    top: 4,
+    left: CARD_MARGIN,
+    right: CARD_MARGIN,
+    borderRadius: CARD_RADIUS,
+    backgroundColor: '#111827',
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  clip: {
+    borderRadius: CARD_RADIUS,
+    overflow: 'hidden',
   },
   stamp: {
     position: 'absolute',

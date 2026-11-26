@@ -17,6 +17,7 @@ export default function UserSwipeDeck({
   filters,
   isDetailMode,
   setIsDetailMode,
+  onOpenSubscription,
 }: UserSwipeDeckProps) {
   const { userData } = useUserStore();
   const swiperEntityId = userData.entityId;
@@ -62,6 +63,7 @@ export default function UserSwipeDeck({
       emptySubtitle="Check back later for new people!"
       isDetailMode={isDetailMode}
       setIsDetailMode={setIsDetailMode}
+      onOpenSubscription={onOpenSubscription}
       renderCard={(card, onToggleDetail) => (
         <ProfileCard profile={card} onToggleDetail={onToggleDetail} />
       )}

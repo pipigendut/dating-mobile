@@ -7,7 +7,8 @@ import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 
 const { width, height: screenHeight } = Dimensions.get('window');
-const CARD_HEIGHT = screenHeight * 0.76;
+// Same as ProfileCard: room below for the cards behind and the buttons.
+const CARD_HEIGHT = screenHeight * 0.72;
 
 interface GroupCardProps {
   profile: any; // Mapped group profile

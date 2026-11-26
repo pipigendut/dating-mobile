@@ -1,140 +1,142 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, Image, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MapPin, CheckCircle2, ChevronDown, ChevronUp, Ruler, Heart, Star, ArrowUp } from 'lucide-react-native';
-import { Profile } from '../../../shared/types/profile';
-import { useTheme } from '../../../shared/hooks/useTheme';
-import { getImageSource } from '../../../shared/utils/image';
+import { BadgeCheck, ChevronUp, Heart, Languages, MapPin, Ruler, Sparkles } from 'lucide-react-native';
 
-const { width, height: screenHeight } = Dimensions.get('window');
-const CARD_HEIGHT = screenHeight * 0.76;
+import { Profile } from '../../../shared/types/profile';
+import { getImageSource } from '../../../shared/utils/image';
+import { FactKind, factsFor, placeOf } from './profileFacts';
+
+const { height: screenHeight } = Dimensions.get('window');
+// Leaves room below for the cards peeking behind and the action buttons.
+const CARD_HEIGHT = screenHeight * 0.72;
+
+const ICONS: Partial<Record<FactKind, React.ReactNode>> = {
+  looking: <Heart size={13} color="#fff" />,
+  height: <Ruler size={13} color="#fff" />,
+  languages: <Languages size={13} color="#fff" />,
+};
 
 interface ProfileCardProps {
   profile: Profile;
   onToggleDetail?: (isDetailMode: boolean, config?: { hideActions?: boolean }) => void;
 }
 
+/**
+ * A person in the deck: their photos (tap the left or right side to browse),
+ * then name, age, where they are and a few facts as chips. Tapping the lower
+ * part or the arrow opens the full profile.
+ */
 export default function ProfileCard({ profile, onToggleDetail }: ProfileCardProps) {
-  const { colors } = useTheme();
-  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const [photo, setPhoto] = useState(0);
+  const photos = profile.photos ?? [];
+  const verified = !!(profile.verifiedAt || profile.verified);
+  const chips = factsFor(profile);
+  const place = placeOf(profile);
+  const open = () => onToggleDetail?.(true, { hideActions: true });
 
-  // Reset index when profile changes, so swiped-in cards start at photo 0
-  // and prefetch the other photos to avoid white screens
+  // A new person starts at their first photo; their other photos load ahead.
   useEffect(() => {
-    setCurrentPhotoIndex(0);
-
-    // Prefetch remaining photos for this profile (only if they are URLs)
-    if (profile.photos && profile.photos.length > 1) {
-      profile.photos.slice(1).forEach((photo) => {
-        if (typeof photo === 'string') {
-          Image.prefetch(photo).catch(console.error);
-        }
-      });
+    setPhoto(0);
+    for (const url of photos.slice(1)) {
+      if (typeof url === 'string') Image.prefetch(url).catch(() => undefined);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.id]);
 
-  const nextPhoto = () => {
-    if (currentPhotoIndex < profile.photos.length - 1) {
-      setCurrentPhotoIndex(currentPhotoIndex + 1);
-    }
-  };
-
-  const prevPhoto = () => {
-    if (currentPhotoIndex > 0) {
-      setCurrentPhotoIndex(currentPhotoIndex - 1);
-    }
-  };
-
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]} collapsable={false}>
-      {/* Main Photo Section */}
-      <View style={styles.photoSection} collapsable={false}>
-        <Image
-          key={profile.id}
-          source={getImageSource(profile.photos[currentPhotoIndex])}
-          style={styles.image}
-        />
+    <View style={styles.card} collapsable={false}>
+      <Image key={`${profile.id}-${photo}`} source={getImageSource(photos[photo])} style={styles.image} />
 
-        {/* Photo indicators */}
-        {profile.photos.length > 1 && (
-          <View style={styles.indicators}>
-            {profile.photos.map((_, index) => (
-              <View
-                key={index}
-                style={[
-                  styles.indicator,
-                  index === currentPhotoIndex ? styles.activeIndicator : styles.inactiveIndicator
-                ]}
-              />
+      {photos.length > 1 && (
+        <View style={styles.progress} pointerEvents="none">
+          {photos.map((_, i) => (
+            <View key={i} style={[styles.segment, i === photo && styles.segmentActive]} />
+          ))}
+        </View>
+      )}
+
+      {profile.isPlusMember && (
+        <View style={styles.plus} pointerEvents="none">
+          <Sparkles size={12} color="#fff" />
+          <Text style={styles.plusText}>PLUS</Text>
+        </View>
+      )}
+
+      {/* Upper part: browse the photos. */}
+      {photos.length > 1 && (
+        <View style={styles.browse} collapsable={false}>
+          <TouchableOpacity
+            style={styles.half}
+            activeOpacity={1}
+            onPress={() => setPhoto((p) => Math.max(0, p - 1))}
+            accessibilityLabel="Previous photo"
+          />
+          <TouchableOpacity
+            style={styles.half}
+            activeOpacity={1}
+            onPress={() => setPhoto((p) => Math.min(photos.length - 1, p + 1))}
+            accessibilityLabel="Next photo"
+          />
+        </View>
+      )}
+
+      <LinearGradient
+        colors={['transparent', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.85)']}
+        locations={[0, 0.35, 1]}
+        style={styles.shade}
+        pointerEvents="none"
+      />
+
+      {/* Lower part: who they are; a tap opens the profile. */}
+      <TouchableOpacity
+        style={styles.info}
+        activeOpacity={0.9}
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${profile.name}'s profile`}
+      >
+        <View style={styles.nameRow}>
+          <View style={styles.nameBlock}>
+            <Text style={styles.name} numberOfLines={1}>
+              {profile.name}
+              {profile.age > 0 && <Text style={styles.age}> {profile.age}</Text>}
+            </Text>
+            {verified && <BadgeCheck size={24} color="#fff" fill="#3b82f6" style={styles.verified} />}
+          </View>
+          <View style={styles.more}>
+            <ChevronUp size={22} color="#111827" strokeWidth={2.5} />
+          </View>
+        </View>
+
+        {!!place && (
+          <View style={styles.placeRow}>
+            <MapPin size={14} color="rgba(255,255,255,0.85)" />
+            <Text style={styles.place} numberOfLines={1}>
+              {place}
+            </Text>
+          </View>
+        )}
+
+        {!!profile.bio && (
+          <Text style={styles.bio} numberOfLines={2}>
+            {profile.bio}
+          </Text>
+        )}
+
+        {chips.length > 0 && (
+          <View style={styles.chips}>
+            {chips.map((c) => (
+              <View key={c.key} style={styles.chip}>
+                {ICONS[c.kind]}
+                <Text style={styles.chipText} numberOfLines={1}>
+                  {c.label}
+                </Text>
+              </View>
             ))}
           </View>
         )}
-
-        {/* Touch areas for photo navigation */}
-        {profile.photos.length > 1 && (
-          <View style={styles.navContainer} collapsable={false}>
-            <TouchableOpacity style={styles.navArea} onPressIn={prevPhoto} activeOpacity={1} />
-            <TouchableOpacity style={styles.navArea} onPressIn={nextPhoto} activeOpacity={1} />
-          </View>
-        )}
-
-        <View pointerEvents="none" style={styles.gradient}>
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.8)']}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
-
-        <View style={styles.infoWrapper} collapsable={false}>
-          <View style={styles.basicInfo} collapsable={false}>
-            <View style={styles.nameRow} collapsable={false}>
-              <View style={styles.nameHeader}>
-                <Text style={styles.name}>{profile.name}</Text>
-                {profile.age > 0 && (
-                  <Text style={styles.nameAge}>, {profile.age}</Text>
-                )}
-                {profile.verifiedAt && (
-                  <CheckCircle2 size={18} color="#3b82f6" fill="#e8e8e8ff" style={styles.verifiedIcon} />
-                )}
-              </View>
-              <TouchableOpacity
-                style={styles.openDetailButton}
-                onPressIn={() => onToggleDetail?.(true, { hideActions: true })}
-                activeOpacity={0.8}
-              >
-                <ArrowUp size={20} color="#111827" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.locationRow}>
-              <MapPin size={18} color="white" />
-              <Text style={styles.locationText}>
-                {profile.location.distance} km away • {profile.location.country}
-              </Text>
-            </View>
-
-            {profile.lookingFor && profile.lookingFor.length > 0 && (
-              <View style={styles.lookingForOverlay}>
-                <Text style={styles.lookingForOverlayText}>
-                  {profile.lookingFor.join(', ')}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {profile.isPlusMember && (
-          <View style={styles.plusBadge}>
-            <Text style={styles.plusText}>⚡ PLUS MEMBER</Text>
-          </View>
-        )}
-        {/* Card/Photo click area for view-only detail */}
-        <TouchableOpacity
-          style={styles.detailClickArea}
-          onPress={() => onToggleDetail?.(true, { hideActions: true })}
-          activeOpacity={1}
-        />
-      </View>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -142,144 +144,147 @@ export default function ProfileCard({ profile, onToggleDetail }: ProfileCardProp
 const styles = StyleSheet.create({
   card: {
     height: CARD_HEIGHT,
-    overflow: 'hidden',
-  },
-  photoSection: {
-    height: CARD_HEIGHT,
-    position: 'relative',
+    backgroundColor: '#1f2937',
   },
   image: {
+    ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
   },
-  indicators: {
+  progress: {
     position: 'absolute',
-    top: 15,
-    left: 10,
-    right: 10,
+    top: 10,
+    left: 12,
+    right: 12,
     flexDirection: 'row',
-    gap: 5,
-    zIndex: 20,
+    gap: 4,
   },
-  indicator: {
+  segment: {
     flex: 1,
     height: 3,
     borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.35)',
   },
-  activeIndicator: {
-    backgroundColor: 'white',
+  segmentActive: {
+    backgroundColor: '#fff',
   },
-  inactiveIndicator: {
-    backgroundColor: 'rgba(255,255,255,0.4)',
+  plus: {
+    position: 'absolute',
+    top: 22,
+    right: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(124,58,237,0.9)',
   },
-  navContainer: {
+  plusText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  browse: {
     position: 'absolute',
     top: 0,
-    bottom: '40%', // Leave bottom area entirely for button touches
     left: 0,
     right: 0,
+    bottom: '45%',
     flexDirection: 'row',
-    zIndex: 10,
   },
-  navArea: {
+  half: {
     flex: 1,
   },
-  gradient: {
+  shade: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '40%',
-    zIndex: 11,
+    height: '55%',
   },
-  infoWrapper: {
+  info: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '40%',
-    justifyContent: 'flex-end',
-    padding: 24,
-    zIndex: 12,
-  },
-  basicInfo: {
-    marginBottom: 0,
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    paddingBottom: 20,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 5,
+    gap: 12,
   },
-  nameHeader: {
+  nameBlock: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-    marginRight: 10,
   },
   name: {
-    color: 'white',
-    fontSize: 22,
-    fontWeight: 'bold',
     flexShrink: 1,
+    color: '#fff',
+    fontSize: 30,
+    fontWeight: '800',
+    letterSpacing: -0.5,
   },
-  nameAge: {
-    color: 'white',
-    fontSize: 22,
-    fontWeight: 'bold',
-    flexShrink: 0,
+  age: {
+    fontSize: 26,
+    fontWeight: '400',
   },
-  verifiedIcon: {
+  verified: {
     marginLeft: 8,
-    flexShrink: 0,
   },
-  locationRow: {
+  more: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 15,
     gap: 5,
+    marginTop: 4,
   },
-  locationText: {
-    color: 'white',
-    fontSize: 18,
-    opacity: 0.9,
+  place: {
+    flexShrink: 1,
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 15,
+    fontWeight: '500',
   },
-  lookingForOverlay: {
-    marginTop: 5,
-    marginBottom: 10,
+  bio: {
+    marginTop: 10,
+    color: 'rgba(255,255,255,0.92)',
+    fontSize: 15,
+    lineHeight: 21,
   },
-  lookingForOverlayText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-    opacity: 0.95,
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
   },
-  openDetailButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    justifyContent: 'center',
+  chip: {
+    flexDirection: 'row',
     alignItems: 'center',
-  },
-  plusBadge: {
-    position: 'absolute',
-    top: 10,
-    left: 15,
-    backgroundColor: 'rgba(147, 51, 234, 0.9)',
+    gap: 6,
+    maxWidth: '100%',
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    zIndex: 20,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.35)',
   },
-  plusText: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  detailClickArea: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 5,
+  chipText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

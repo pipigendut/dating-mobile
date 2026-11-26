@@ -20,6 +20,7 @@ export default function GroupSwipeDeck({
   filters,
   isDetailMode,
   setIsDetailMode,
+  onOpenSubscription,
 }: GroupSwipeDeckProps) {
   const { userData } = useUserStore();
   const { group, setGroup } = useGroupStore();
@@ -83,6 +84,7 @@ export default function GroupSwipeDeck({
       emptySubtitle={group ? 'Check back later!' : 'Go to your profile to start a group!'}
       isDetailMode={isDetailMode}
       setIsDetailMode={setIsDetailMode}
+      onOpenSubscription={onOpenSubscription}
       renderCard={(card, onToggleDetail) => (
         <GroupCard profile={card} onToggleDetail={onToggleDetail} />
       )}

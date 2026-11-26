@@ -61,6 +61,18 @@ export const swipeService = {
   },
 
   /**
+   * Take back the last swipe (plans with undo_swipe). The server refuses an
+   * older swipe or a like that already matched (409), and other plans (402).
+   */
+  undo: async (swiperEntityId: string, swipedEntityId: string) => {
+    const response = await apiClient.post('/swipe/undo', {
+      swiper_entity_id: swiperEntityId,
+      swiped_entity_id: swipedEntityId,
+    });
+    return response.data as { direction: 'LIKE' | 'DISLIKE' | 'CRUSH' };
+  },
+
+  /**
    * Record a swipe action (LIKE, DISLIKE, or CRUSH)
    */
   swipe: async (swiperEntityId: string, swipedEntityId: string, direction: 'LIKE' | 'DISLIKE' | 'CRUSH') => {
