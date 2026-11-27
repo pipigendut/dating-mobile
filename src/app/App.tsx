@@ -14,6 +14,14 @@ import NotificationHandler from '../shared/components/NotificationHandler';
 import ReportSheet from '../shared/components/ReportSheet';
 import FloatingEventButton from '../features/events/components/FloatingEventButton';
 import EventLinkHandler from '../features/events/components/EventLinkHandler';
+import {
+  useFonts,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -80,6 +88,16 @@ function ThemedNavigationContainer() {
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+  // A moment on the splash screen rather than text jumping to another font.
+  if (!fontsLoaded) return null;
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

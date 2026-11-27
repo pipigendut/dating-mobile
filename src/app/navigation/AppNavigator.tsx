@@ -1,12 +1,12 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Heart, Layers, MessageCircle, User as UserIcon } from 'lucide-react-native';
 import { useUserStore } from '../../store/useUserStore';
 import { authEvents } from '../../utils/authEvents';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useTheme } from '../../shared/hooks/useTheme';
 import { useNotificationStore } from '../../store/useNotificationStore';
+import { FloatingTabBar } from './FloatingTabBar';
 
 // Screens
 import HomeScreen from '../../features/dashboard/screens/HomeScreen';
@@ -55,29 +55,11 @@ function ChatNavigator() {
 }
 
 function DashboardTabs() {
-  const { colors } = useTheme();
   return (
     <Tab.Navigator
       id="DashboardTabs"
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
-          let icon;
-          if (route.name === 'Swipe') icon = <Layers color={color} size={size} />;
-          else if (route.name === 'Likes') icon = <Heart color={color} size={size} fill={focused ? color : 'none'} />;
-          else if (route.name === 'Chats') icon = <MessageCircle color={color} size={size} />;
-          else if (route.name === 'Profile') icon = <UserIcon color={color} size={size} />;
-          return icon;
-        },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        headerShown: false,
-        tabBarStyle: {
-          paddingBottom: 5,
-          height: 60,
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-        }
-      })}
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tab.Screen name="Swipe" component={HomeScreen} />
       <Tab.Screen name="Likes" component={LikesScreen} />

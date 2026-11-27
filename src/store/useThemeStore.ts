@@ -11,7 +11,8 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  themeMode: 'system',
+  // The app is designed dark first; Light and System are a choice in Settings.
+  themeMode: 'dark',
   setThemeMode: async (mode: ThemeMode) => {
     await SecureStore.setItemAsync(THEME_KEY, mode);
     set({ themeMode: mode });
