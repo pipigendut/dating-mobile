@@ -1,0 +1,80 @@
+/* Swipee, Omi style: dark, the photo first, frosted controls on top of it. */
+:root {
+  --bg: #0F1013;
+  --surface: #1C1D22;
+  --surface-2: #26272D;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #FFFFFF;
+  --text-2: #A3A6AE;
+  --red: #DC2626;
+  --red-soft: rgba(220, 38, 38, 0.16);
+  --red-text: #F87171;
+  --blue: #2563EB;
+  --amber: #FCD34D;
+  --green: #22C55E;
+}
+
+body { margin: 0; }
+button { font-family: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+
+.screen {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  overflow: hidden;
+}
+
+/* Frosted control on top of a photo */
+.glass {
+  background: rgba(23, 24, 28, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #FFFFFF;
+}
+
+.round { border-radius: 999px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+
+.chip {
+  height: 30px; padding: 0 11px; display: inline-flex; align-items: center; gap: 5px;
+  border-radius: 999px; font-size: 13px; font-weight: 600; color: #FFFFFF; box-sizing: border-box;
+}
+.chip-dark { background: var(--surface-2); border: 1px solid var(--line); }
+.chip-shared { background: rgba(220, 38, 38, 0.85); border: 1px solid rgba(255, 255, 255, 0.25); }
+
+.title { margin: 0; font-size: 28px; line-height: 34px; font-weight: 800; letter-spacing: -0.5px; }
+.label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-2); }
+.muted { color: var(--text-2); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
+
+.photo { position: relative; overflow: hidden; background: #CDBFB2; }
+.photo > .person { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.shade-bottom { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.4) 32%, rgba(0,0,0,0.88) 100%); }
+.shade-top { position: absolute; left: 0; right: 0; top: 0; height: 140px; background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 100%); }
+
+/* Main navigation, floating */
+.nav {
+  position: absolute; left: 12px; right: 12px; bottom: 16px; height: 68px; box-sizing: border-box;
+  border-radius: 26px; background: var(--surface); border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex; justify-content: space-around; align-items: center; padding: 0 8px;
+}
+.nav a { position: relative; width: 60px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.nav a[aria-current="page"] { background: var(--red-soft); color: #EF4444; }
+.count {
+  position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 999px; background: var(--red); color: #FFFFFF; font-size: 11px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.dot { position: absolute; top: 10px; right: 16px; width: 9px; height: 9px; border-radius: 999px; background: var(--red); border: 2px solid var(--surface); }
+
+.btn {
+  height: 48px; padding: 0 20px; border-radius: 999px; border: 0; font-size: 15px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box;
+}
+.btn-red { background: var(--red); color: #FFFFFF; box-shadow: 0 8px 20px rgba(220, 38, 38, 0.35); }
+.btn-ghost { background: var(--surface-2); color: #FFFFFF; border: 1px solid var(--line); }

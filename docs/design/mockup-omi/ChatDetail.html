@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat with Ayu · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<style>
+.them { align-self: flex-start; max-width: 76%; padding: 10px 14px; border-radius: 22px 22px 22px 6px; background: #26272D; font-size: 15px; line-height: 21px; }
+.me { align-self: flex-end; max-width: 76%; padding: 10px 14px; border-radius: 22px 22px 6px 22px; background: #DC2626; font-size: 15px; line-height: 21px; }
+</style>
+</head>
+<body>
+<div class="screen" style="display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px; border-bottom: 1px solid rgba(255,255,255,0.06)">
+    <a href="Chats.html" aria-label="Back to chats" class="round" style="width: 42px; height: 42px; background: #1C1D22"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></a>
+    <a href="ProfileDetail.html" style="flex: 1; display: flex; align-items: center; gap: 12px">
+      <span style="position: relative; width: 44px; height: 44px; border-radius: 999px; background: #CDBFB2; flex-shrink: 0"><span style="position: absolute; right: 0; bottom: 0; width: 13px; height: 13px; border-radius: 999px; background: #22C55E; border: 3px solid #0F1013; box-sizing: border-box"></span></span>
+      <span style="display: flex; flex-direction: column; gap: 1px">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 17px; font-weight: 800">Ayu</span><svg role="img" aria-label="Verified" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563EB"/><path d="m8 12 3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span style="font-size: 12px; font-weight: 600; color: #22C55E">Active now</span>
+      </span>
+    </a>
+    <button type="button" aria-label="More options" class="round" style="width: 42px; height: 42px; border: 0; background: #1C1D22"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+  </header>
+
+  <div style="flex: 1; overflow: hidden; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px">
+    <!-- How it started -->
+    <div style="align-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 14px">
+      <div style="display: flex"><span style="width: 52px; height: 52px; border-radius: 999px; background: #D8CFC6; border: 3px solid #0F1013"></span><span style="width: 52px; height: 52px; margin-left: -14px; border-radius: 999px; background: #CDBFB2; border: 3px solid #0F1013"></span></div>
+      <span class="muted" style="font-size: 13px">You matched with Ayu on 24 Nov</span>
+      <span style="display: inline-flex; gap: 6px"><span class="chip chip-shared" style="height: 28px; font-size: 12px">Both like hiking</span><span class="chip chip-shared" style="height: 28px; font-size: 12px">Both like coffee</span></span>
+    </div>
+
+    <div class="them">Hi! Your trail photo is amazing. Where was that?</div>
+    <div class="me">Thank you! Gunung Pancar, near Bogor. Easy one, great view at sunrise.</div>
+    <div class="photo" style="align-self: flex-end; width: 180px; height: 140px; border-radius: 22px 22px 6px 22px; background: #B9C2C9"><div class="person"><svg role="img" aria-label="Photo you sent" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div></div>
+    <span class="muted" style="align-self: flex-end; font-size: 11px; margin-top: -2px">Read 10:42</span>
+    <div class="them">Saturday works! Which trail?</div>
+    <div aria-label="Ayu is typing" style="align-self: flex-start; display: flex; gap: 4px; padding: 13px 14px; border-radius: 22px 22px 22px 6px; background: #26272D"><span style="width: 7px; height: 7px; border-radius: 999px; background: #A3A6AE"></span><span style="width: 7px; height: 7px; border-radius: 999px; background: #A3A6AE"></span><span style="width: 7px; height: 7px; border-radius: 999px; background: #A3A6AE"></span></div>
+  </div>
+
+  <form style="display: flex; align-items: center; gap: 8px; padding: 10px 10px 26px">
+    <button type="button" aria-label="Send a photo" class="round" style="width: 46px; height: 46px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.08); background: #1C1D22"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
+    <label style="flex: 1; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 6px 0 16px; border-radius: 999px; background: #1C1D22; border: 1px solid rgba(255,255,255,0.08); box-sizing: border-box">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message</span>
+      <input type="text" placeholder="Message Ayu" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 15px 'Plus Jakarta Sans', sans-serif; color: #FFFFFF">
+      <button type="button" aria-label="Send a GIF" style="height: 30px; padding: 0 8px; border: 1.5px solid #A3A6AE; border-radius: 8px; background: transparent; color: #A3A6AE; font-size: 11px; font-weight: 800">GIF</button>
+    </label>
+    <button type="submit" aria-label="Send" class="round" style="width: 46px; height: 46px; flex-shrink: 0; border: 0; background: #DC2626; box-shadow: 0 6px 16px rgba(220,38,38,0.35)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+  </form>
+</div>
+</body>
+</html>
