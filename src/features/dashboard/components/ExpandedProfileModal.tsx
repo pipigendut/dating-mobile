@@ -10,12 +10,16 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import { mapEntityToProfile } from '../../../utils/userMapper';
+import { font, glass, radius } from '../../../shared/theme/theme';
+import { GlassButton, GlassChip } from '../../../shared/components/ui/Glass';
 import { placeOf } from './profileFacts';
 
-const { width } = Dimensions.get('window');
-const GUTTER = 12;
+const { width, height: screenHeight } = Dimensions.get('window');
+const GUTTER = 10;
+const HERO_HEIGHT = Math.min(600, screenHeight * 0.72);
 const PHOTO_WIDTH = width - GUTTER * 2;
 const PHOTO_HEIGHT = PHOTO_WIDTH * 1.25; // 4:5
+const VERIFIED_BLUE = '#2563EB';
 
 interface Props {
   profile: Profile;
@@ -45,7 +49,7 @@ export default function ExpandedProfileModal({
   onBlock,
   onReport,
 }: Props) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { userData } = useUserStore();
   const isGroup = profile.type === 'group';
@@ -61,6 +65,12 @@ export default function ExpandedProfileModal({
     );
   }, [isGroup, member, members, profile, userData.latitude, userData.longitude]);
 
+  // Profile interests are labelled "icon name", the same way as built here.
+  const mine = useMemo(
+    () => new Set((userData.interests ?? []).map((i) => `${i.icon ?? ''} ${i.name}`.trim())),
+    [userData.interests]
+  );
+
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
@@ -69,142 +79,171 @@ export default function ExpandedProfileModal({
     return () => sub.remove();
   }, [onClose]);
 
-  const section = isDark ? colors.surface : '#f4f4f5';
   const photos = isGroup ? [] : (profile.photos ?? []);
   const hasActions = showActions && !!(onLike || onPass || onCrush);
-  const ui = { colors, section };
+  const interests = [...(person.interests ?? [])].sort((a, b) => Number(mine.has(b)) - Number(mine.has(a)));
+  const sharesAny = interests.some((i) => mine.has(i));
+  const firstName = person.name?.split(' ')[0];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: hasActions ? 130 : insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: hasActions ? 140 : insets.bottom + 24 }}
       >
         {isGroup ? (
-          <GroupHeader profile={profile} members={members} onClose={onClose} />
+          <GroupHeader profile={profile} members={members} onClose={onClose} top={insets.top} />
         ) : (
-          <HeroPhoto profile={profile} onClose={onClose} />
+          <HeroPhoto profile={profile} onClose={onClose} top={insets.top} />
         )}
 
-        {isGroup && members.length > 0 && (
-          <View style={[styles.tabs, { backgroundColor: section }]}>
-            {members.slice(0, 4).map((m: any, i: number) => {
-              const active = i === member;
-              return (
-                <TouchableOpacity
-                  key={m.id ?? i}
-                  style={[styles.tab, active && { backgroundColor: colors.background }]}
-                  onPress={() => setMember(i)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                >
-                  <Text
-                    style={[styles.tabText, { color: active ? colors.text : colors.textSecondary }]}
-                    numberOfLines={1}
+        <View style={styles.body}>
+          {isGroup && members.length > 0 && (
+            <View style={[styles.tabs, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {members.slice(0, 4).map((m: any, i: number) => {
+                const active = i === member;
+                return (
+                  <TouchableOpacity
+                    key={m.id ?? i}
+                    style={[styles.tab, active && { backgroundColor: colors.surface2 }]}
+                    onPress={() => setMember(i)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
                   >
-                    {m.full_name?.split(' ')[0] ?? `Member ${i + 1}`}
+                    <Text
+                      style={[styles.tabText, { color: active ? colors.text : colors.textSecondary }]}
+                      numberOfLines={1}
+                    >
+                      {m.full_name?.split(' ')[0] ?? `Member ${i + 1}`}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+
+          {isGroup && (
+            <View style={styles.memberHeader}>
+              <Text style={[styles.memberName, { color: colors.text }]}>
+                {person.name}
+                {person.age > 0 && <Text style={styles.memberAge}>  {person.age}</Text>}
+              </Text>
+              {(person.verifiedAt || person.verified) && (
+                <BadgeCheck size={22} color={glass.content} fill={VERIFIED_BLUE} accessibilityLabel="Verified" />
+              )}
+            </View>
+          )}
+
+          {/* What they wrote, their basics and interests, with their photos in between. */}
+          {!!person.bio && (
+            <Section title="About me">
+              <Text style={[styles.bio, { color: colors.text }]}>{person.bio}</Text>
+            </Section>
+          )}
+
+          <Basics person={person} />
+
+          {photos[1] && <Photo url={photos[1]} />}
+
+          {interests.length > 0 && (
+            <Section title="Interests">
+              <View style={styles.chips}>
+                {interests.map((interest) =>
+                  mine.has(interest) ? (
+                    <GlassChip
+                      key={interest}
+                      label={interest}
+                      tone="shared"
+                      style={styles.sharedChip}
+                      textStyle={styles.sharedChipText}
+                    />
+                  ) : (
+                    <Chip key={interest} label={interest} />
+                  )
+                )}
+              </View>
+              {sharesAny && (
+                <Text style={[styles.note, { color: colors.textSecondary }]}>
+                  {firstName ? `Red ones you share with ${firstName}.` : 'Red ones you share.'}
+                </Text>
+              )}
+            </Section>
+          )}
+
+          {photos.slice(2).map((url, i) => (
+            <Photo key={`${url}-${i}`} url={url} />
+          ))}
+
+          {(onReport || onBlock) && (
+            <View style={styles.safety}>
+              {onReport && (
+                <TouchableOpacity
+                  style={styles.safetyButton}
+                  onPress={onReport}
+                  accessibilityRole="button"
+                  accessibilityLabel={isGroup ? 'Report this group' : `Report ${profile.name || 'this person'}`}
+                >
+                  <Flag size={16} color={colors.textSecondary} />
+                  <Text style={[styles.reportText, { color: colors.textSecondary }]}>
+                    {isGroup ? 'Report this group' : `Report ${profile.name || 'this person'}`}
                   </Text>
                 </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-
-        {isGroup && (
-          <View style={styles.memberHeader}>
-            <Text style={[styles.memberName, { color: colors.text }]}>
-              {person.name}
-              {person.age > 0 && <Text style={styles.memberAge}>  {person.age}</Text>}
-            </Text>
-            {(person.verifiedAt || person.verified) && <BadgeCheck size={22} color="#fff" fill="#3b82f6" />}
-          </View>
-        )}
-
-        {/* What they wrote, their basics and interests, with their photos in between. */}
-        {!!person.bio && (
-          <Section title="About me" {...ui}>
-            <Text style={[styles.bio, { color: colors.text }]}>{person.bio}</Text>
-          </Section>
-        )}
-
-        {photos[1] && <Photo url={photos[1]} />}
-
-        <Basics person={person} {...ui} />
-
-        {photos[2] && <Photo url={photos[2]} />}
-
-        {!!person.interests?.length && (
-          <Section title="Interests" {...ui}>
-            <View style={styles.chips}>
-              {person.interests.map((interest) => (
-                <Chip key={interest} label={interest} {...ui} />
-              ))}
+              )}
+              {onBlock && (
+                <TouchableOpacity
+                  style={styles.safetyButton}
+                  onPress={onBlock}
+                  accessibilityRole="button"
+                  accessibilityLabel={isGroup ? 'Block this group' : `Block ${profile.name || 'this person'}`}
+                >
+                  <Ban size={16} color={colors.primaryText} />
+                  <Text style={[styles.blockText, { color: colors.primaryText }]}>
+                    {isGroup ? 'Block this group' : `Block ${profile.name || 'this person'}`}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
-          </Section>
-        )}
-
-        {photos.slice(3).map((url, i) => (
-          <Photo key={`${url}-${i}`} url={url} />
-        ))}
-
-        {(onReport || onBlock) && (
-          <View style={styles.safety}>
-            {onReport && (
-              <TouchableOpacity style={styles.safetyButton} onPress={onReport} accessibilityRole="button">
-                <Flag size={16} color={colors.textSecondary} />
-                <Text style={[styles.safetyText, { color: colors.textSecondary }]}>
-                  {isGroup ? 'Report this group' : `Report ${profile.name || 'this person'}`}
-                </Text>
-              </TouchableOpacity>
-            )}
-            {onBlock && (
-              <TouchableOpacity style={styles.safetyButton} onPress={onBlock} accessibilityRole="button">
-                <Ban size={16} color="#ef4444" />
-                <Text style={[styles.safetyText, { color: '#ef4444' }]}>
-                  {isGroup ? 'Block this group' : `Block ${profile.name || 'this person'}`}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
+          )}
+        </View>
       </ScrollView>
 
       {hasActions && (
         <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 16) }]} pointerEvents="box-none">
           <LinearGradient
             colors={[transparent(colors.background), colors.background]}
+            locations={[0, 0.55]}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
           <View style={styles.actionRow}>
             {onPass && (
               <TouchableOpacity
-                style={[styles.button, styles.passButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                style={[styles.pill, { backgroundColor: colors.surface2, borderColor: colors.border }]}
                 accessibilityRole="button"
                 accessibilityLabel="Pass"
                 onPress={onPass}
               >
-                <X size={30} color="#ef4444" strokeWidth={3} />
+                <X size={28} color={colors.text} strokeWidth={2.8} />
               </TouchableOpacity>
             )}
             {onCrush && (
               <TouchableOpacity
-                style={[styles.button, styles.crushButton]}
+                style={[styles.crush, { backgroundColor: colors.crush, shadowColor: colors.crush }]}
                 accessibilityRole="button"
                 accessibilityLabel="Crush"
                 onPress={onCrush}
               >
-                <Star size={22} color="white" fill="white" />
+                <Star size={21} color={colors.white} fill={colors.white} />
               </TouchableOpacity>
             )}
             {onLike && (
               <TouchableOpacity
-                style={[styles.button, styles.likeButton]}
+                style={[styles.pill, styles.like, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
                 accessibilityRole="button"
                 accessibilityLabel="Like"
                 onPress={onLike}
               >
-                <Heart size={30} color="white" fill="white" />
+                <Heart size={28} color={colors.white} fill={colors.white} />
               </TouchableOpacity>
             )}
           </View>
@@ -219,41 +258,67 @@ function transparent(hex: string): string {
   return /^#[0-9a-f]{6}/i.test(hex) ? `${hex.slice(0, 7)}00` : 'transparent';
 }
 
-type Ui = { colors: ReturnType<typeof useTheme>['colors']; section: string };
-
-function CloseButton({ onClose }: { onClose: () => void }) {
+function CloseButton({ onClose, top }: { onClose: () => void; top: number }) {
   return (
-    <TouchableOpacity style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close profile">
-      <ChevronDown size={26} color="#111827" />
-    </TouchableOpacity>
+    <GlassButton
+      size={44}
+      style={[styles.close, { top: top + 8 }]}
+      onPress={onClose}
+      accessibilityLabel="Close profile"
+    >
+      <ChevronDown size={22} color={glass.content} strokeWidth={2.6} />
+    </GlassButton>
+  );
+}
+
+/** One bar per photo, lit up to the one shown. */
+function ProgressBars({ count, active, top }: { count: number; active: number; top: number }) {
+  if (count < 2) return null;
+  return (
+    <View style={[styles.bars, { top: top + 29 }]} pointerEvents="none">
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={[styles.bar, i === active && styles.barActive]} />
+      ))}
+    </View>
+  );
+}
+
+function Shades() {
+  return (
+    <>
+      <LinearGradient colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']} style={styles.shadeTop} pointerEvents="none" />
+      <LinearGradient
+        colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)']}
+        locations={[0, 0.32, 1]}
+        style={styles.shadeBottom}
+        pointerEvents="none"
+      />
+    </>
   );
 }
 
 /** The first photo, with who they are over it, as on the card. */
-function HeroPhoto({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+function HeroPhoto({ profile, onClose, top }: { profile: Profile; onClose: () => void; top: number }) {
+  const { colors } = useTheme();
   const verified = !!(profile.verifiedAt || profile.verified);
   const place = placeOf(profile);
   return (
-    <View style={styles.hero}>
+    <View style={[styles.hero, { backgroundColor: colors.surface2 }]}>
       <Image source={getImageSource(profile.photos?.[0], DEFAULT_IMAGES.SWIPE_PLACEHOLDER)} style={styles.heroImage} />
-      <LinearGradient
-        colors={['transparent', 'rgba(0,0,0,0.75)']}
-        style={styles.heroShade}
-        pointerEvents="none"
-      />
-      <CloseButton onClose={onClose} />
+      <Shades />
+      <ProgressBars count={profile.photos?.length ?? 0} active={0} top={top} />
+      <CloseButton onClose={onClose} top={top} />
       <View style={styles.heroInfo} pointerEvents="none">
         <View style={styles.heroNameRow}>
           <Text style={styles.heroName} numberOfLines={1}>
             {profile.name}
             {profile.age > 0 && <Text style={styles.heroAge}>  {profile.age}</Text>}
           </Text>
-          {verified && <BadgeCheck size={26} color="#fff" fill="#3b82f6" />}
+          {verified && <BadgeCheck size={26} color={glass.content} fill={VERIFIED_BLUE} accessibilityLabel="Verified" />}
         </View>
         {!!place && (
-          <View style={styles.heroPlaceRow}>
-            <MapPin size={15} color="rgba(255,255,255,0.9)" />
-            <Text style={styles.heroPlace}>{place}</Text>
+          <View style={styles.heroChips}>
+            <GlassChip icon={<MapPin size={13} color={glass.content} strokeWidth={2.2} />} label={place} />
           </View>
         )}
       </View>
@@ -262,7 +327,18 @@ function HeroPhoto({ profile, onClose }: { profile: Profile; onClose: () => void
 }
 
 /** A group: its members' photos side by side, browsed together. */
-function GroupHeader({ profile, members, onClose }: { profile: Profile; members: any[]; onClose: () => void }) {
+function GroupHeader({
+  profile,
+  members,
+  onClose,
+  top,
+}: {
+  profile: Profile;
+  members: any[];
+  onClose: () => void;
+  top: number;
+}) {
+  const { colors } = useTheme();
   const [index, setIndex] = useState(0);
   const shown = members.slice(0, 4);
   const pages = Math.max(1, ...shown.map((m) => m.photos?.length || 1));
@@ -273,7 +349,7 @@ function GroupHeader({ profile, members, onClose }: { profile: Profile; members:
   const rows = shown.length <= 2 ? [shown] : [shown.slice(0, 2), shown.slice(2)];
 
   return (
-    <View style={styles.hero}>
+    <View style={[styles.hero, { backgroundColor: colors.surface2 }]}>
       <View style={styles.grid}>
         {rows.map((row, r) => (
           <View key={r} style={styles.gridRow}>
@@ -285,25 +361,34 @@ function GroupHeader({ profile, members, onClose }: { profile: Profile; members:
       </View>
       {pages > 1 && (
         <View style={styles.browse}>
-          <TouchableOpacity style={styles.half} activeOpacity={1} onPress={() => setIndex((p) => Math.max(0, p - 1))} />
+          <TouchableOpacity
+            style={styles.half}
+            activeOpacity={1}
+            onPress={() => setIndex((p) => Math.max(0, p - 1))}
+            accessibilityRole="button"
+            accessibilityLabel="Previous photos"
+          />
           <TouchableOpacity
             style={styles.half}
             activeOpacity={1}
             onPress={() => setIndex((p) => Math.min(pages - 1, p + 1))}
+            accessibilityRole="button"
+            accessibilityLabel="Next photos"
           />
         </View>
       )}
-      <LinearGradient colors={['transparent', 'rgba(0,0,0,0.75)']} style={styles.heroShade} pointerEvents="none" />
-      <CloseButton onClose={onClose} />
+      <Shades />
+      <ProgressBars count={pages} active={index} top={top} />
+      <CloseButton onClose={onClose} top={top} />
       <View style={styles.heroInfo} pointerEvents="none">
-        <View style={styles.heroNameRow}>
-          <Text style={styles.heroName} numberOfLines={1}>
-            {profile.name}
-          </Text>
-          <View style={styles.memberCount}>
-            <Users size={14} color="#fff" />
-            <Text style={styles.memberCountText}>{members.length}</Text>
-          </View>
+        <Text style={styles.heroName} numberOfLines={1}>
+          {profile.name}
+        </Text>
+        <View style={styles.heroChips}>
+          <GlassChip
+            icon={<Users size={13} color={glass.content} strokeWidth={2.2} />}
+            label={`${members.length} members`}
+          />
         </View>
       </View>
     </View>
@@ -311,21 +396,26 @@ function GroupHeader({ profile, members, onClose }: { profile: Profile; members:
 }
 
 function Photo({ url }: { url: string }) {
-  return <Image source={getImageSource(url)} style={styles.photo} />;
+  const { colors } = useTheme();
+  return <Image source={getImageSource(url)} style={[styles.photo, { backgroundColor: colors.surface2 }]} />;
 }
 
-function Section({ title, children, colors, section }: Ui & { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const { colors } = useTheme();
   return (
-    <View style={[styles.section, { backgroundColor: section }]}>
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{title}</Text>
+    <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]} accessibilityRole="header">
+        {title}
+      </Text>
       {children}
     </View>
   );
 }
 
-function Chip({ label, icon, colors }: Ui & { label: string; icon?: React.ReactNode }) {
+function Chip({ label, icon }: { label: string; icon?: React.ReactNode }) {
+  const { colors } = useTheme();
   return (
-    <View style={[styles.chip, { backgroundColor: colors.background, borderColor: colors.border }]}>
+    <View style={[styles.chip, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
       {icon}
       <Text style={[styles.chipText, { color: colors.text }]}>{label}</Text>
     </View>
@@ -333,8 +423,8 @@ function Chip({ label, icon, colors }: Ui & { label: string; icon?: React.ReactN
 }
 
 /** Where they are, what they look for, height and languages. */
-function Basics({ person, ...ui }: Ui & { person: Profile }) {
-  const { colors } = ui;
+function Basics({ person }: { person: Profile }) {
+  const { colors } = useTheme();
   const looking = [person.relationshipType, ...(person.lookingFor ?? [])].filter(
     (v, i, all): v is string => !!v && all.indexOf(v) === i
   );
@@ -348,10 +438,10 @@ function Basics({ person, ...ui }: Ui & { person: Profile }) {
   ];
   if (items.length === 0) return null;
   return (
-    <Section title="Basics" {...ui}>
+    <Section title="Basics">
       <View style={styles.chips}>
         {items.map((item) => (
-          <Chip key={item.key} label={item.label} icon={item.icon} {...ui} />
+          <Chip key={item.key} label={item.label} icon={item.icon} />
         ))}
       </View>
     </Section>
@@ -364,11 +454,10 @@ const styles = StyleSheet.create({
     zIndex: 100, // above the deck
   },
   hero: {
-    marginHorizontal: GUTTER,
-    height: PHOTO_HEIGHT,
-    borderRadius: 24,
+    height: HERO_HEIGHT,
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
     overflow: 'hidden',
-    backgroundColor: '#1f2937',
   },
   heroImage: {
     ...StyleSheet.absoluteFillObject,
@@ -376,18 +465,46 @@ const styles = StyleSheet.create({
     height: '100%',
     resizeMode: 'cover',
   },
-  heroShade: {
+  shadeTop: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 140,
+  },
+  shadeBottom: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '40%',
+    height: '45%',
+  },
+  bars: {
+    position: 'absolute',
+    left: 20,
+    right: 70,
+    flexDirection: 'row',
+    gap: 4,
+  },
+  bar: {
+    flex: 1,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  barActive: {
+    backgroundColor: glass.content,
+  },
+  close: {
+    position: 'absolute',
+    right: 14,
   },
   heroInfo: {
     position: 'absolute',
     left: 20,
     right: 20,
-    bottom: 20,
+    bottom: 22,
+    gap: 10,
   },
   heroNameRow: {
     flexDirection: 'row',
@@ -395,37 +512,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heroName: {
+    ...font('extrabold', 34),
     flexShrink: 1,
-    color: '#fff',
-    fontSize: 30,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+    color: glass.content,
+    letterSpacing: -0.6,
   },
   heroAge: {
-    fontSize: 26,
-    fontWeight: '400',
+    ...font('regular', 30),
+    letterSpacing: 0,
   },
-  heroPlaceRow: {
+  heroChips: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 4,
-  },
-  heroPlace: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  close: {
-    position: 'absolute',
-    top: 14,
-    right: 14,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
   },
   grid: {
     flex: 1,
@@ -448,75 +547,60 @@ const styles = StyleSheet.create({
   half: {
     flex: 1,
   },
-  memberCount: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-  },
-  memberCountText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
+  body: {
+    paddingHorizontal: GUTTER,
+    paddingTop: 12,
+    gap: 10,
   },
   tabs: {
     flexDirection: 'row',
-    marginHorizontal: GUTTER,
-    marginTop: 12,
     padding: 4,
-    borderRadius: 14,
+    borderRadius: radius.control,
+    borderWidth: 1,
   },
   tab: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: 12,
     alignItems: 'center',
   },
   tabText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...font('bold', 14),
   },
   memberHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginHorizontal: GUTTER + 8,
-    marginTop: 16,
+    marginHorizontal: 8,
+    marginTop: 4,
   },
   memberName: {
-    fontSize: 24,
-    fontWeight: '800',
+    ...font('extrabold', 26),
+    letterSpacing: -0.4,
   },
   memberAge: {
-    fontWeight: '400',
+    ...font('regular', 24),
+    letterSpacing: 0,
   },
   section: {
-    marginHorizontal: GUTTER,
-    marginTop: 12,
     padding: 18,
-    borderRadius: 20,
+    gap: 12,
+    borderRadius: radius.section,
+    borderWidth: 1,
   },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
+    ...font('bold', 12),
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 10,
+    letterSpacing: 1,
   },
   bio: {
-    fontSize: 17,
-    lineHeight: 25,
+    ...font('semibold', 18, 26),
   },
   photo: {
     width: PHOTO_WIDTH,
     height: PHOTO_HEIGHT,
-    marginHorizontal: GUTTER,
-    marginTop: 12,
     borderRadius: 24,
-    backgroundColor: '#1f2937',
     resizeMode: 'cover',
   },
   chips: {
@@ -528,65 +612,80 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    height: 36,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.pill,
+    borderWidth: 1,
   },
   chipText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...font('semibold', 14),
+  },
+  sharedChip: {
+    height: 36,
+    paddingHorizontal: 12,
+  },
+  sharedChipText: {
+    ...font('bold', 14),
+  },
+  note: {
+    ...font('medium', 13),
   },
   safety: {
-    marginTop: 20,
+    paddingTop: 6,
     alignItems: 'center',
   },
   safetyButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 12,
+    height: 44,
+    paddingHorizontal: 16,
   },
-  safetyText: {
-    fontSize: 15,
-    fontWeight: '600',
+  reportText: {
+    ...font('semibold', 15),
+  },
+  blockText: {
+    ...font('bold', 15),
   },
   actions: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    paddingTop: 36,
+    paddingTop: 46,
   },
   actionRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 20,
+    gap: 14,
   },
-  button: {
-    borderRadius: 999,
+  pill: {
+    width: 88,
+    height: 58,
+    borderRadius: radius.pill,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  like: {
+    borderColor: 'rgba(255, 255, 255, 0.3)',
     elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
   },
-  passButton: {
-    width: 62,
-    height: 62,
-    borderWidth: 1,
-  },
-  crushButton: {
+  crush: {
     width: 50,
     height: 50,
-    backgroundColor: '#3b82f6',
-  },
-  likeButton: {
-    width: 62,
-    height: 62,
-    backgroundColor: '#ef4444',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 6,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
   },
 });

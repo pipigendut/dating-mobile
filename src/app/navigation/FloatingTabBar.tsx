@@ -1,7 +1,8 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { StyleProp, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { Heart, Layers, MessageCircle, User as UserIcon } from 'lucide-react-native';
 import { useTheme } from '../../shared/hooks/useTheme';
 import { font } from '../../shared/theme/theme';
@@ -19,14 +20,28 @@ export function useTabBarSpace(): number {
   return BAR_HEIGHT + Math.max(insets.bottom, BAR_GAP) + BAR_GAP;
 }
 
+/**
+ * Hides the bar while a tab screen shows something full screen of its own,
+ * such as an open profile with its choices at the bottom.
+ */
+export function useHideTabBar(hidden: boolean) {
+  const navigation = useNavigation();
+  useEffect(() => {
+    navigation.setOptions({ tabBarStyle: hidden ? { display: 'none' } : undefined });
+  }, [navigation, hidden]);
+}
+
 const LABELS: Record<string, string> = { Swipe: 'Discover', Likes: 'Likes', Chats: 'Chats', Profile: 'Profile' };
 
 /** The main navigation: icons on a bar that floats above the screen. */
-export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
+export function FloatingTabBar({ state, navigation, descriptors }: BottomTabBarProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const likes = useChatStore((s) => s.likesSummary?.count ?? 0);
   const unread = useChatStore((s) => s.conversations.some((c) => c.unread_count > 0));
+
+  const current = descriptors[state.routes[state.index].key];
+  if (StyleSheet.flatten(current.options.tabBarStyle as StyleProp<ViewStyle>)?.display === 'none') return null;
 
   return (
     <View

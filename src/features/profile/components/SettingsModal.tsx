@@ -11,6 +11,7 @@ import { useBoostStore } from '../../../store/useBoostStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { useThemeStore, ThemeMode } from '../../../store/useThemeStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, radius } from '../../../shared/theme/theme';
 import { useNotificationStore } from '../../../store/useNotificationStore';
 import { NotificationSettingsModal } from './NotificationSettingsModal';
 import { BlockedUsersModal } from './BlockedUsersModal';
@@ -39,7 +40,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const { showToast } = useToastStore();
   const { themeMode, setThemeMode } = useThemeStore();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { pushEnabled } = useNotificationStore();
 
   const handleLogout = () => {
@@ -129,7 +130,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           <View style={[styles.content, { backgroundColor: colors.background }]}>
             <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
               <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
-              <TouchableOpacity onPress={onClose}>
+              <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close settings" hitSlop={10}>
                 <X size={24} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -138,13 +139,13 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               {/* Account Settings */}
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>ACCOUNT SETTINGS</Text>
-                <View style={[styles.card, { backgroundColor: colors.surface }]}>
+                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <View style={[styles.item, { borderBottomColor: colors.border }]}>
                     <View style={styles.itemLeft}>
                       <Shield size={20} color={colors.textSecondary} />
                       <Text style={[styles.itemLabel, { color: colors.text }]}>Email</Text>
                     </View>
-                    <Text style={[styles.itemValue, { color: colors.textSecondary }]}>{userData.email || 'maul@example.com'}</Text>
+                    <Text style={[styles.itemValue, { color: colors.textSecondary }]}>{userData.email}</Text>
                   </View>
 
                   <TouchableOpacity
@@ -152,7 +153,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     onPress={() => setIsNotifModalOpen(true)}
                   >
                     <View style={styles.itemLeft}>
-                      <Bell size={20} color={pushEnabled ? '#6C63FF' : colors.textSecondary} />
+                      <Bell size={20} color={pushEnabled ? colors.primaryText : colors.textSecondary} />
                       <View>
                         <Text style={[styles.itemLabel, { color: colors.text }]}>Push Notifications</Text>
                       </View>
@@ -189,7 +190,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               {/* App Settings */}
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>APP SETTINGS</Text>
-                <View style={[styles.card, { backgroundColor: colors.surface }]}>
+                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => setIsThemeModalOpen(true)}>
                     <View style={styles.itemLeft}>
                       <Palette size={20} color={colors.textSecondary} />
@@ -211,8 +212,8 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
                   <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => setIsDeleteModalOpen(true)}>
                     <View style={styles.itemLeft}>
-                      <Trash2 size={20} color="#ef4444" />
-                      <Text style={[styles.itemLabel, { color: '#ef4444' }]}>Delete Account</Text>
+                      <Trash2 size={20} color={colors.error} />
+                      <Text style={[styles.itemLabel, { color: colors.error }]}>Delete Account</Text>
                     </View>
                   </TouchableOpacity>
                 </View>
@@ -221,7 +222,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               {/* Support */}
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SUPPORT</Text>
-                <View style={[styles.card, { backgroundColor: colors.surface }]}>
+                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openURL('https://google.com')}>
                     <View style={styles.itemLeft}>
                       <HelpCircle size={20} color={colors.textSecondary} />
@@ -240,9 +241,9 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 </View>
               </View>
 
-              <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: colors.surface }]} onPress={handleLogout}>
-                <LogOut size={20} color="#ef4444" />
-                <Text style={styles.logoutText}>Logout</Text>
+              <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={handleLogout}>
+                <LogOut size={20} color={colors.error} />
+                <Text style={[styles.logoutText, { color: colors.error }]}>Logout</Text>
               </TouchableOpacity>
 
               <View style={styles.footer}>
@@ -273,10 +274,10 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       {/* Change App Icon Modal */}
       <Modal visible={isAppIconModalOpen} transparent animationType="fade">
         <View style={styles.subModalOverlay}>
-          <View style={[styles.subModalContent, { backgroundColor: colors.surface }]}>
+          <View style={[styles.subModalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.subModalHeader}>
               <Text style={[styles.subModalTitle, { color: colors.text }]}>Change App Icon</Text>
-              <TouchableOpacity onPress={() => setIsAppIconModalOpen(false)}>
+              <TouchableOpacity onPress={() => setIsAppIconModalOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
                 <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -295,10 +296,10 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       {/* Change Theme Modal */}
       <Modal visible={isThemeModalOpen} transparent animationType="fade">
         <View style={styles.subModalOverlay}>
-          <View style={[styles.subModalContent, { backgroundColor: colors.surface }]}>
+          <View style={[styles.subModalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.subModalHeader}>
               <Text style={[styles.subModalTitle, { color: colors.text }]}>Change Theme</Text>
-              <TouchableOpacity onPress={() => setIsThemeModalOpen(false)}>
+              <TouchableOpacity onPress={() => setIsThemeModalOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
                 <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -308,12 +309,8 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   key={option.id}
                   style={[
                     styles.themeItem,
-                    { backgroundColor: isDark ? colors.background : '#f9fafb' },
-                    themeMode === option.id && {
-                      backgroundColor: isDark ? '#1a1a2e' : '#fef2f2',
-                      borderWidth: 1,
-                      borderColor: isDark ? colors.primary : '#fecaca',
-                    },
+                    { backgroundColor: colors.surface2, borderColor: colors.border },
+                    themeMode === option.id && { backgroundColor: colors.primarySoft, borderColor: colors.primary },
                   ]}
                   onPress={() => {
                     setThemeMode(option.id);
@@ -323,9 +320,9 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   <View style={styles.themeItemLeft}>
                     <View style={[
                       styles.themeIconBox,
-                      { backgroundColor: themeMode === option.id ? colors.primary : colors.border }
+                      { backgroundColor: themeMode === option.id ? colors.primary : colors.surface }
                     ]}>
-                      <option.Icon size={20} color={themeMode === option.id ? 'white' : colors.textSecondary} />
+                      <option.Icon size={20} color={themeMode === option.id ? colors.white : colors.textSecondary} />
                     </View>
                     <View>
                       <Text style={[styles.themeItemLabel, { color: colors.text }]}>{option.label}</Text>
@@ -343,16 +340,16 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       {/* Delete Account Modal */}
       <Modal visible={isDeleteModalOpen} transparent animationType="fade">
         <View style={styles.subModalOverlay}>
-          <View style={[styles.subModalContent, { backgroundColor: colors.surface }]}>
+          <View style={[styles.subModalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.subModalHeader}>
               <Text style={[styles.subModalTitle, { color: colors.text }]}>Confirm Deletion</Text>
-              <TouchableOpacity onPress={() => setIsDeleteModalOpen(false)}>
+              <TouchableOpacity onPress={() => setIsDeleteModalOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
                 <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
             <View style={styles.deleteBody}>
               <Text style={[styles.deleteText, { color: colors.textSecondary }]}>
-                Data will be deleted permanently, please type word <Text style={{ fontWeight: 'bold' }}>DELETE</Text> in the text field below to confirm deletion of an object.
+                Data will be deleted permanently, please type word <Text style={[styles.deleteWord, { color: colors.text }]}>DELETE</Text> in the text field below to confirm deletion of an object.
               </Text>
               <TextInput
                 style={[styles.deleteInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.background }]}
@@ -367,7 +364,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.deleteConfirmBtn, deleteConfirmText !== 'DELETE' && styles.disabledBtn]}
+                  style={[styles.deleteConfirmBtn, { backgroundColor: colors.primary }, deleteConfirmText !== 'DELETE' && styles.disabledBtn]}
                   disabled={deleteConfirmText !== 'DELETE'}
                   onPress={confirmDelete}
                 >
@@ -390,43 +387,35 @@ const styles = StyleSheet.create({
   },
   content: {
     height: '80%',
-    backgroundColor: '#f9fafb',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
-    backgroundColor: 'white',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
     borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
   },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#111827',
+    ...font('extrabold', 22, 28),
   },
   scrollContent: {
-    padding: 20,
+    padding: 16,
   },
   section: {
-    marginBottom: 25,
+    marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#9ca3af',
+    ...font('bold', 12),
     marginBottom: 10,
     marginLeft: 4,
     letterSpacing: 1,
   },
   card: {
-    backgroundColor: 'white',
-    borderRadius: 20,
+    borderRadius: radius.section,
+    borderWidth: 1,
     overflow: 'hidden',
   },
   item: {
@@ -434,8 +423,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
+    minHeight: 56,
     borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
   },
   lastItem: {
     borderBottomWidth: 0,
@@ -446,9 +435,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   itemLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#374151',
+    ...font('semibold', 15),
   },
   itemRight: {
     flexDirection: 'row',
@@ -456,37 +443,32 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   itemValue: {
-    fontSize: 14,
-    color: '#9ca3af',
+    ...font('medium', 14),
   },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'white',
     padding: 16,
-    borderRadius: 20,
+    borderRadius: radius.pill,
+    borderWidth: 1,
     gap: 10,
-    marginTop: 10,
+    marginTop: 8,
     marginBottom: 30,
   },
   logoutText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#ef4444',
+    ...font('extrabold', 16),
   },
   footer: {
     alignItems: 'center',
     marginBottom: 40,
   },
   version: {
-    fontSize: 12,
-    color: '#9ca3af',
+    ...font('medium', 12),
     marginBottom: 4,
   },
   copyright: {
-    fontSize: 12,
-    color: '#9ca3af',
+    ...font('medium', 12),
   },
   subModalOverlay: {
     flex: 1,
@@ -497,8 +479,8 @@ const styles = StyleSheet.create({
   },
   subModalContent: {
     width: '100%',
-    backgroundColor: 'white',
-    borderRadius: 20,
+    borderRadius: radius.section,
+    borderWidth: 1,
     padding: 20,
   },
   subModalHeader: {
@@ -508,9 +490,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   subModalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#111827',
+    ...font('extrabold', 18),
   },
   iconGrid: {
     flexDirection: 'row',
@@ -528,25 +508,22 @@ const styles = StyleSheet.create({
     borderRadius: 15,
   },
   iconLabel: {
-    fontSize: 12,
-    color: '#374151',
-    fontWeight: '500',
+    ...font('medium', 12),
   },
   deleteBody: {
     gap: 20,
   },
   deleteText: {
-    fontSize: 15,
-    color: '#4b5563',
-    lineHeight: 22,
+    ...font('regular', 15, 22),
+  },
+  deleteWord: {
+    ...font('extrabold', 15, 22),
   },
   deleteInput: {
+    ...font('semibold', 16),
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 10,
+    borderRadius: radius.control,
     padding: 12,
-    fontSize: 16,
-    color: '#111827',
   },
   subModalFooter: {
     flexDirection: 'row',
@@ -556,29 +533,26 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
   },
   cancelBtnText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#6b7280',
+    ...font('bold', 15),
   },
   deleteConfirmBtn: {
     paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: '#3b82f6',
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
   },
   disabledBtn: {
     opacity: 0.5,
   },
   deleteConfirmBtnText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: 'white',
+    ...font('extrabold', 15),
+    color: '#FFFFFF',
   },
   themeList: {
     gap: 12,
@@ -588,13 +562,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 14,
-    borderRadius: 14,
-    backgroundColor: '#f9fafb',
-  },
-  themeItemActive: {
-    backgroundColor: '#fef2f2',
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: '#fecaca',
   },
   themeItemLeft: {
     flexDirection: 'row',
@@ -609,13 +578,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   themeItemLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#111827',
+    ...font('bold', 15),
   },
   themeItemDesc: {
-    fontSize: 12,
-    color: '#9ca3af',
+    ...font('regular', 12),
     marginTop: 2,
   },
 });

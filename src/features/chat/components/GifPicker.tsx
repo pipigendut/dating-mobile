@@ -14,6 +14,7 @@ import { Search, X } from 'lucide-react-native';
 import { gifService } from '../../../services/api/gif';
 import { Gif } from '../../../services/api/gif/types';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, radius } from '../../../shared/theme/theme';
 
 const { width } = Dimensions.get('window');
 const COLUMN_COUNT = 2;
@@ -25,7 +26,7 @@ interface GifPickerProps {
 }
 
 export const GifPicker: React.FC<GifPickerProps> = ({ onGifSelect, onClose }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [query, setQuery] = useState('');
   const [gifs, setGifs] = useState<Gif[]>([]);
   const [loading, setLoading] = useState(false);
@@ -69,8 +70,10 @@ export const GifPicker: React.FC<GifPickerProps> = ({ onGifSelect, onClose }) =>
 
   const renderGifItem = ({ item }: { item: Gif }) => (
     <TouchableOpacity
-      style={styles.gifItem}
+      style={[styles.gifItem, { backgroundColor: colors.surface2 }]}
       onPress={() => onGifSelect(item)}
+      accessibilityRole="button"
+      accessibilityLabel="Send this GIF"
     >
       <View style={{ flex: 1 }}>
         <Image
@@ -89,7 +92,7 @@ export const GifPicker: React.FC<GifPickerProps> = ({ onGifSelect, onClose }) =>
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <View style={styles.header}>
-        <View style={[styles.searchContainer, { backgroundColor: isDark ? colors.background : '#f3f4f6' }]}>
+        <View style={[styles.searchContainer, { backgroundColor: colors.surface2 }]}>
           <Search size={20} color={colors.textSecondary} />
           <TextInput
             style={[styles.input, { color: colors.text }]}
@@ -100,13 +103,18 @@ export const GifPicker: React.FC<GifPickerProps> = ({ onGifSelect, onClose }) =>
             onSubmitEditing={handleSearch}
           />
           {!!query && (
-            <TouchableOpacity onPress={() => { setQuery(''); loadGifs(true); }}>
+            <TouchableOpacity
+              onPress={() => { setQuery(''); loadGifs(true); }}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+            >
               <X size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
-        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-          <Text style={{ color: colors.primary, fontWeight: '600' }}>Cancel</Text>
+        <TouchableOpacity style={styles.closeButton} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close GIFs">
+          <Text style={[styles.cancelText, { color: colors.primaryText }]}>Cancel</Text>
         </TouchableOpacity>
       </View>
 
@@ -134,7 +142,7 @@ export const GifPicker: React.FC<GifPickerProps> = ({ onGifSelect, onClose }) =>
           ListEmptyComponent={
             !loading ? (
               <View style={styles.center}>
-                <Text style={{ color: colors.textSecondary }}>No GIFs found</Text>
+                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No GIFs found</Text>
               </View>
             ) : null
           }
@@ -162,17 +170,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    height: 40,
-    borderRadius: 20,
+    height: 44,
+    borderRadius: radius.pill,
   },
   input: {
+    ...font('medium', 15),
     flex: 1,
     marginLeft: 8,
-    fontSize: 15,
   },
   closeButton: {
     marginLeft: 12,
-    paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  cancelText: {
+    ...font('bold', 15),
+  },
+  emptyText: {
+    ...font('medium', 14),
   },
   listContent: {
     paddingHorizontal: 12,
@@ -184,7 +199,6 @@ const styles = StyleSheet.create({
     margin: 6,
     borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#e5e7eb',
   },
   gifImage: {
     width: ITEM_WIDTH,

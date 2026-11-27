@@ -11,6 +11,8 @@ interface UserSwipeDeckProps {
   isDetailMode: boolean;
   setIsDetailMode: (mode: boolean) => void;
   onOpenSubscription?: () => void;
+  /** The screen's controls, drawn over the top of the card. */
+  header?: (onPhoto: boolean) => React.ReactNode;
 }
 
 export default function UserSwipeDeck({
@@ -18,6 +20,7 @@ export default function UserSwipeDeck({
   isDetailMode,
   setIsDetailMode,
   onOpenSubscription,
+  header,
 }: UserSwipeDeckProps) {
   const { userData } = useUserStore();
   const swiperEntityId = userData.entityId;
@@ -64,8 +67,9 @@ export default function UserSwipeDeck({
       isDetailMode={isDetailMode}
       setIsDetailMode={setIsDetailMode}
       onOpenSubscription={onOpenSubscription}
-      renderCard={(card, onToggleDetail) => (
-        <ProfileCard profile={card} onToggleDetail={onToggleDetail} />
+      header={header}
+      renderCard={(card, onToggleDetail, height) => (
+        <ProfileCard profile={card} height={height} onToggleDetail={onToggleDetail} />
       )}
     />
   );

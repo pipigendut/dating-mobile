@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
+import { glass } from '../../../shared/theme/theme';
 
 interface GroupGridPhotoProps {
   members?: any[];
@@ -111,12 +112,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dividerVertical: {
-    width: 2,
-    backgroundColor: 'rgba(255,255,255,0.3)',
+    width: StyleSheet.hairlineWidth * 2,
+    backgroundColor: glass.border,
   },
   dividerHorizontal: {
-    height: 2,
-    backgroundColor: 'rgba(255,255,255,0.3)',
+    height: StyleSheet.hairlineWidth * 2,
+    backgroundColor: glass.border,
   },
   image: {
     width: '100%',

@@ -1,6 +1,6 @@
 import React, { useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { Heart, X, Star, RotateCcw, Lock } from 'lucide-react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { Heart, X, Star, RotateCcw, Lock, ChevronUp } from 'lucide-react-native';
 import { useMutation } from '@tanstack/react-query';
 import { Profile } from '../../../shared/types/profile';
 import { swipeService, MatchResponse } from '../../../services/api/swipe';
@@ -16,8 +16,19 @@ import { useNavigation } from '@react-navigation/native';
 import { chatApi } from '../../../services/api/chat';
 import { useChatStore } from '../../../store/useChatStore';
 import { useSubscriptionStatus } from '../../../services/api/monetization';
-import { SwipeDeck, SwipeDeckHandle, SwipeDirection } from '../deck/SwipeDeck';
+import { CARD_HEADER_SPACE, CARD_MARGIN, CARD_TOP, SwipeDeck, SwipeDeckHandle, SwipeDirection } from '../deck/SwipeDeck';
 import { useCandidateQueue } from '../deck/useCandidateQueue';
+import { useTabBarSpace } from '../../../app/navigation/FloatingTabBar';
+import { GlassButton } from '../../../shared/components/ui/Glass';
+import { darkColors, font, glass } from '../../../shared/theme/theme';
+
+const DECK_TOP = 4;
+const ACTIONS_BOTTOM = 18;
+const ACTIONS_INSET = CARD_MARGIN + 14;
+const SMALL_BUTTON = 46;
+const CRUSH_BUTTON = 50;
+const PILL_HEIGHT = 58;
+const PILL_MAX_WIDTH = 88;
 
 type SwipeKind = 'LIKE' | 'PASS' | 'CRUSH';
 /** A card swiped this session and how. */
@@ -42,9 +53,12 @@ export interface SharedSwipeDeckProps {
   setIsDetailMode: (mode: boolean) => void;
   /** Opens the plans (rewind is part of a subscription). */
   onOpenSubscription?: () => void;
+  /** The screen's controls, drawn over the top of the card (or of the empty deck). */
+  header?: (onPhoto: boolean) => React.ReactNode;
   renderCard: (
     card: Profile,
-    onToggleDetail: (mode: boolean, config?: { hideActions?: boolean }) => void
+    onToggleDetail: (mode: boolean) => void,
+    height: number
   ) => React.ReactNode | null;
 }
 
@@ -59,6 +73,7 @@ export default function SharedSwipeDeck({
   isDetailMode,
   setIsDetailMode,
   onOpenSubscription,
+  header,
   renderCard,
 }: SharedSwipeDeckProps) {
   const navigation = useNavigation<any>();
@@ -77,7 +92,6 @@ export default function SharedSwipeDeck({
     matchedUser: null,
     matchedUserId: undefined,
   });
-  const [hideActionsInDetail, setHideActionsInDetail] = React.useState(false);
   // Swiped this session, most recent last, for the rewind button.
   const history = useRef<Swiped[]>([]);
   // Only a pass can be rewound, and only the last swipe.
@@ -94,6 +108,9 @@ export default function SharedSwipeDeck({
 
   const { userData } = useUserStore();
   const { colors } = useTheme();
+  const tabBarSpace = useTabBarSpace();
+  const { width } = useWindowDimensions();
+  const [deckHeight, setDeckHeight] = React.useState(0);
   const userPhoto = (userData.photos?.find(p => p.isMain) || userData.photos?.[0])?.url;
 
   const photoOf = useCallback((p: Profile) => p.mainPhoto || p.photos?.[0], []);
@@ -222,18 +239,31 @@ export default function SharedSwipeDeck({
       onBlocked: () => dropBlocked(profile),
     });
 
-  const toggleDetail = (card: Profile, mode: boolean, config?: { hideActions?: boolean }) => {
+  const toggleDetail = (card: Profile, mode: boolean) => {
     setSelectedProfile(card);
-    setHideActionsInDetail(!!config?.hideActions);
     setIsDetailMode(mode);
   };
 
+  // Choosing from the open profile swipes the card and goes back to the deck.
+  const chooseInDetail = (direction: 'left' | 'right' | 'top') => {
+    deckRef.current?.swipe(direction);
+    setIsDetailMode(false);
+  };
+
+  const top = profiles[0];
+  // The pills give way on narrow screens so the row always fits.
+  const fixed = SMALL_BUTTON * 2 + CRUSH_BUTTON + 6 * 4;
+  const pillWidth = Math.min(PILL_MAX_WIDTH, Math.floor((width - ACTIONS_INSET * 2 - fixed) / 2));
+
   return (
     <View style={styles.container}>
-      <View style={styles.swiperContainer}>
+      <View
+        style={[styles.swiperContainer, { marginBottom: tabBarSpace }]}
+        onLayout={(e) => setDeckHeight(e.nativeEvent.layout.height)}
+      >
         {profiles.length === 0 && (isPreparing || deck.loading || (!deck.exhausted && !deck.error && !!swiperEntityId)) ? (
           <View style={styles.emptyContainer}>
-            <ActivityIndicator size="large" color="#ef4444" />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={[styles.emptyTitle, { color: colors.text }]}>Finding perfect matches...</Text>
           </View>
         ) : profiles.length === 0 ? (
@@ -241,30 +271,42 @@ export default function SharedSwipeDeck({
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
               {deck.error ? 'Could not load profiles' : emptyMessage}
             </Text>
-            <Text style={styles.emptySubtitle}>{deck.error ? 'Check your connection and try again.' : emptySubtitle}</Text>
-            <TouchableOpacity style={styles.refreshButton} onPress={handleRefresh}>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+              {deck.error ? 'Check your connection and try again.' : emptySubtitle}
+            </Text>
+            <TouchableOpacity
+              style={[styles.refreshButton, { backgroundColor: colors.primary }]}
+              onPress={handleRefresh}
+              accessibilityRole="button"
+            >
               <Text style={styles.refreshButtonText}>Refresh</Text>
             </TouchableOpacity>
           </View>
-        ) : (
+        ) : deckHeight > 0 ? (
           <SwipeDeck
             ref={deckRef}
             cards={profiles}
             disabled={isDetailMode}
             onSwiped={handleSwiped}
-            renderCard={(card) => renderCard(card, (mode, config) => toggleDetail(card, mode, config))}
+            renderCard={(card) =>
+              renderCard(card, (mode) => toggleDetail(card, mode), deckHeight - CARD_TOP)
+            }
           />
-        )}
+        ) : null}
       </View>
 
+      {header && !isDetailMode && (
+        <View style={styles.header} pointerEvents="box-none">
+          {header(profiles.length > 0)}
+        </View>
+      )}
       {isDetailMode && selectedProfile && (
         <ExpandedProfileModal
           profile={selectedProfile}
           onClose={() => setIsDetailMode(false)}
-          onLike={() => deckRef.current?.swipe('right')}
-          onPass={() => deckRef.current?.swipe('left')}
-          onCrush={() => deckRef.current?.swipe('top')}
-          showActions={!hideActionsInDetail}
+          onLike={() => chooseInDetail('right')}
+          onPass={() => chooseInDetail('left')}
+          onCrush={() => chooseInDetail('top')}
           onBlock={() => handleBlock(selectedProfile)}
           onReport={() => handleReport(selectedProfile)}
         />
@@ -304,69 +346,67 @@ export default function SharedSwipeDeck({
         />
       )}
 
-      {/* Action Buttons */}
-      {profiles.length > 0 && (
-        <View style={styles.buttonsContainer}>
-          <TouchableOpacity
-            style={[styles.button, styles.passButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            accessibilityRole="button"
-            accessibilityLabel="Pass"
-            onPress={() => {
-              deckRef.current?.swipe('left');
-              setIsDetailMode(false);
-            }}
-          >
-            <X size={32} color="#ef4444" strokeWidth={3} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.button,
-              styles.rewindButton,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-              canRewind && !lastWasPass && styles.buttonDisabled,
-            ]}
+      {/* The choices, over the bottom of the card; they stay while the card is swiped away.
+          An open profile has its own. */}
+      {top && !isDetailMode && (
+        <View style={[styles.actions, { bottom: tabBarSpace + ACTIONS_BOTTOM }]} pointerEvents="box-none">
+          <GlassButton
+            size={SMALL_BUTTON}
+            style={canRewind && !lastWasPass && styles.buttonDisabled}
             onPress={handleRewind}
             // Only the last swipe, and only a pass: a like has been sent.
             disabled={rewinding || (canRewind && !lastWasPass)}
-            accessibilityRole="button"
             accessibilityLabel={canRewind ? 'Rewind last pass' : 'Rewind last pass (Premium)'}
+            accessibilityState={{ disabled: rewinding || (canRewind && !lastWasPass), busy: rewinding }}
           >
             {rewinding ? (
-              <ActivityIndicator size="small" color={colors.textSecondary} />
+              <ActivityIndicator size="small" color={glass.content} />
             ) : (
-              <RotateCcw size={20} color={canRewind ? '#f59e0b' : colors.textSecondary} strokeWidth={2.5} />
+              <RotateCcw size={19} color={canRewind ? darkColors.amber : glass.contentSecondary} strokeWidth={2.6} />
             )}
             {!canRewind && (
               <View style={styles.lockBadge}>
-                <Lock size={10} color="#fff" strokeWidth={3} />
+                <Lock size={10} color={darkColors.background} strokeWidth={3} />
               </View>
             )}
-          </TouchableOpacity>
+          </GlassButton>
+
+          <GlassButton
+            size={PILL_HEIGHT}
+            width={pillWidth}
+            accessibilityLabel="Pass"
+            onPress={() => deckRef.current?.swipe('left')}
+          >
+            <X size={28} color={glass.content} strokeWidth={2.8} />
+          </GlassButton>
 
           <TouchableOpacity
-            style={[styles.button, styles.crushButton]}
+            style={[styles.solid, styles.crushButton, { backgroundColor: colors.crush, shadowColor: colors.crush }]}
             accessibilityRole="button"
             accessibilityLabel="Crush"
-            onPress={() => {
-              deckRef.current?.swipe('top');
-              setIsDetailMode(false);
-            }}
+            activeOpacity={0.8}
+            onPress={() => deckRef.current?.swipe('top')}
           >
-            <Star size={24} color="white" fill="white" />
+            <Star size={21} color={glass.content} fill={glass.content} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.button, styles.likeButton]}
+            style={[styles.solid, styles.likeButton, { width: pillWidth, backgroundColor: colors.primary, shadowColor: colors.primary }]}
             accessibilityRole="button"
             accessibilityLabel="Like"
-            onPress={() => {
-              deckRef.current?.swipe('right');
-              setIsDetailMode(false);
-            }}
+            activeOpacity={0.8}
+            onPress={() => deckRef.current?.swipe('right')}
           >
-            <Heart size={32} color="white" fill="white" />
+            <Heart size={28} color={glass.content} fill={glass.content} />
           </TouchableOpacity>
+
+          <GlassButton
+            size={SMALL_BUTTON}
+            accessibilityLabel={top.type === 'group' ? `Open the group ${top.name}` : `Open ${top.name}'s profile`}
+            onPress={() => toggleDetail(top, true)}
+          >
+            <ChevronUp size={20} color={glass.content} strokeWidth={2.6} />
+          </GlassButton>
         </View>
       )}
     </View>
@@ -379,36 +419,39 @@ const styles = StyleSheet.create({
   },
   swiperContainer: {
     flex: 1,
+    marginTop: DECK_TOP,
   },
-  buttonsContainer: {
+  header: {
+    position: 'absolute',
+    top: DECK_TOP + CARD_TOP + 12,
+    left: CARD_MARGIN + 12,
+    right: CARD_MARGIN + 12,
+  },
+  actions: {
+    position: 'absolute',
+    left: ACTIONS_INSET,
+    right: ACTIONS_INSET,
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 2,
-    gap: 15,
-    zIndex: 100,
+    justifyContent: 'space-between',
   },
-  button: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    justifyContent: 'center',
+  solid: {
     alignItems: 'center',
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-  },
-  passButton: {
-    width: 65,
-    height: 65,
+    justifyContent: 'center',
     borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 999,
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
-  rewindButton: {
-    width: 46,
-    height: 46,
-    borderWidth: 1,
+  crushButton: {
+    width: CRUSH_BUTTON,
+    height: CRUSH_BUTTON,
+  },
+  likeButton: {
+    height: PILL_HEIGHT,
   },
   buttonDisabled: {
     opacity: 0.4,
@@ -420,46 +463,37 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: '#f59e0b',
+    backgroundColor: darkColors.amber,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  crushButton: {
-    width: 50,
-    height: 50,
-    backgroundColor: '#3b82f6',
-  },
-  likeButton: {
-    width: 65,
-    height: 65,
-    backgroundColor: '#ef4444',
   },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
+    // Clear of the header drawn over the top.
+    paddingTop: CARD_HEADER_SPACE,
   },
   emptyTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    ...font('extrabold', 24, 30),
     marginBottom: 10,
     textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 16,
-    color: '#6b7280',
+    ...font('regular', 16, 22),
     textAlign: 'center',
   },
   refreshButton: {
     marginTop: 20,
-    backgroundColor: '#ef4444',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
+    minHeight: 48,
+    paddingHorizontal: 24,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   refreshButtonText: {
-    color: 'white',
-    fontWeight: 'bold',
+    ...font('extrabold', 15),
+    color: '#FFFFFF',
   },
 });

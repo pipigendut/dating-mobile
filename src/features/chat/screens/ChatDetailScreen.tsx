@@ -12,7 +12,7 @@ import {
   Modal,
   Alert,
 } from 'react-native';
-import { Send, Image as ImageIcon, Smile, ChevronLeft, MoreVertical, Check, CheckCheck, CheckCircle2, Ban } from 'lucide-react-native';
+import { Send, Image as ImageIcon, ChevronLeft, MoreHorizontal, Check, CheckCheck, CheckCircle2, Ban } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
@@ -24,8 +24,8 @@ import { useReportStore } from '../../../store/useReportStore';
 import { useWebSocket } from '../../../shared/hooks/useWebSocket';
 import { useUserStore } from '../../../store/useUserStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
-import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, radius } from '../../../shared/theme/theme';
 import { NotifeeService } from '../../../services/notifications/NotifeeService';
 import { entityApi } from '../../../services/api/entity';
 import { Profile } from '../../../shared/types/profile';
@@ -40,37 +40,58 @@ import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModa
 import { useBlock, useUnblock } from '../../../services/api/block';
 import { presenceLabel } from '../../../utils/presence';
 
-const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching }: any) => {
+const InputBar = ({ colors, placeholder, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching }: any) => {
+  const canSend = !!inputText.trim();
   return (
-    <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+    <View style={styles.inputContainer}>
       <TouchableOpacity
-        style={styles.attachButton}
-        onPress={() => handleToggleGifs()}
+        style={[styles.roundButton, styles.inputButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        onPress={handleAttach}
+        disabled={isAttaching}
+        accessibilityRole="button"
+        accessibilityLabel="Send a photo or video"
       >
-        <Smile color={colors.textSecondary} size={24} />
-      </TouchableOpacity>
-
-      <TextInput
-        style={[styles.input, { backgroundColor: isDark ? colors.background : '#f3f4f6', color: colors.text }]}
-        placeholder="Type a message..."
-        placeholderTextColor={colors.textSecondary}
-        value={inputText}
-        onChangeText={handleInputChange}
-        multiline
-      />
-
-      <TouchableOpacity style={styles.attachButton} onPress={handleAttach} disabled={isAttaching}>
         {isAttaching
           ? <ActivityIndicator size="small" color={colors.textSecondary} />
-          : <ImageIcon color={colors.textSecondary} size={24} />}
+          : <ImageIcon color={colors.text} size={20} />}
       </TouchableOpacity>
 
+      <View style={[styles.inputPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <TextInput
+          style={[styles.input, { color: colors.text }]}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textSecondary}
+          value={inputText}
+          onChangeText={handleInputChange}
+          accessibilityLabel="Message"
+          multiline
+        />
+        <TouchableOpacity
+          style={[styles.gifButton, { borderColor: colors.textSecondary }]}
+          onPress={() => handleToggleGifs()}
+          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+          accessibilityRole="button"
+          accessibilityLabel="Send a GIF"
+        >
+          <Text style={[styles.gifButtonText, { color: colors.textSecondary }]}>GIF</Text>
+        </TouchableOpacity>
+      </View>
+
       <TouchableOpacity
-        style={[styles.sendButton, !inputText.trim() && (isDark ? { backgroundColor: '#450a0a' } : styles.sendButtonDisabled)]}
+        style={[
+          styles.roundButton,
+          styles.inputButton,
+          styles.sendButton,
+          { backgroundColor: colors.primary, shadowColor: colors.primary },
+          !canSend && styles.sendButtonDisabled,
+        ]}
         onPress={handleSend}
-        disabled={!inputText.trim()}
+        disabled={!canSend}
+        accessibilityRole="button"
+        accessibilityLabel="Send"
+        accessibilityState={{ disabled: !canSend }}
       >
-        <Send color="white" size={20} />
+        <Send color={colors.white} size={20} />
       </TouchableOpacity>
     </View>
   );
@@ -78,7 +99,7 @@ const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, ha
 
 /** Shown instead of the input when a block locked the chat. */
 const BlockedBar = ({ colors, blockedByMe, isGroup, onUnblock, isWorking }: any) => (
-  <View style={[styles.blockedBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+  <View style={[styles.blockedBar, { borderTopColor: colors.border }]}>
     <Ban color={colors.textSecondary} size={18} />
     <Text style={[styles.blockedText, { color: colors.textSecondary }]}>
       {blockedByMe
@@ -86,17 +107,23 @@ const BlockedBar = ({ colors, blockedByMe, isGroup, onUnblock, isWorking }: any)
         : "You can't reply to this conversation."}
     </Text>
     {blockedByMe && (
-      <TouchableOpacity onPress={onUnblock} disabled={isWorking}>
+      <TouchableOpacity
+        style={[styles.unblockButton, { backgroundColor: colors.surface2 }]}
+        onPress={onUnblock}
+        disabled={isWorking}
+        accessibilityRole="button"
+        accessibilityLabel="Unblock"
+      >
         {isWorking
           ? <ActivityIndicator size="small" color={colors.primary} />
-          : <Text style={[styles.unblockText, { color: colors.primary }]}>Unblock</Text>}
+          : <Text style={[styles.unblockText, { color: colors.text }]}>Unblock</Text>}
       </TouchableOpacity>
     )}
   </View>
 );
 
 export default function ChatDetailScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const route = useRoute();
   const navigation = useNavigation<any>();
   const { conversationId, participantName, participantPhoto, isVerified, participantId, type, avatarUrls, swiperEntityId } = route.params as any;
@@ -425,38 +452,56 @@ export default function ChatDetailScreen() {
     const media = item.media;
     const aspectRatio = media?.width && media?.height ? media.width / media.height : undefined;
 
-    if (item.type === 'image' && media?.url) {
+    if (item.type === 'image') {
       return (
         <Image
           source={{ uri: media.url }}
-          style={[styles.attachmentImage, { aspectRatio: aspectRatio ?? 1 }]}
+          style={[styles.attachmentImage, { aspectRatio: aspectRatio ?? 1, backgroundColor: colors.surface2 }]}
           resizeMode="cover"
           onError={handleAttachmentError}
         />
       );
     }
 
-    if (item.type === 'video' && media?.url) {
-      // Keyed by URL so a refreshed URL gives the player a new source.
-      return <ChatVideo key={media.url} uri={media.url} aspectRatio={aspectRatio} durationMs={media.duration_ms} onError={handleAttachmentError} />;
-    }
-
-    if (item.type === 'image' || item.type === 'video') {
-      return <Text style={styles.attachmentMissing}>Attachment unavailable</Text>;
-    }
-    return null;
+    // Keyed by URL so a refreshed URL gives the player a new source.
+    return <ChatVideo key={media.url} uri={media.url} aspectRatio={aspectRatio} durationMs={media.duration_ms} onError={handleAttachmentError} style={styles.attachmentVideo} />;
   };
 
   const renderMessage = ({ item }: { item: any }) => {
     const isMine = item.sender_id === userData.id;
     const isGroup = type === 'group';
+    const isGif = item.type === 'gif';
+    const hasAttachment = (item.type === 'image' || item.type === 'video') && !!item.media?.url;
+    const isMissingAttachment = (item.type === 'image' || item.type === 'video') && !item.media?.url;
+    // Media fills its bubble edge to edge, so the time sits below it instead.
+    const isMedia = isGif || hasAttachment;
+    const bubbleShape = isMine ? styles.myBubble : styles.theirBubble;
+    const bubbleColor = isMine ? colors.primary : colors.surface2;
+    const textColor = isMine ? colors.white : colors.text;
+    const time = new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    const footer = (onMedia: boolean) => {
+      const footerColor = !onMedia && isMine ? colors.white : colors.textSecondary;
+      return (
+        <View style={[styles.messageFooter, onMedia && styles.mediaFooter]}>
+          <Text style={[styles.timestamp, { color: footerColor }, !onMedia && isMine && styles.myTimestamp]}>
+            {time}
+          </Text>
+          {isMine && (
+            <View style={[styles.statusIcon, !onMedia && styles.myTimestamp]} accessibilityLabel={item.is_read ? 'Read' : 'Sent'}>
+              {item.is_read ? <CheckCheck size={12} color={footerColor} /> : <Check size={12} color={footerColor} />}
+            </View>
+          )}
+        </View>
+      );
+    };
 
     return (
       <View style={[styles.messageWrapper, isMine ? styles.myMessageWrapper : styles.theirMessageWrapper]}>
         {!isMine && isGroup && (
           <Image
             source={getImageSource(item.sender_photo_url, DEFAULT_IMAGES.USER_AVATAR)}
-            style={styles.messageSenderAvatar}
+            style={[styles.messageSenderAvatar, { backgroundColor: colors.surface2 }]}
           />
         )}
         <View style={[styles.messageContentContainer, isMine ? { alignItems: 'flex-end' } : { alignItems: 'flex-start' }]}>
@@ -465,76 +510,104 @@ export default function ChatDetailScreen() {
               {item.sender_name?.split(' ')[0]}
             </Text>
           )}
-          <View style={[styles.messageBubble, isMine ? styles.myBubble : [styles.theirBubble, { backgroundColor: colors.surface, borderColor: colors.border }]]}>
-            {item.type === 'gif' ? (
-              <Image
-                source={{ uri: item.content }}
-                style={[styles.gifContent, { aspectRatio: item.metadata?.image_width && item.metadata?.image_height ? item.metadata.image_width / item.metadata.image_height : 1 }]}
-                resizeMode="contain"
-              />
-            ) : (
-              <>
-                {renderAttachment(item)}
-                {!!item.content && (
-                  <Text style={[styles.messageText, isMine ? styles.myMessageText : [styles.theirMessageText, { color: colors.text }]]}>
-                    {item.content}
-                  </Text>
+          {isMedia ? (
+            <>
+              <View style={[styles.mediaBubble, bubbleShape, { backgroundColor: hasAttachment && item.content ? bubbleColor : colors.surface2 }]}>
+                {isGif ? (
+                  <Image
+                    source={{ uri: item.content }}
+                    style={[styles.gifContent, { aspectRatio: item.metadata?.image_width && item.metadata?.image_height ? item.metadata.image_width / item.metadata.image_height : 1 }]}
+                    resizeMode="contain"
+                  />
+                ) : (
+                  <>
+                    {renderAttachment(item)}
+                    {!!item.content && (
+                      <Text style={[styles.messageText, styles.mediaCaption, { color: textColor }]}>
+                        {item.content}
+                      </Text>
+                    )}
+                  </>
                 )}
-              </>
-            )}
-            <View style={styles.messageFooter}>
-              <Text style={[styles.timestamp, isMine ? styles.myTimestamp : styles.theirTimestamp]}>
-                {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </Text>
-              {isMine && (
-                <View style={styles.statusIcon}>
-                  {item.is_read ? <CheckCheck size={12} color="#fff" /> : <Check size={12} color="#fff" />}
-                </View>
+              </View>
+              {footer(true)}
+            </>
+          ) : (
+            <View style={[styles.messageBubble, bubbleShape, { backgroundColor: bubbleColor }]}>
+              {isMissingAttachment && (
+                <Text style={[styles.attachmentMissing, { color: textColor }]}>Attachment unavailable</Text>
               )}
+              {!!item.content && (
+                <Text style={[styles.messageText, { color: textColor }]}>
+                  {item.content}
+                </Text>
+              )}
+              {footer(false)}
             </View>
-          </View>
+          )}
         </View>
       </View>
     );
   };
 
+  const firstName = participantName?.split(' ')[0];
+  const inputPlaceholder = isGroup ? 'Message the group' : firstName ? `Message ${firstName}` : 'Message';
+
   return (
     <ScreenLayout>
-      <ScreenWithHeader>
-        <View style={[styles.header, { backgroundColor: colors.surface }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <ChevronLeft color={colors.text} size={28} />
-          </TouchableOpacity>
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={[styles.roundButton, styles.headerButton, { backgroundColor: colors.surface }]}
+          accessibilityRole="button"
+          accessibilityLabel="Back to chats"
+        >
+          <ChevronLeft color={colors.text} size={24} strokeWidth={2.6} />
+        </TouchableOpacity>
 
-          <TouchableOpacity style={styles.headerInfo} onPress={handleViewProfile}>
+        <TouchableOpacity
+          style={styles.headerInfo}
+          onPress={handleViewProfile}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${participantName}'s profile`}
+        >
+          <View style={styles.avatarContainer}>
             {type === 'group' && avatarUrls && avatarUrls.length > 0 ? (
               <GroupGridPhoto
                 photos={avatarUrls}
-                style={[styles.avatar, { backgroundColor: colors.surface }]}
+                style={[styles.avatar, { backgroundColor: colors.surface2 }]}
               />
             ) : (
-              <Image source={getImageSource(participantPhoto, DEFAULT_IMAGES.USER_AVATAR)} style={[styles.avatar, { backgroundColor: colors.surface }]} />
+              <Image source={getImageSource(participantPhoto, DEFAULT_IMAGES.USER_AVATAR)} style={[styles.avatar, { backgroundColor: colors.surface2 }]} />
             )}
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={[styles.headerName, { color: colors.text }]} numberOfLines={1}>{participantName}</Text>
-                {!!isVerified && (
-                  <CheckCircle2 size={16} color="#3b82f6" fill="#3b82f6" style={{ marginLeft: 6, flexShrink: 0 }} />
-                )}
-              </View>
-              {otherUserTyping === 'typing' ? (
-                <Text style={[styles.typingText, { color: colors.textSecondary }]}>typing...</Text>
-              ) : activity ? (
-                <Text style={[styles.activityText, { color: presence?.online ? '#10b981' : colors.textSecondary }]}>{activity}</Text>
-              ) : null}
+            {presence?.online && (
+              <View style={[styles.onlineBadge, { backgroundColor: colors.online, borderColor: colors.background }]} />
+            )}
+          </View>
+          <View style={styles.headerText}>
+            <View style={styles.headerNameRow}>
+              <Text style={[styles.headerName, { color: colors.text }]} numberOfLines={1}>{participantName}</Text>
+              {!!isVerified && (
+                <CheckCircle2 size={16} color={colors.white} fill={colors.crush} style={styles.verifiedIcon} accessibilityLabel="Verified" />
+              )}
             </View>
-          </TouchableOpacity>
+            {otherUserTyping === 'typing' ? (
+              <Text style={[styles.typingText, { color: colors.textSecondary }]}>typing...</Text>
+            ) : activity ? (
+              <Text style={[styles.activityText, { color: presence?.online ? colors.online : colors.textSecondary }]}>{activity}</Text>
+            ) : null}
+          </View>
+        </TouchableOpacity>
 
-          <TouchableOpacity style={styles.moreButton} onPress={handleMore}>
-            <MoreVertical color={colors.textSecondary} size={24} />
-          </TouchableOpacity>
-        </View>
-      </ScreenWithHeader>
+        <TouchableOpacity
+          style={[styles.roundButton, styles.headerButton, { backgroundColor: colors.surface }]}
+          onPress={handleMore}
+          accessibilityRole="button"
+          accessibilityLabel="More options"
+        >
+          <MoreHorizontal color={colors.text} size={20} />
+        </TouchableOpacity>
+      </View>
       <Animated.View style={[styles.container, containerAnimatedStyle]}>
         <FlatList
           ref={flatListRef}
@@ -561,7 +634,7 @@ export default function ChatDetailScreen() {
         ) : (
           <InputBar
             colors={colors}
-            isDark={isDark}
+            placeholder={inputPlaceholder}
             inputText={inputText}
             handleInputChange={handleInputChange}
             handleSend={handleSend}
@@ -587,7 +660,6 @@ export default function ChatDetailScreen() {
         />
       )}
 
-      {/* Action Sheet Modal */}
       <Modal
         visible={showActionSheet}
         transparent
@@ -598,12 +670,15 @@ export default function ChatDetailScreen() {
           style={styles.modalOverlay}
           activeOpacity={1}
           onPress={() => setShowActionSheet(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close menu"
         >
           <View style={[styles.actionSheet, { backgroundColor: colors.surface }]}>
-            <View style={styles.actionSheetHandle} />
+            <View style={[styles.actionSheetHandle, { backgroundColor: colors.surface2 }]} />
             <TouchableOpacity
               style={[styles.actionButton, { borderBottomColor: colors.border }]}
               onPress={handleUnmatch}
+              accessibilityRole="button"
             >
               <Text style={[styles.actionButtonText, { color: colors.text }]}>Unmatch</Text>
             </TouchableOpacity>
@@ -611,8 +686,9 @@ export default function ChatDetailScreen() {
             <TouchableOpacity
               style={[styles.actionButton, { borderBottomColor: colors.border }]}
               onPress={handleReport}
+              accessibilityRole="button"
             >
-              <Text style={[styles.actionButtonText, { color: '#ef4444' }]}>
+              <Text style={[styles.actionButtonText, { color: colors.error }]}>
                 {isGroup ? 'Report Group' : 'Report User'}
               </Text>
             </TouchableOpacity>
@@ -621,6 +697,7 @@ export default function ChatDetailScreen() {
               <TouchableOpacity
                 style={[styles.actionButton, { borderBottomColor: colors.border }]}
                 onPress={handleUnblock}
+                accessibilityRole="button"
               >
                 <Text style={[styles.actionButtonText, { color: colors.text }]}>
                   {isGroup ? 'Unblock Group' : 'Unblock User'}
@@ -630,16 +707,18 @@ export default function ChatDetailScreen() {
               <TouchableOpacity
                 style={[styles.actionButton, { borderBottomColor: colors.border }]}
                 onPress={handleBlock}
+                accessibilityRole="button"
               >
-                <Text style={[styles.actionButtonText, { color: '#ef4444' }]}>
+                <Text style={[styles.actionButtonText, { color: colors.error }]}>
                   {isGroup ? 'Block Group' : 'Block User'}
                 </Text>
               </TouchableOpacity>
             )}
 
             <TouchableOpacity
-              style={[styles.actionButton, styles.cancelButton, { backgroundColor: isDark ? colors.background : '#f3f4f6' }]}
+              style={[styles.actionButton, styles.cancelButton, { backgroundColor: colors.surface2 }]}
               onPress={() => setShowActionSheet(false)}
+              accessibilityRole="button"
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>Cancel</Text>
             </TouchableOpacity>
@@ -654,57 +733,84 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  roundButton: {
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   header: {
-    height: 60,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
+    gap: 10,
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
   },
-  backButton: {
-    padding: 4,
+  headerButton: {
+    width: 44,
+    height: 44,
   },
   headerInfo: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: 12,
+    gap: 12,
+    minHeight: 44,
+  },
+  avatarContainer: {
+    width: 44,
+    height: 44,
   },
   avatar: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: '#e5e7eb',
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+  },
+  onlineBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    borderWidth: 3,
+  },
+  headerText: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 1,
+  },
+  headerNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   headerName: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginLeft: 12,
+    ...font('extrabold', 17),
     flexShrink: 1,
   },
+  verifiedIcon: {
+    marginLeft: 6,
+    flexShrink: 0,
+  },
   activityText: {
-    fontSize: 12,
-    marginLeft: 12,
-    fontWeight: '500',
+    ...font('semibold', 12),
   },
   typingText: {
-    fontSize: 12,
-    marginLeft: 12,
+    ...font('semibold', 12),
     fontStyle: 'italic',
-  },
-  moreButton: {
-    padding: 8,
   },
   messagesListBase: {
     flex: 1,
   },
   messagesListContent: {
-    paddingHorizontal: 16,
-    paddingVertical: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 16,
     flexGrow: 1,
   },
   messageWrapper: {
     marginVertical: 4,
-    paddingVertical: 4,
     flexDirection: 'row',
     width: '100%',
   },
@@ -715,67 +821,64 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   messageContentContainer: {
-    maxWidth: '80%',
+    maxWidth: '76%',
   },
   messageSenderAvatar: {
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: radius.pill,
     marginRight: 8,
     alignSelf: 'flex-end',
     marginBottom: 2,
   },
   messageSenderName: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginLeft: 4,
-    marginBottom: 2,
+    ...font('semibold', 11),
+    marginLeft: 6,
+    marginBottom: 3,
   },
   messageBubble: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 20,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 1,
+  },
+  mediaBubble: {
+    overflow: 'hidden',
   },
   myBubble: {
-    backgroundColor: '#ef4444',
-    borderBottomRightRadius: 4,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 6,
   },
   theirBubble: {
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 22,
   },
   messageText: {
-    fontSize: 15,
-    lineHeight: 20,
+    ...font('medium', 15, 21),
+  },
+  mediaCaption: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    maxWidth: 220,
   },
   attachmentImage: {
     width: 220,
     maxHeight: 320,
-    borderRadius: 12,
-    marginBottom: 4,
-    backgroundColor: '#0002',
+  },
+  attachmentVideo: {
+    borderRadius: 0,
+    marginBottom: 0,
   },
   attachmentMissing: {
-    fontSize: 13,
+    ...font('medium', 13),
     fontStyle: 'italic',
     opacity: 0.7,
-    color: '#6b7280',
-  },
-  myMessageText: {
-    color: '#fff',
-  },
-  theirMessageText: {
-    color: '#1f2937',
   },
   gifContent: {
     width: 200,
     height: 200,
-    borderRadius: 12,
   },
   messageFooter: {
     flexDirection: 'row',
@@ -783,16 +886,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     marginTop: 4,
   },
+  mediaFooter: {
+    marginHorizontal: 4,
+  },
   timestamp: {
-    fontSize: 10,
-    opacity: 0.7,
+    ...font('medium', 11),
   },
   myTimestamp: {
-    color: '#fff',
-    marginRight: 4,
-  },
-  theirTimestamp: {
-    color: '#9ca3af',
+    opacity: 0.75,
   },
   loadingFooter: {
     paddingVertical: 20,
@@ -800,55 +901,83 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   statusIcon: {
-    marginLeft: 2,
+    marginLeft: 4,
   },
   blockedBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderTopWidth: 1,
   },
   blockedText: {
+    ...font('medium', 13, 18),
     flex: 1,
-    fontSize: 13,
+  },
+  unblockButton: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   unblockText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...font('bold', 14),
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderTopWidth: 1,
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
   },
-  attachButton: {
-    padding: 10,
+  inputButton: {
+    width: 46,
+    height: 46,
+  },
+  inputPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 46,
+    paddingLeft: 16,
+    paddingRight: 8,
+    borderRadius: 23,
+    borderWidth: 1,
   },
   input: {
+    ...font('medium', 15, 20),
     flex: 1,
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
+    minWidth: 0,
+    paddingTop: 12,
+    paddingBottom: 12,
     maxHeight: 120,
-    fontSize: 15,
-    marginHorizontal: 4,
+  },
+  gifButton: {
+    height: 30,
+    paddingHorizontal: 8,
+    borderWidth: 1.5,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-end',
+    marginBottom: 7,
+  },
+  gifButtonText: {
+    ...font('extrabold', 11),
   },
   sendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#ef4444',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    elevation: 4,
   },
   sendButtonDisabled: {
-    backgroundColor: '#fca5a5',
+    opacity: 0.45,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   modalOverlay: {
     flex: 1,
@@ -856,24 +985,17 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   actionSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
     padding: 20,
     paddingBottom: Platform.OS === 'ios' ? 40 : 20,
   },
   actionSheetHandle: {
     width: 40,
     height: 4,
-    backgroundColor: '#cbd5e1',
     borderRadius: 2,
     alignSelf: 'center',
     marginBottom: 20,
-  },
-  actionSheetTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: 10,
   },
   actionButton: {
     paddingVertical: 18,
@@ -881,15 +1003,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   actionButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...font('semibold', 16),
   },
   cancelButton: {
     borderBottomWidth: 0,
     marginTop: 15,
-    borderRadius: 16,
+    borderRadius: radius.pill,
   },
   cancelButtonText: {
-    fontWeight: 'bold',
+    ...font('bold', 16),
   },
 });

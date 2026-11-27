@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Identified, VISIBLE_CARDS } from './queue';
+import { radius } from '../../../shared/theme/theme';
 
 export type SwipeDirection = 'left' | 'right' | 'top';
 
@@ -36,12 +37,19 @@ const SWIPE_X = 0.28;
 const SWIPE_Y = 0.2;
 const FLING_SPEED = 900;
 const OUT_DURATION = 220;
-// How the cards behind are drawn: each a bit smaller and lower.
+// How the cards behind are drawn: each a bit smaller, shrunk from its bottom
+// edge and set lower, so the next one peeks out under the top card.
 const STACK_SCALE = 0.05;
-const STACK_OFFSET = 14;
+const STACK_OFFSET = 8;
 /** The card's shape: inset from the screen edges, with rounded corners. */
-export const CARD_MARGIN = 12;
-export const CARD_RADIUS = 24;
+export const CARD_MARGIN = 8;
+export const CARD_RADIUS = radius.card;
+/** How far below the deck's top the cards start. */
+export const CARD_TOP = 4;
+/** Where the controls drawn over the top of a card end; the card's own content starts below. */
+export const CARD_HEADER_SPACE = 66;
+/** The choices sit over the bottom of a card; its text ends above them. */
+export const CARD_ACTIONS_SPACE = 96;
 
 /**
  * A stack of cards: the top one follows the finger; the ones behind grow into
@@ -185,7 +193,7 @@ function DeckCard<T extends Identified>({
       { rotate: `${rotate}deg` },
       { scale: 1 - STACK_SCALE * step },
     ];
-    return { transform };
+    return { transform, transformOrigin: 'center bottom' };
   });
 
   const like = useAnimatedStyle(() => ({
@@ -226,7 +234,7 @@ const styles = StyleSheet.create({
   },
   card: {
     position: 'absolute',
-    top: 4,
+    top: CARD_TOP,
     left: CARD_MARGIN,
     right: CARD_MARGIN,
     borderRadius: CARD_RADIUS,

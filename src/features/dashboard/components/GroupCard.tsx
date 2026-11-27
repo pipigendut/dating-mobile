@@ -1,20 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronUp, MapPin, Users } from 'lucide-react-native';
+import { MapPin, Users } from 'lucide-react-native';
 
 import { Profile } from '../../../shared/types/profile';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
+import { GlassChip } from '../../../shared/components/ui/Glass';
+import { darkColors, font, glass } from '../../../shared/theme/theme';
 import { groupFacts, membersOf, placeOfGroup } from './groupFacts';
-
-const { height: screenHeight } = Dimensions.get('window');
-// Same as ProfileCard: room below for the cards behind and the buttons.
-const CARD_HEIGHT = screenHeight * 0.72;
+import { CARD_ACTIONS_SPACE, CARD_HEADER_SPACE } from '../deck/SwipeDeck';
 
 interface GroupCardProps {
   profile: Profile;
-  onToggleDetail?: (isDetailMode: boolean, config?: { hideActions?: boolean }) => void;
+  /** The card fills the deck: its height comes from the space the deck has. */
+  height: number;
+  onToggleDetail?: (isDetailMode: boolean) => void;
 }
 
 /**
@@ -22,14 +23,14 @@ interface GroupCardProps {
  * by side (tap left or right to browse them together), then the group's name,
  * how far it is and who is in it. The lower part opens the group's profile.
  */
-export default function GroupCard({ profile, onToggleDetail }: GroupCardProps) {
+export default function GroupCard({ profile, height, onToggleDetail }: GroupCardProps) {
   const members = useMemo(() => membersOf(profile), [profile]);
   const shown = members.slice(0, 4);
   const pages = Math.max(1, ...shown.map((m) => m.photos.length || 1));
   const [page, setPage] = useState(0);
   const facts = groupFacts(profile);
   const place = placeOfGroup(profile);
-  const open = () => onToggleDetail?.(true, { hideActions: true });
+  const open = () => onToggleDetail?.(true);
 
   // A new group starts at the first photos.
   useEffect(() => setPage(0), [profile.id]);
@@ -39,7 +40,7 @@ export default function GroupCard({ profile, onToggleDetail }: GroupCardProps) {
   const rows = shown.length <= 2 ? [shown] : [shown.slice(0, 2), shown.slice(2)];
 
   return (
-    <View style={styles.card} collapsable={false}>
+    <View style={[styles.card, { height }]} collapsable={false}>
       <View style={styles.grid}>
         {rows.map((row, r) => (
           <View key={r} style={styles.gridRow}>
@@ -49,6 +50,12 @@ export default function GroupCard({ profile, onToggleDetail }: GroupCardProps) {
           </View>
         ))}
       </View>
+
+      <LinearGradient
+        colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']}
+        style={styles.shadeTop}
+        pointerEvents="none"
+      />
 
       {pages > 1 && (
         <View style={styles.progress} pointerEvents="none">
@@ -64,21 +71,23 @@ export default function GroupCard({ profile, onToggleDetail }: GroupCardProps) {
             style={styles.half}
             activeOpacity={1}
             onPress={() => setPage((p) => Math.max(0, p - 1))}
+            accessibilityRole="button"
             accessibilityLabel="Previous photos"
           />
           <TouchableOpacity
             style={styles.half}
             activeOpacity={1}
             onPress={() => setPage((p) => Math.min(pages - 1, p + 1))}
+            accessibilityRole="button"
             accessibilityLabel="Next photos"
           />
         </View>
       )}
 
       <LinearGradient
-        colors={['transparent', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.85)']}
-        locations={[0, 0.35, 1]}
-        style={styles.shade}
+        colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)']}
+        locations={[0, 0.32, 1]}
+        style={styles.shadeBottom}
         pointerEvents="none"
       />
 
@@ -90,40 +99,24 @@ export default function GroupCard({ profile, onToggleDetail }: GroupCardProps) {
         accessibilityLabel={`Open the group ${profile.name}`}
       >
         <View style={styles.nameRow}>
-          <View style={styles.nameBlock}>
-            <Text style={styles.name} numberOfLines={1}>
-              {profile.name}
-            </Text>
-            <View style={styles.count}>
-              <Users size={14} color="#fff" />
-              <Text style={styles.countText}>{members.length}</Text>
-            </View>
-          </View>
-          <View style={styles.more}>
-            <ChevronUp size={22} color="#111827" strokeWidth={2.5} />
-          </View>
+          <Text style={styles.name} numberOfLines={1}>
+            {profile.name}
+          </Text>
+          <GlassChip
+            icon={<Users size={14} color={glass.content} />}
+            label={String(members.length)}
+            textStyle={styles.countText}
+          />
         </View>
 
-        {!!place && (
-          <View style={styles.placeRow}>
-            <MapPin size={14} color="rgba(255,255,255,0.85)" />
-            <Text style={styles.place} numberOfLines={1}>
-              {place}
-            </Text>
-          </View>
-        )}
-
-        {facts.length > 0 && (
-          <View style={styles.chips}>
-            {facts.map((f) => (
-              <View key={f.key} style={styles.chip}>
-                <Text style={styles.chipText} numberOfLines={1}>
-                  {f.label}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
+        <View style={styles.chips}>
+          {!!place && (
+            <GlassChip icon={<MapPin size={13} color={glass.content} />} label={place} style={styles.chip} />
+          )}
+          {facts.map((f) => (
+            <GlassChip key={f.key} label={f.label} style={styles.chip} />
+          ))}
+        </View>
       </TouchableOpacity>
     </View>
   );
@@ -131,8 +124,8 @@ export default function GroupCard({ profile, onToggleDetail }: GroupCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    height: CARD_HEIGHT,
-    backgroundColor: '#1f2937',
+    // Shown while the photos load; photos look the same in both themes.
+    backgroundColor: darkColors.surface2,
   },
   grid: {
     ...StyleSheet.absoluteFillObject,
@@ -148,11 +141,18 @@ const styles = StyleSheet.create({
     height: '100%',
     resizeMode: 'cover',
   },
+  shadeTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 150,
+  },
   progress: {
     position: 'absolute',
-    top: 10,
-    left: 12,
-    right: 12,
+    top: CARD_HEADER_SPACE,
+    left: 20,
+    right: 20,
     flexDirection: 'row',
     gap: 4,
   },
@@ -160,14 +160,14 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 3,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.4)',
   },
   segmentActive: {
-    backgroundColor: '#fff',
+    backgroundColor: glass.content,
   },
   browse: {
     position: 'absolute',
-    top: 0,
+    top: CARD_HEADER_SPACE,
     left: 0,
     right: 0,
     bottom: '45%',
@@ -176,93 +176,44 @@ const styles = StyleSheet.create({
   half: {
     flex: 1,
   },
-  shade: {
+  shadeBottom: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '55%',
+    height: '62%',
   },
   info: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 20,
-    paddingTop: 40,
-    paddingBottom: 20,
+    paddingHorizontal: 18,
+    paddingTop: 24,
+    paddingBottom: CARD_ACTIONS_SPACE,
+    gap: 10,
   },
   nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  nameBlock: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
   name: {
-    flexShrink: 1,
-    color: '#fff',
     // A little smaller than a person's name: group names run longer.
-    fontSize: 26,
-    fontWeight: '800',
+    ...font('extrabold', 28, 34),
+    flexShrink: 1,
+    color: glass.content,
     letterSpacing: -0.5,
   },
-  count: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-  },
   countText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  more: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  placeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 4,
-  },
-  place: {
-    flexShrink: 1,
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 15,
-    fontWeight: '500',
+    ...font('bold', 14),
   },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
+    gap: 6,
   },
   chip: {
     maxWidth: '100%',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.35)',
-  },
-  chipText: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '600',
   },
 });

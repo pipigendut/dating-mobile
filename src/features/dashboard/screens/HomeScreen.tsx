@@ -5,11 +5,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   Animated,
-  ScrollView,
+  StatusBar,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { userService } from '../../../services/api/user';
-import { Sliders, User, Users } from 'lucide-react-native';
+import { SlidersHorizontal } from 'lucide-react-native';
 import UserSwipeDeck from '../components/UserSwipeDeck';
 import GroupSwipeDeck from '../components/GroupSwipeDeck';
 import AdsModal from '../components/AdsModal';
@@ -17,23 +18,24 @@ import FilterModal from '../components/FilterModal';
 import BoostModal from '../../profile/components/BoostModal';
 import ActivateBoostModal from '../../profile/components/ActivateBoostModal';
 import { SubscriptionModal } from '../components/SubscriptionModal';
-import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
-import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { useUserStore } from '../../../store/useUserStore';
 import { useGroupStore } from '../../../store/useGroupStore';
 import { useBoostAvailability } from '../../../services/api/boost';
 import { BoostButton } from '../../../shared/components/ui/BoostButton';
+import { GlassButton } from '../../../shared/components/ui/Glass';
+import { font, glass } from '../../../shared/theme/theme';
 import { FCMService } from '../../../services/notifications/FCMService';
 import { getMessaging, hasPermission, AuthorizationStatus } from '@react-native-firebase/messaging';
+import { useHideTabBar } from '../../../app/navigation/FloatingTabBar';
 
-
-
-const TABS: { key: 'user' | 'group'; label: string; icon: React.FC<any> }[] = [
-  { key: 'user', label: 'Yourself', icon: User },
-  { key: 'group', label: 'Double Date', icon: Users },
+const TABS: { key: 'user' | 'group'; label: string }[] = [
+  { key: 'user', label: 'People' },
+  { key: 'group', label: 'Double dates' },
 ];
+const HEADER_CONTROL = 42;
+const TRACK_PADDING = 4;
 
 const INITIAL_FILTERS = {
   distance: 50,
@@ -49,6 +51,7 @@ const INITIAL_FILTERS = {
 
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const { fetchMasterData, isLoaded } = useMasterStore();
   const { userData } = useUserStore();
   const { group, setGroup } = useGroupStore();
@@ -66,13 +69,15 @@ export default function HomeScreen() {
   const [isBoostOpen, setIsBoostOpen] = useState(false);
   const [isActivateBoostOpen, setIsActivateBoostOpen] = useState(false);
   const [isDetailMode, setIsDetailMode] = useState(false);
+  useHideTabBar(isDetailMode);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const [initialPlan, setInitialPlan] = useState<'plus' | 'premium' | 'ultimate'>('premium');
   const [isCheckingBoost, setIsCheckingBoost] = useState(false);
 
-  // Animated indicator for tab bar
+  // The white pill under the active tab slides between the two.
   const indicatorAnim = useRef(new Animated.Value(0)).current;
+  const [trackWidth, setTrackWidth] = useState(0);
 
   React.useEffect(() => {
     if (!isLoaded) {
@@ -166,132 +171,116 @@ export default function HomeScreen() {
     }
   };
 
-  const TAB_WIDTH = 90; // Smaller fixed width for tabs to allow centering and scrolling
+  const tabWidth = Math.max(0, (trackWidth - TRACK_PADDING * 2) / 2);
   const indicatorTranslateX = indicatorAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [2, TAB_WIDTH + 2],
+    outputRange: [0, tabWidth],
   });
 
-  return (
-    <ScreenLayout>
-      {!isDetailMode && (
-        <ScreenWithHeader style={styles.headerContainer}>
-          {/* App Header */}
-          <View style={[styles.header, { backgroundColor: colors.surface }]}>
-            {/* Filter Button (Far Left) */}
-            <TouchableOpacity
-              style={styles.filterBtn}
-              onPress={() => setIsFilterOpen(true)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Sliders size={22} color={colors.text} />
-            </TouchableOpacity>
+  const handleBoostPress = async () => {
+    if (isCheckingBoost) return;
+    setIsCheckingBoost(true);
+    try {
+      const result = await refetchBoost();
+      const data = result.data;
+      if (data && (data.is_boosted || data.boost_amount > 0)) {
+        setIsActivateBoostOpen(true);
+      } else {
+        setIsBoostOpen(true);
+      }
+    } catch (error) {
+      console.error('[HomeScreen] Failed to check boost availability:', error);
+      setIsBoostOpen(true);
+    } finally {
+      setIsCheckingBoost(false);
+    }
+  };
 
-            {/* Scrollable Tab Bar (Center) */}
-            <View style={styles.centerTabsContainer}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.tabsScrollContent}
+  // Over a photo the controls are frosted; with no card (loading, empty) they
+  // sit on the page and follow the theme.
+  const renderHeader = (onPhoto: boolean) => {
+    const control = onPhoto ? undefined : { backgroundColor: colors.surface2, borderColor: colors.border };
+    const content = onPhoto ? glass.content : colors.text;
+    const inactive = onPhoto ? glass.contentSecondary : colors.textSecondary;
+    const activeBg = onPhoto ? glass.content : colors.text;
+    const activeText = onPhoto ? '#17181C' : colors.background;
+    return (
+      <View style={styles.header}>
+        <GlassButton
+          size={HEADER_CONTROL}
+          style={control}
+          hitSlop={2}
+          onPress={() => setIsFilterOpen(true)}
+          accessibilityLabel="Filters"
+        >
+          <SlidersHorizontal size={19} color={content} strokeWidth={2.2} />
+        </GlassButton>
+
+        <View
+          style={[styles.tabTrack, onPhoto ? styles.tabTrackGlass : control]}
+          accessibilityRole="tablist"
+          accessibilityLabel="Who to see"
+          onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+        >
+          {tabWidth > 0 && (
+            <Animated.View
+              style={[
+                styles.tabIndicator,
+                { width: tabWidth, backgroundColor: activeBg, transform: [{ translateX: indicatorTranslateX }] },
+              ]}
+            />
+          )}
+          {TABS.map((tab, index) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={styles.tabButton}
+                onPress={() => handleTabPress(tab.key, index)}
+                activeOpacity={0.8}
+                hitSlop={{ top: 4, bottom: 4 }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={tab.label}
               >
-                <View style={[styles.tabTrack, { backgroundColor: isDark ? colors.border + '40' : '#f3f4f6' }]}>
-                  {/* Sliding indicator */}
-                  <Animated.View
-                    style={[
-                      styles.tabIndicator,
-                      {
-                        width: TAB_WIDTH - 4,
-                        backgroundColor: colors.primary,
-                        transform: [{ translateX: indicatorTranslateX }],
-                      },
-                    ]}
-                  />
+                <Text
+                  style={[styles.tabLabel, isActive ? styles.tabLabelActive : null, { color: isActive ? activeText : inactive }]}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
-                  {/* Tab buttons */}
-                  {TABS.map((tab, index) => {
-                    const isActive = activeTab === tab.key;
-                    const IconComponent = tab.icon;
-                    return (
-                      <TouchableOpacity
-                        key={tab.key}
-                        style={[styles.tabButton, { width: TAB_WIDTH }]}
-                        onPress={() => handleTabPress(tab.key, index)}
-                        activeOpacity={0.8}
-                      >
-                        <IconComponent
-                          size={13}
-                          color={isActive ? '#ffffff' : colors.textSecondary}
-                          strokeWidth={2.5}
-                        />
-                        <Text
-                          style={[
-                            styles.tabLabel,
-                            {
-                              color: isActive ? '#ffffff' : colors.textSecondary,
-                              fontWeight: isActive ? '700' : '500',
-                            },
-                          ]}
-                        >
-                          {tab.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </ScrollView>
-            </View>
-
-            {/* Boost Section (Far Right) */}
-            <View style={styles.headerRight}>
-              <BoostButton
-                isActive={isBoostActive}
-                isChecking={isCheckingBoost}
-                size={30}
-                onPress={async () => {
-                  if (isCheckingBoost) return;
-                  setIsCheckingBoost(true);
-                  try {
-                    const result = await refetchBoost();
-                    const data = result.data;
-                    if (data && (data.is_boosted || data.boost_amount > 0)) {
-                      setIsActivateBoostOpen(true);
-                    } else {
-                      setIsBoostOpen(true);
-                    }
-                  } catch (error) {
-                    console.error('[HomeScreen] Failed to check boost availability:', error);
-                    setIsBoostOpen(true);
-                  } finally {
-                    setIsCheckingBoost(false);
-                  }
-                }}
-              />
-            </View>
-          </View>
-        </ScreenWithHeader>
-      )}
-
-      <View style={[styles.content, { backgroundColor: colors.background }]}>
-        {activeTab === 'user' ? (
-          <UserSwipeDeck
-            filters={filters}
-            isDetailMode={isDetailMode}
-            setIsDetailMode={setIsDetailMode}
-            onOpenSubscription={() => setIsSubscriptionOpen(true)}
-          />
-        ) : (
-          <GroupSwipeDeck
-            filters={filters}
-            isDetailMode={isDetailMode}
-            setIsDetailMode={setIsDetailMode}
-            onOpenSubscription={() => setIsSubscriptionOpen(true)}
-          />
-        )}
+        <BoostButton
+          isActive={isBoostActive}
+          isChecking={isCheckingBoost}
+          size={HEADER_CONTROL}
+          tone={onPhoto ? 'glass' : 'surface'}
+          onPress={handleBoostPress}
+        />
       </View>
+    );
+  };
 
-      <AdsModal 
-        isVisible={isAdsModalOpen} 
-        onClose={() => setIsAdsModalOpen(false)} 
+  const deckProps = {
+    filters,
+    isDetailMode,
+    setIsDetailMode,
+    onOpenSubscription: () => setIsSubscriptionOpen(true),
+    header: renderHeader,
+  };
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
+      {activeTab === 'user' ? <UserSwipeDeck {...deckProps} /> : <GroupSwipeDeck {...deckProps} />}
+
+      <AdsModal
+        isVisible={isAdsModalOpen}
+        onClose={() => setIsAdsModalOpen(false)}
       />
 
       <FilterModal
@@ -325,70 +314,48 @@ export default function HomeScreen() {
           setIsBoostOpen(true);
         }}
       />
-    </ScreenLayout>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    height: 54,
-    zIndex: 10,
-    overflow: 'visible',
+    gap: 8,
   },
-  headerContainer: {
-    zIndex: 10,
-    overflow: 'visible',
-  },
-  centerTabsContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 4,
-  },
-  tabsScrollContent: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 4,
-  },
-  filterBtn: {
-    // padding: 8,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    zIndex: 10,
-    overflow: 'visible',
-  },
-  // Tab bar styles
   tabTrack: {
+    flex: 1,
     flexDirection: 'row',
-    borderRadius: 20,
-    padding: 2,
-    position: 'relative',
-    height: 32,
+    padding: TRACK_PADDING,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  tabTrackGlass: {
+    backgroundColor: glass.background,
+    borderColor: glass.border,
   },
   tabIndicator: {
     position: 'absolute',
-    top: 2,
-    bottom: 2,
-    borderRadius: 18,
+    top: TRACK_PADDING,
+    bottom: TRACK_PADDING,
+    left: TRACK_PADDING,
+    borderRadius: 999,
   },
   tabButton: {
-    height: '100%',
-    flexDirection: 'row',
+    flex: 1,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    zIndex: 1,
+    paddingHorizontal: 4,
   },
   tabLabel: {
-    fontSize: 11,
+    ...font('semibold', 14),
   },
-  content: {
-    flex: 1,
+  tabLabelActive: {
+    ...font('extrabold', 14),
   },
 });

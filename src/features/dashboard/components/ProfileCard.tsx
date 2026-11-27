@@ -1,39 +1,44 @@
-import React, { useEffect, useState } from 'react';
-import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BadgeCheck, ChevronUp, Heart, Languages, MapPin, Ruler, Sparkles } from 'lucide-react-native';
+import { BadgeCheck, MapPin, Sparkles } from 'lucide-react-native';
 
 import { Profile } from '../../../shared/types/profile';
 import { getImageSource } from '../../../shared/utils/image';
-import { FactKind, factsFor, placeOf } from './profileFacts';
-
-const { height: screenHeight } = Dimensions.get('window');
-// Leaves room below for the cards peeking behind and the action buttons.
-const CARD_HEIGHT = screenHeight * 0.72;
-
-const ICONS: Partial<Record<FactKind, React.ReactNode>> = {
-  looking: <Heart size={13} color="#fff" />,
-  height: <Ruler size={13} color="#fff" />,
-  languages: <Languages size={13} color="#fff" />,
-};
+import { GlassChip } from '../../../shared/components/ui/Glass';
+import { darkColors, font, glass } from '../../../shared/theme/theme';
+import { useUserStore } from '../../../store/useUserStore';
+import { factsFor, placeOf } from './profileFacts';
+import { CARD_ACTIONS_SPACE, CARD_HEADER_SPACE } from '../deck/SwipeDeck';
 
 interface ProfileCardProps {
   profile: Profile;
-  onToggleDetail?: (isDetailMode: boolean, config?: { hideActions?: boolean }) => void;
+  /** The card fills the deck: its height comes from the space the deck has. */
+  height: number;
+  onToggleDetail?: (isDetailMode: boolean) => void;
 }
 
 /**
- * A person in the deck: their photos (tap the left or right side to browse),
- * then name, age, where they are and a few facts as chips. Tapping the lower
- * part or the arrow opens the full profile.
+ * A person in the deck: their photos fill the card (tap the left or right side
+ * to browse), with name, age, a few facts as chips and the start of their bio
+ * at the bottom. Tapping that part opens the full profile. The deck's header
+ * and choices are drawn over the top and bottom of the card.
  */
-export default function ProfileCard({ profile, onToggleDetail }: ProfileCardProps) {
+export default function ProfileCard({ profile, height, onToggleDetail }: ProfileCardProps) {
   const [photo, setPhoto] = useState(0);
   const photos = profile.photos ?? [];
   const verified = !!(profile.verifiedAt || profile.verified);
-  const chips = factsFor(profile);
+  const facts = factsFor(profile);
   const place = placeOf(profile);
-  const open = () => onToggleDetail?.(true, { hideActions: true });
+  const heightFact = facts.find((f) => f.kind === 'height');
+  const lookingFact = facts.find((f) => f.kind === 'looking');
+  const myInterests = useUserStore((s) => s.userData.interests);
+  // Profile interests are "icon name", built the same way by the mapper.
+  const shared = useMemo(() => {
+    const mine = new Set((myInterests ?? []).map((i) => `${i.icon ?? ''} ${i.name}`.trim()));
+    return (profile.interests ?? []).filter((i) => mine.has(i));
+  }, [myInterests, profile.interests]);
+  const open = () => onToggleDetail?.(true);
 
   // A new person starts at their first photo; their other photos load ahead.
   useEffect(() => {
@@ -45,21 +50,20 @@ export default function ProfileCard({ profile, onToggleDetail }: ProfileCardProp
   }, [profile.id]);
 
   return (
-    <View style={styles.card} collapsable={false}>
+    <View style={[styles.card, { height }]} collapsable={false}>
       <Image key={`${profile.id}-${photo}`} source={getImageSource(photos[photo])} style={styles.image} />
+
+      <LinearGradient
+        colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']}
+        style={styles.shadeTop}
+        pointerEvents="none"
+      />
 
       {photos.length > 1 && (
         <View style={styles.progress} pointerEvents="none">
           {photos.map((_, i) => (
             <View key={i} style={[styles.segment, i === photo && styles.segmentActive]} />
           ))}
-        </View>
-      )}
-
-      {profile.isPlusMember && (
-        <View style={styles.plus} pointerEvents="none">
-          <Sparkles size={12} color="#fff" />
-          <Text style={styles.plusText}>PLUS</Text>
         </View>
       )}
 
@@ -70,21 +74,23 @@ export default function ProfileCard({ profile, onToggleDetail }: ProfileCardProp
             style={styles.half}
             activeOpacity={1}
             onPress={() => setPhoto((p) => Math.max(0, p - 1))}
+            accessibilityRole="button"
             accessibilityLabel="Previous photo"
           />
           <TouchableOpacity
             style={styles.half}
             activeOpacity={1}
             onPress={() => setPhoto((p) => Math.min(photos.length - 1, p + 1))}
+            accessibilityRole="button"
             accessibilityLabel="Next photo"
           />
         </View>
       )}
 
       <LinearGradient
-        colors={['transparent', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.85)']}
-        locations={[0, 0.35, 1]}
-        style={styles.shade}
+        colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)']}
+        locations={[0, 0.32, 1]}
+        style={styles.shadeBottom}
         pointerEvents="none"
       />
 
@@ -96,45 +102,42 @@ export default function ProfileCard({ profile, onToggleDetail }: ProfileCardProp
         accessibilityRole="button"
         accessibilityLabel={`Open ${profile.name}'s profile`}
       >
-        <View style={styles.nameRow}>
-          <View style={styles.nameBlock}>
-            <Text style={styles.name} numberOfLines={1}>
-              {profile.name}
-              {profile.age > 0 && <Text style={styles.age}> {profile.age}</Text>}
-            </Text>
-            {verified && <BadgeCheck size={24} color="#fff" fill="#3b82f6" style={styles.verified} />}
-          </View>
-          <View style={styles.more}>
-            <ChevronUp size={22} color="#111827" strokeWidth={2.5} />
-          </View>
-        </View>
-
-        {!!place && (
-          <View style={styles.placeRow}>
-            <MapPin size={14} color="rgba(255,255,255,0.85)" />
-            <Text style={styles.place} numberOfLines={1}>
-              {place}
-            </Text>
+        {profile.isPlusMember && (
+          <View style={styles.plus}>
+            <Sparkles size={12} color={glass.content} />
+            <Text style={styles.plusText}>PLUS</Text>
           </View>
         )}
+
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {profile.name}
+            {profile.age > 0 && <Text style={styles.age}>  {profile.age}</Text>}
+          </Text>
+          {verified && (
+            <BadgeCheck size={24} color={glass.content} fill={darkColors.crush} accessibilityLabel="Verified" />
+          )}
+        </View>
+
+        <View style={styles.chips}>
+          {!!place && (
+            <GlassChip icon={<MapPin size={13} color={glass.content} />} label={place} style={styles.chip} />
+          )}
+          {heightFact && <GlassChip label={heightFact.label} style={styles.chip} />}
+          {lookingFact && <GlassChip label={lookingFact.label} style={styles.chip} />}
+          {shared.length > 0 && (
+            <GlassChip
+              tone="shared"
+              label={`Both like ${shared[0]}${shared.length > 1 ? ` +${shared.length - 1}` : ''}`}
+              style={styles.chip}
+            />
+          )}
+        </View>
 
         {!!profile.bio && (
           <Text style={styles.bio} numberOfLines={2}>
-            {profile.bio}
+            {`“${profile.bio}”`}
           </Text>
-        )}
-
-        {chips.length > 0 && (
-          <View style={styles.chips}>
-            {chips.map((c) => (
-              <View key={c.key} style={styles.chip}>
-                {ICONS[c.kind]}
-                <Text style={styles.chipText} numberOfLines={1}>
-                  {c.label}
-                </Text>
-              </View>
-            ))}
-          </View>
         )}
       </TouchableOpacity>
     </View>
@@ -143,8 +146,8 @@ export default function ProfileCard({ profile, onToggleDetail }: ProfileCardProp
 
 const styles = StyleSheet.create({
   card: {
-    height: CARD_HEIGHT,
-    backgroundColor: '#1f2937',
+    // Shown while the photo loads; photos look the same in both themes.
+    backgroundColor: darkColors.surface2,
   },
   image: {
     ...StyleSheet.absoluteFillObject,
@@ -152,11 +155,18 @@ const styles = StyleSheet.create({
     height: '100%',
     resizeMode: 'cover',
   },
+  shadeTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 150,
+  },
   progress: {
     position: 'absolute',
-    top: 10,
-    left: 12,
-    right: 12,
+    top: CARD_HEADER_SPACE,
+    left: 20,
+    right: 20,
     flexDirection: 'row',
     gap: 4,
   },
@@ -164,15 +174,41 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 3,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.4)',
   },
   segmentActive: {
-    backgroundColor: '#fff',
+    backgroundColor: glass.content,
+  },
+  browse: {
+    position: 'absolute',
+    top: CARD_HEADER_SPACE,
+    left: 0,
+    right: 0,
+    bottom: '45%',
+    flexDirection: 'row',
+  },
+  half: {
+    flex: 1,
+  },
+  shadeBottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '62%',
+  },
+  info: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 18,
+    paddingTop: 24,
+    paddingBottom: CARD_ACTIONS_SPACE,
+    gap: 10,
   },
   plus: {
-    position: 'absolute',
-    top: 22,
-    right: 14,
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -182,109 +218,35 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(124,58,237,0.9)',
   },
   plusText: {
-    color: '#fff',
-    fontSize: 11,
-    fontWeight: '800',
+    ...font('extrabold', 11),
+    color: glass.content,
     letterSpacing: 1,
-  },
-  browse: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: '45%',
-    flexDirection: 'row',
-  },
-  half: {
-    flex: 1,
-  },
-  shade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '55%',
-  },
-  info: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 20,
-    paddingTop: 40,
-    paddingBottom: 20,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
-  nameBlock: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    gap: 8,
   },
   name: {
+    ...font('extrabold', 32, 38),
     flexShrink: 1,
-    color: '#fff',
-    fontSize: 30,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+    color: glass.content,
+    letterSpacing: -0.6,
   },
   age: {
-    fontSize: 26,
-    fontWeight: '400',
-  },
-  verified: {
-    marginLeft: 8,
-  },
-  more: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  placeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 4,
-  },
-  place: {
-    flexShrink: 1,
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  bio: {
-    marginTop: 10,
-    color: 'rgba(255,255,255,0.92)',
-    fontSize: 15,
-    lineHeight: 21,
+    ...font('regular', 28),
+    letterSpacing: 0,
   },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
+    gap: 6,
   },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
     maxWidth: '100%',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.35)',
   },
-  chipText: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '600',
+  bio: {
+    ...font('regular', 15, 21),
+    color: 'rgba(255,255,255,0.95)',
   },
 });

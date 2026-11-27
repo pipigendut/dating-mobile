@@ -6,6 +6,7 @@ import { userService } from '../../../services/api/user';
 import { useChatStore } from '../../../store/useChatStore';
 import { useToastStore } from '../../../store/useToastStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 
 const activeStatusKey = ['users', 'active-status'];
 
@@ -15,7 +16,7 @@ const activeStatusKey = ['users', 'active-status'];
  * theirs from the user.
  */
 export function ActiveStatusRow() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: activeStatusKey, queryFn: userService.getActiveStatus });
   const showActive = data?.show_active ?? true;
@@ -54,8 +55,8 @@ export function ActiveStatusRow() {
         value={showActive}
         onValueChange={(val) => mutation.mutate(val)}
         disabled={!data || mutation.isPending}
-        trackColor={{ false: isDark ? '#3f3f3f' : '#e5e7eb', true: colors.primary + '40' }}
-        thumbColor={showActive ? colors.primary : '#9ca3af'}
+        trackColor={{ false: colors.surface2, true: colors.primarySoft }}
+        thumbColor={showActive ? colors.primary : colors.textSecondary}
         accessibilityLabel="Show when I'm active"
       />
     </View>
@@ -82,11 +83,9 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   label: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...font('semibold', 15),
   },
   description: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...font('regular', 12, 16),
   },
 });

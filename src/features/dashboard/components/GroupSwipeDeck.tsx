@@ -14,6 +14,8 @@ interface GroupSwipeDeckProps {
   isDetailMode: boolean;
   setIsDetailMode: (mode: boolean) => void;
   onOpenSubscription?: () => void;
+  /** The screen's controls, drawn over the top of the card. */
+  header?: (onPhoto: boolean) => React.ReactNode;
 }
 
 export default function GroupSwipeDeck({
@@ -21,6 +23,7 @@ export default function GroupSwipeDeck({
   isDetailMode,
   setIsDetailMode,
   onOpenSubscription,
+  header,
 }: GroupSwipeDeckProps) {
   const { userData } = useUserStore();
   const { group, setGroup } = useGroupStore();
@@ -85,8 +88,9 @@ export default function GroupSwipeDeck({
       isDetailMode={isDetailMode}
       setIsDetailMode={setIsDetailMode}
       onOpenSubscription={onOpenSubscription}
-      renderCard={(card, onToggleDetail) => (
-        <GroupCard profile={card} onToggleDetail={onToggleDetail} />
+      header={header}
+      renderCard={(card, onToggleDetail, height) => (
+        <GroupCard profile={card} height={height} onToggleDetail={onToggleDetail} />
       )}
     />
   );

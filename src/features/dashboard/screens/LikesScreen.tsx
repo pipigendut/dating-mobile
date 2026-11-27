@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, Image, FlatList, TouchableOpacity, Dimensions, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, Image, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, StatusBar, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Star, X, Clock, CheckCircle2, Zap } from 'lucide-react-native';
+import { Star, X, Clock, CheckCircle2, Zap, Crown, Lock } from 'lucide-react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { swipeService, IncomingLikeResponse, SentLikeResponse } from '../../../services/api/swipe';
-import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
-import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
-import { spacing } from '../../../shared/theme/theme';
+import { Colors, font, glass, radius } from '../../../shared/theme/theme';
 import { useLikesReceived, useLikesSent } from '../hooks/useLikes';
 import { useSubscriptionStatus } from '../../../services/api/monetization';
 import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal';
@@ -14,6 +13,7 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import GroupGridPhoto from '../components/GroupLikeGrid';
+import { placeOfGroup } from '../components/groupFacts';
 import { useUserStore } from '../../../store/useUserStore';
 import ExpandedProfileModal from '../components/ExpandedProfileModal';
 import { useConfirmBlock } from '../../../shared/hooks/useConfirmBlock';
@@ -24,13 +24,16 @@ import { mapEntityToProfile } from '../../../utils/userMapper';
 import { useNavigation } from '@react-navigation/native';
 import { chatApi } from '../../../services/api/chat';
 import { useChatStore } from '../../../store/useChatStore';
+import { useTabBarSpace, useHideTabBar } from '../../../app/navigation/FloatingTabBar';
 
-const { width } = Dimensions.get('window');
-const columnWidth = (width - spacing.md * 2 - 16) / 2;
+const GUTTER = 10;
+const TILE_HEIGHT = 250;
+/** The boost badge sits on a photo, so it keeps the bright amber in both themes. */
+const BOOST_ON_PHOTO = '#FCD34D';
 
 type TabType = 'incoming' | 'sent';
 
-const CountdownTimer = ({ expiresAt, colors }: { expiresAt: string, colors: any }) => {
+const CountdownTimer = ({ expiresAt, colors }: { expiresAt: string, colors: Colors }) => {
   const [timeLeft, setTimeLeft] = useState('');
 
   useEffect(() => {
@@ -52,18 +55,21 @@ const CountdownTimer = ({ expiresAt, colors }: { expiresAt: string, colors: any 
     return () => clearInterval(timer);
   }, [expiresAt]);
 
+  const color = timeLeft === 'Expired' ? colors.error : colors.textSecondary;
   return (
     <View style={styles.countdownContainer}>
-      <Clock size={12} color={timeLeft === 'Expired' ? '#ef4444' : colors.textSecondary} />
-      <Text style={[styles.sentTime, { color: timeLeft === 'Expired' ? '#ef4444' : colors.textSecondary, marginLeft: 4 }]}>
-        {timeLeft}
-      </Text>
+      <Clock size={12} color={color} />
+      <Text style={[styles.sentTime, { color }]}>{timeLeft}</Text>
     </View>
   );
 };
 
 export default function LikesScreen() {
   const { colors, isDark } = useTheme();
+  const tabBarSpace = useTabBarSpace();
+  const { width } = useWindowDimensions();
+  const tileWidth = (width - GUTTER * 3) / 2;
+  const likesCount = useChatStore((s) => s.likesSummary?.count ?? 0);
   const navigation = useNavigation<any>();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>('incoming');
@@ -103,6 +109,7 @@ export default function LikesScreen() {
 
   const [selectedProfile, setSelectedProfile] = useState<{ profile: Profile; swiperEntityId: string } | null>(null);
   const [isDetailMode, setIsDetailMode] = useState(false);
+  useHideTabBar(isDetailMode);
   const confirmBlock = useConfirmBlock();
   const openReport = useReportStore((state) => state.open);
   const [matchData, setMatchData] = useState<{
@@ -204,10 +211,12 @@ export default function LikesScreen() {
       latitude: userData.latitude || 0,
       longitude: userData.longitude || 0
     });
+    const name = profile ? (profile.age > 0 ? `${profile.name}, ${profile.age}` : profile.name) : '';
+    const place = profile ? placeOfGroup(profile) : '';
 
     return (
       <TouchableOpacity
-        style={[styles.likeCard, { backgroundColor: colors.border }]}
+        style={[styles.tile, { width: tileWidth, backgroundColor: colors.surface2 }]}
         onPress={() => {
           if (isUnlocked && profile) {
             setSelectedProfile({ profile, swiperEntityId: item.target_entity_id });
@@ -216,32 +225,57 @@ export default function LikesScreen() {
             setShowSubscription(true);
           }
         }}
-        activeOpacity={isUnlocked ? 0.7 : 1}
+        activeOpacity={isUnlocked ? 0.85 : 1}
+        accessibilityRole="button"
+        accessibilityLabel={
+          isUnlocked
+            ? `${name}${item.is_crush ? ', sent you a crush' : ''}. Open profile`
+            : `Someone liked you${item.is_crush ? ' with a crush' : ''}. Upgrade to see who`
+        }
       >
         {profile?.type === 'group' && profile?.members ? (
           <GroupGridPhoto
             members={profile.members}
-            style={styles.likePhoto}
+            style={StyleSheet.absoluteFill}
             blurRadius={isUnlocked ? 0 : 50}
           />
         ) : (
           <Image
             source={getImageSource(profile?.photos?.[0], DEFAULT_IMAGES.USER_AVATAR)}
-            style={styles.likePhoto}
+            style={StyleSheet.absoluteFill}
             blurRadius={isUnlocked ? 0 : 50}
           />
         )}
-        <View style={styles.overlay} />
+
+        {isUnlocked ? (
+          <>
+            <LinearGradient
+              colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)']}
+              locations={[0, 0.32, 1]}
+              style={styles.tileShade}
+              pointerEvents="none"
+            />
+            <View style={styles.tileInfo} pointerEvents="none">
+              <Text style={styles.tileName} numberOfLines={1}>{name}</Text>
+              {!!place && <Text style={styles.tilePlace} numberOfLines={1}>{place}</Text>}
+            </View>
+          </>
+        ) : (
+          <View style={styles.lockOverlay} pointerEvents="none">
+            <Lock size={26} color={glass.content} />
+            <Text style={styles.lockText}>Liked you</Text>
+          </View>
+        )}
 
         {item.is_crush && (
-          <View style={styles.crushBadge}>
-            <Star size={12} color="white" fill="white" />
-            <Text style={styles.crushText}>Crush</Text>
+          <View style={[styles.crushChip, { backgroundColor: colors.crush }]}>
+            <Star size={12} color="#FFFFFF" fill="#FFFFFF" />
+            <Text style={styles.crushChipText}>Crush</Text>
           </View>
         )}
         {item.is_boosted && (
           <View style={styles.boostBadge}>
-            <Zap size={14} color="#a855f7" fill="#a855f7" />
+            <Zap size={14} color={BOOST_ON_PHOTO} fill={BOOST_ON_PHOTO} />
           </View>
         )}
       </TouchableOpacity>
@@ -259,37 +293,39 @@ export default function LikesScreen() {
         {profile?.type === 'group' && profile?.members ? (
           <GroupGridPhoto
             members={profile.members}
-            style={[styles.sentPhoto, { backgroundColor: colors.border }]}
+            style={[styles.sentPhoto, { backgroundColor: colors.surface2 }]}
           />
         ) : (
           <Image
             source={getImageSource(profile?.photos?.[0], DEFAULT_IMAGES.USER_AVATAR)}
-            style={[styles.sentPhoto, { backgroundColor: colors.border }]}
+            style={[styles.sentPhoto, { backgroundColor: colors.surface2 }]}
           />
         )}
         <View style={styles.sentInfo}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={styles.sentNameRow}>
             <Text style={[styles.sentName, { color: colors.text }]} numberOfLines={1}>
               {profile?.name}, {profile?.age || ''}
             </Text>
             {!!(profile?.verified) && (
-              <CheckCircle2 size={16} color="#3b82f6" fill="#e8e8e8ff" style={{ marginLeft: 4 }} />
+              <CheckCircle2 size={16} color={colors.white} fill={colors.crush} />
             )}
             {item.is_crush && (
-              <View style={[styles.crushBadgeSmall, { backgroundColor: colors.primary, marginLeft: 8 }]}>
-                <Star size={10} color="white" fill="white" />
-                <Text style={styles.crushTextSmall}>Crush</Text>
+              <View style={[styles.crushChipSmall, { backgroundColor: colors.crush }]}>
+                <Star size={10} color="#FFFFFF" fill="#FFFFFF" />
+                <Text style={styles.crushChipSmallText}>Crush</Text>
               </View>
             )}
           </View>
           <CountdownTimer expiresAt={item.expires_at} colors={colors} />
         </View>
         <TouchableOpacity
-          style={[styles.unlikeButton, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fff1f2' }]}
+          style={[styles.unlikeButton, { backgroundColor: colors.primarySoft }]}
           onPress={() => profile && unlikeMutation.mutate({ targetEntityId: profile.id, swiperEntityId: item.swiper_entity_id })}
           disabled={unlikeMutation.isPending}
+          accessibilityRole="button"
+          accessibilityLabel={`Take back your like for ${profile?.name || 'this person'}`}
         >
-          <X size={20} color={colors.primary} />
+          <X size={20} color={colors.primaryText} />
         </TouchableOpacity>
       </View>
     );
@@ -297,32 +333,85 @@ export default function LikesScreen() {
 
   const isLoading = activeTab === 'incoming' ? isLoadingIncoming : isLoadingSent;
 
+  const tabs: { id: TabType; label: string }[] = [
+    { id: 'incoming', label: likesCount > 0 ? `Likes you · ${likesCount}` : 'Likes you' },
+    { id: 'sent', label: 'Likes sent' },
+  ];
+
+  const premiumCard = (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={() => setShowSubscription(true)}
+      style={[styles.premiumCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      accessibilityRole="button"
+      accessibilityLabel="See who likes you. Upgrade to Premium"
+    >
+      {isDark && (
+        <LinearGradient
+          colors={['#2A1416', colors.surface]}
+          locations={[0, 0.7]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+      )}
+      <View style={[styles.crownTile, { backgroundColor: isDark ? 'rgba(252, 211, 77, 0.14)' : 'rgba(180, 83, 9, 0.12)' }]}>
+        <Crown size={22} color={colors.amber} fill={colors.amber} />
+      </View>
+      <View style={styles.premiumText}>
+        <Text style={[styles.premiumTitle, { color: colors.text }]}>See who likes you</Text>
+        <Text style={[styles.premiumSubtitle, { color: colors.textSecondary }]}>
+          Match with them in one tap, with Premium.
+        </Text>
+      </View>
+      <View style={[styles.upgradePill, { backgroundColor: colors.primary }]}>
+        <Text style={styles.upgradeText}>Upgrade</Text>
+      </View>
+    </TouchableOpacity>
+  );
+
+  const listFooter = (fetching: boolean) => (
+    <View style={{ height: tabBarSpace }}>
+      {fetching && <ActivityIndicator size="small" color={colors.primary} style={styles.footerSpinner} />}
+    </View>
+  );
+
   return (
-    <ScreenLayout>
-      <ScreenWithHeader>
-        <View style={[styles.tabBar, { backgroundColor: colors.surface }]}>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'incoming' && styles.activeTab]}
-            onPress={() => setActiveTab('incoming')}
-          >
-            <Text style={[
-              styles.tabText,
-              { color: activeTab === 'incoming' ? colors.primary : colors.textSecondary }
-            ]}>Likes You</Text>
-            {activeTab === 'incoming' && <View style={[styles.activeIndicator, { backgroundColor: colors.primary }]} />}
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'sent' && styles.activeTab]}
-            onPress={() => setActiveTab('sent')}
-          >
-            <Text style={[
-              styles.tabText,
-              { color: activeTab === 'sent' ? colors.primary : colors.textSecondary }
-            ]}>Likes Sent</Text>
-            {activeTab === 'sent' && <View style={[styles.activeIndicator, { backgroundColor: colors.primary }]} />}
-          </TouchableOpacity>
+    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Likes</Text>
+        <View
+          accessibilityRole="tablist"
+          style={[
+            styles.segment,
+            // A white pill on a white track would vanish in light mode.
+            { backgroundColor: isDark ? colors.surface : colors.surface2, borderColor: colors.border },
+          ]}
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                style={[styles.segmentTab, active && styles.segmentTabActive]}
+                onPress={() => setActiveTab(tab.id)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={tab.label}
+              >
+                <Text
+                  style={active ? styles.segmentTextActive : [styles.segmentText, { color: colors.textSecondary }]}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
-      </ScreenWithHeader>
+      </View>
 
       {isLoading && !refreshing ? (
         <View style={styles.loadingContainer}>
@@ -335,31 +424,26 @@ export default function LikesScreen() {
           renderItem={renderIncomingItem}
           keyExtractor={(item) => item.entity.id}
           numColumns={2}
+          columnWrapperStyle={styles.gridRow}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
           contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
           onEndReached={() => {
             if (hasNextIncoming && !isFetchingNextPageIncoming) {
               fetchNextIncoming();
             }
           }}
           onEndReachedThreshold={0.5}
+          ListHeaderComponent={isUnlocked ? null : premiumCard}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={[styles.emptyTitle, { color: colors.text }]}>Nothing to see yet</Text>
               <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>When people like you, they’ll appear here.</Text>
             </View>
           }
-          ListFooterComponent={
-            <View>
-              {isFetchingNextPageIncoming && (
-                <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: 10 }} />
-              )}
-              {/* Spacer for floating banner */}
-              <View style={{ height: 100 }} />
-            </View>
-          }
+          ListFooterComponent={listFooter(isFetchingNextPageIncoming)}
         />
       ) : (
         <FlatList
@@ -371,6 +455,7 @@ export default function LikesScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
           contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
           onEndReached={() => {
             if (hasNextSent && !isFetchingNextPageSent) {
               fetchNextSent();
@@ -383,41 +468,8 @@ export default function LikesScreen() {
               <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>You haven’t liked anyone yet. Start swiping!</Text>
             </View>
           }
-          ListFooterComponent={
-            isFetchingNextPageSent ? (
-              <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: 10 }} />
-            ) : null
-          }
+          ListFooterComponent={listFooter(isFetchingNextPageSent)}
         />
-      )}
-
-      {activeTab === 'incoming' && !isUnlocked && (
-        <View style={styles.floatingPremiumBanner}>
-          <TouchableOpacity
-            activeOpacity={0.9}
-            onPress={() => setShowSubscription(true)}
-            style={styles.floatingPremiumTouchable}
-          >
-            <LinearGradient
-              colors={[colors.primary, '#db2777']}
-              style={styles.premiumCardFloating}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-            >
-              <View style={styles.floatingPremiumContent}>
-                <View>
-                  <Text style={[styles.premiumTitleSmall, { color: 'white' }]}>Premium</Text>
-                  <Text style={[styles.premiumSubtitleSmall, { color: 'rgba(255,255,255,0.9)' }]}>
-                    See who likes you
-                  </Text>
-                </View>
-                <View style={styles.premiumBadgeSmall}>
-                  <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>X4</Text>
-                </View>
-              </View>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
       )}
 
       <SubscriptionModal
@@ -475,33 +527,47 @@ export default function LikesScreen() {
           }
         }}
       />
-    </ScreenLayout>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  tabBar: {
+  screen: {
     flex: 1,
+  },
+  header: {
+    paddingTop: 20,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 14,
+  },
+  title: {
+    ...font('extrabold', 28, 34),
+    letterSpacing: -0.5,
+  },
+  segment: {
     flexDirection: 'row',
+    padding: 4,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+  },
+  segmentTab: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: radius.pill,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
   },
-  tab: {
-    paddingVertical: 9,
-    marginRight: spacing.lg,
-    position: 'relative',
+  segmentTabActive: {
+    backgroundColor: '#FFFFFF',
   },
-  activeTab: {},
-  tabText: {
-    fontSize: 16,
-    fontWeight: '600',
+  segmentText: {
+    ...font('semibold', 14),
   },
-  activeIndicator: {
-    position: 'absolute',
-    bottom: -1,
-    left: 0,
-    right: 0,
-    height: 3,
-    borderRadius: 3,
+  segmentTextActive: {
+    ...font('extrabold', 14),
+    color: '#17181C',
   },
   loadingContainer: {
     flex: 1,
@@ -509,8 +575,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   listContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingHorizontal: GUTTER,
+    gap: GUTTER,
+  },
+  gridRow: {
+    gap: GUTTER,
+  },
+  footerSpinner: {
+    marginVertical: 10,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -518,83 +590,124 @@ const styles = StyleSheet.create({
     marginTop: 100,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: spacing.xs,
+    ...font('extrabold', 20, 26),
+    marginBottom: 4,
   },
   emptySubtitle: {
-    fontSize: 16,
+    ...font('regular', 15, 21),
     textAlign: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 32,
   },
-  likeCard: {
-    width: columnWidth,
-    aspectRatio: 3 / 4,
-    borderRadius: 16,
+  premiumCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 14,
+    paddingLeft: 16,
+    paddingRight: 14,
+    borderRadius: radius.section,
+    borderWidth: 1,
     overflow: 'hidden',
-    marginBottom: spacing.sm,
-    marginHorizontal: 4,
   },
-  likePhoto: {
-    width: '100%',
-    height: '100%',
-  },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.1)',
-  },
-  crushBadge: {
-    position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
-    flexDirection: 'row',
+  crownTile: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
-    backgroundColor: '#3b82f6',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: 12,
-    gap: 4,
+    justifyContent: 'center',
   },
-  crushBadgeSmall: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
+  premiumText: {
+    flex: 1,
     gap: 2,
   },
-  crushText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: 'white',
+  premiumTitle: {
+    ...font('extrabold', 15, 20),
   },
-  crushTextSmall: {
-    fontSize: 9,
-    fontWeight: 'bold',
-    color: 'white',
+  premiumSubtitle: {
+    ...font('regular', 13, 18),
+  },
+  upgradePill: {
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  upgradeText: {
+    ...font('extrabold', 14),
+    color: '#FFFFFF',
+  },
+  tile: {
+    height: TILE_HEIGHT,
+    borderRadius: radius.section,
+    overflow: 'hidden',
+  },
+  tileShade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '50%',
+  },
+  tileInfo: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+  },
+  tileName: {
+    ...font('extrabold', 17, 22),
+    color: glass.content,
+  },
+  tilePlace: {
+    ...font('medium', 12, 16),
+    color: glass.contentSecondary,
+  },
+  lockOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 16, 19, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  lockText: {
+    ...font('bold', 13),
+    color: glass.content,
+  },
+  crushChip: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    height: 26,
+    paddingHorizontal: 11,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  crushChipText: {
+    ...font('bold', 12),
+    color: '#FFFFFF',
   },
   boostBadge: {
     position: 'absolute',
-    bottom: spacing.sm,
-    left: spacing.sm,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    padding: 6,
-    borderRadius: 12,
+    top: 10,
+    right: 10,
+    width: 30,
+    height: 30,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: glass.background,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: glass.border,
   },
   sentItemCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
-    padding: spacing.sm + spacing.xs,
-    marginBottom: spacing.md,
+    borderRadius: radius.section,
+    padding: 12,
     borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
   sentPhoto: {
     width: 60,
@@ -603,114 +716,42 @@ const styles = StyleSheet.create({
   },
   sentInfo: {
     flex: 1,
-    marginLeft: spacing.md,
+    marginLeft: 14,
+  },
+  sentNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   sentName: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    ...font('extrabold', 17, 22),
+    flexShrink: 1,
+  },
+  crushChipSmall: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 7,
+    height: 20,
+    borderRadius: radius.pill,
+    gap: 3,
+  },
+  crushChipSmallText: {
+    ...font('bold', 10),
+    color: '#FFFFFF',
   },
   sentTime: {
-    fontSize: 14,
+    ...font('medium', 13),
   },
   countdownContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
     marginTop: 2,
   },
   unlikeButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#fff1f2',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  premiumFooter: {
-    marginTop: spacing.md,
-  },
-  premiumCardContainer: {
-    marginVertical: spacing.md,
-    position: 'relative',
-  },
-  premiumCard: {
-    height: 80,
-    borderRadius: 24,
-    padding: spacing.lg,
-    justifyContent: 'center',
-  },
-  premiumBadge: {
-    position: 'absolute',
-    top: 15,
-    right: 15,
-    width: 40,
-    height: 40,
-    backgroundColor: 'rgba(0,0,0,0.8)',
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  premiumTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-  },
-  premiumSubtitle: {
-    fontSize: 16,
-  },
-  ctaSection: {
-    alignItems: 'center',
-    marginTop: spacing.sm,
-  },
-  ctaTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    marginBottom: spacing.sm,
-  },
-  ctaSubtitle: {
-    fontSize: 15,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
-  ctaButton: {
-    width: '100%',
-    borderRadius: 30,
-  },
-  floatingPremiumBanner: {
-    position: 'absolute',
-    bottom: spacing.sm,
-    left: spacing.md,
-    right: spacing.md,
-    zIndex: 100,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 10,
-  },
-  floatingPremiumTouchable: {
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  premiumCardFloating: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-  floatingPremiumContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  premiumTitleSmall: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  premiumSubtitleSmall: {
-    fontSize: 14,
-  },
-  premiumBadgeSmall: {
-    width: 32,
-    height: 32,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -18,7 +18,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Zap } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '../../../shared/hooks/useTheme';
+import { useTheme } from '../../hooks/useTheme';
+import { darkColors, glass } from '../../theme/theme';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -216,6 +217,8 @@ export interface BoostButtonProps {
   onPress: () => void;
   disabled?: boolean;
   size?: number;
+  /** "glass" on a photo; "surface" on the page background. */
+  tone?: 'glass' | 'surface';
 }
 
 export const BoostButton: React.FC<BoostButtonProps> = ({
@@ -223,9 +226,10 @@ export const BoostButton: React.FC<BoostButtonProps> = ({
   isChecking,
   onPress,
   disabled,
-  size = DEFAULT_SIZE
+  size = DEFAULT_SIZE,
+  tone = 'glass',
 }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const pressScale = useSharedValue(1);
   const zapScale = useSharedValue(1);
 
@@ -262,9 +266,12 @@ export const BoostButton: React.FC<BoostButtonProps> = ({
     transform: [{ scale: zapScale.value }],
   }));
 
-  const gradientColors: [string, string, string] = isActive
-    ? [COLORS.purple, COLORS.magenta, COLORS.pink]
-    : [isDark ? colors.surface : '#f3f4f6', isDark ? colors.surface : '#f3f4f6', isDark ? colors.surface : '#f3f4f6'];
+  const onPhoto = tone === 'glass';
+  const idle = onPhoto
+    ? { backgroundColor: glass.background, borderColor: glass.border }
+    : { backgroundColor: colors.surface2, borderColor: colors.border };
+  // Amber reads on the frosted dark of a photo in both themes.
+  const zapColor = onPhoto ? darkColors.amber : colors.amber;
 
   return (
     <View style={styles.container}>
@@ -281,35 +288,47 @@ export const BoostButton: React.FC<BoostButtonProps> = ({
         ))}
       </View>
 
-      <Animated.View style={[styles.btnWrapper, pressStyle, { width: wrapperSize, height: wrapperSize }]}>
+      {/* The ring draws outside the button without taking up room in the layout. */}
+      <Animated.View style={[styles.btnWrapper, pressStyle, { width: wrapperSize, height: wrapperSize, margin: -ringPad }]}>
         <PulseGlow active={isActive} />
-        <RotatingRing active={isActive} wrapperSize={wrapperSize} />
+        {isActive && <RotatingRing active={isActive} wrapperSize={wrapperSize} />}
 
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={handlePress}
           disabled={disabled || isChecking}
+          accessibilityRole="button"
+          accessibilityLabel={isActive ? 'Boost active' : 'Boost'}
+          accessibilityState={{ disabled: !!(disabled || isChecking), busy: !!isChecking }}
+          hitSlop={Math.max(0, (44 - btnSize) / 2)}
           style={[styles.touchable, { width: btnSize, height: btnSize, borderRadius: btnSize / 2 }]}
         >
-          <LinearGradient
-            colors={gradientColors}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.btnInner, { width: btnSize, height: btnSize, borderRadius: btnSize / 2 }]}
-          >
-            {isChecking ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <Animated.View style={zapStyle}>
-                <Zap
-                  size={btnSize * 0.45}
-                  color={isActive ? COLORS.white : colors.primary}
-                  fill={isActive ? COLORS.white : 'transparent'}
-                  strokeWidth={2.5}
-                />
-              </Animated.View>
-            )}
-          </LinearGradient>
+          {isActive ? (
+            <LinearGradient
+              colors={[COLORS.purple, COLORS.magenta, COLORS.pink]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.btnInner, { width: btnSize, height: btnSize, borderRadius: btnSize / 2 }]}
+            >
+              {isChecking ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Animated.View style={zapStyle}>
+                  <Zap size={btnSize * 0.45} color={COLORS.white} fill={COLORS.white} strokeWidth={2} />
+                </Animated.View>
+              )}
+            </LinearGradient>
+          ) : (
+            <View style={[styles.btnInner, styles.idle, idle, { width: btnSize, height: btnSize, borderRadius: btnSize / 2 }]}>
+              {isChecking ? (
+                <ActivityIndicator size="small" color={zapColor} />
+              ) : (
+                <Animated.View style={zapStyle}>
+                  <Zap size={btnSize * 0.45} color={zapColor} fill={zapColor} strokeWidth={1.6} />
+                </Animated.View>
+              )}
+            </View>
+          )}
         </TouchableOpacity>
       </Animated.View>
     </View>
@@ -338,6 +357,9 @@ const styles = StyleSheet.create({
   btnInner: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  idle: {
+    borderWidth: 1,
   },
 });
 

@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Modal, StatusBar } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Settings as SettingsIcon, Edit2, Shield, ChevronRight, Zap, Star, Check, CheckCircle2, Lock, Users } from 'lucide-react-native';
+import { Settings as SettingsIcon, ShieldCheck, ChevronRight, Zap, Star, Check, BadgeCheck, Lock, Users, Crown, Eye } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useUserStore } from '../../../store/useUserStore';
-import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
-import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useSubscriptionPlans } from '../../../services/api/monetization';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, glass, radius } from '../../../shared/theme/theme';
+import { GlassButton } from '../../../shared/components/ui/Glass';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
+import { Profile } from '../../../shared/types/profile';
+import { useTabBarSpace } from '../../../app/navigation/FloatingTabBar';
 
 // Modals
 import BoostModal from '../components/BoostModal';
@@ -17,10 +20,12 @@ import CrushModal from '../components/CrushModal';
 import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal';
 import VerifyAccountModal from '../components/VerifyAccountModal';
 import SettingsModal from '../components/SettingsModal';
+import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
 
 export default function ProfileScreen() {
   const navigation = useNavigation<any>();
   const { colors, isDark } = useTheme();
+  const tabBarSpace = useTabBarSpace();
   const { userData } = useUserStore();
   const { data: plans } = useSubscriptionPlans();
   const [showBoost, setShowBoost] = useState(false);
@@ -28,11 +33,46 @@ export default function ProfileScreen() {
   const [showSubscription, setShowSubscription] = useState(false);
   const [showVerify, setShowVerify] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   const boostCount = userData.consumables?.find((c) => c.itemType === 'boost')?.amount || 0;
   const crushCount = userData.consumables?.find((c) => c.itemType === 'crush')?.amount || 0;
+  const isVerified = !!userData.verifiedAt;
+  const mainPhoto = (userData.photos?.find(p => p.isMain) || userData.photos?.[0])?.url;
+  const planLabel = userData.subscription?.isActive && userData.subscription.planName
+    ? userData.subscription.planName.toUpperCase()
+    : 'FREE';
+  const canUpgrade = !userData.subscription?.isActive || userData.subscription?.planName?.toLowerCase() !== 'ultimate';
 
-  // Check if user is an admin by seeing if they can load the admin configs
+  const tint = (dark: string, light: string) => (isDark ? dark : light);
+  const amberTile = tint('rgba(252, 211, 77, 0.14)', 'rgba(180, 83, 9, 0.12)');
+  const blueTile = tint('rgba(37, 99, 235, 0.2)', 'rgba(37, 99, 235, 0.12)');
+  const blueIcon = tint('#60A5FA', colors.crush);
+
+  /** The user's own card the way others open it. */
+  const ownProfile = useMemo<Profile>(() => {
+    const photos = [...(userData.photos ?? [])]
+      .sort((a, b) => Number(b.isMain) - Number(a.isMain))
+      .map((p) => p.url);
+    return {
+      id: userData.entityId || userData.id || '',
+      userId: userData.id,
+      name: userData.fullName || '',
+      age: userData.age || 0,
+      // The distance to yourself means nothing; a non-finite one is left out.
+      location: { city: userData.locationCity || '', country: userData.locationCountry || '', distance: NaN },
+      height: userData.heightCm || 0,
+      bio: userData.bio || '',
+      interests: userData.interests?.map((i) => `${i.icon ?? ''} ${i.name}`.trim()) ?? [],
+      photos: photos.length > 0 ? photos : [DEFAULT_IMAGES.USER_AVATAR],
+      verifiedAt: userData.verifiedAt || '',
+      verified: !!userData.verifiedAt,
+      languages: userData.languages?.map((l) => l.name) ?? [],
+      lookingFor: userData.relationshipType?.name ? [userData.relationshipType.name] : [],
+      gender: (userData.gender?.name?.toLowerCase() ?? 'other') as Profile['gender'],
+      type: 'user',
+    };
+  }, [userData]);
 
   const getFeatureValue = (planName: string, featureKey: string) => {
     const plan = plans?.find(p => p.name.toLowerCase() === planName.toLowerCase());
@@ -60,456 +100,460 @@ export default function ProfileScreen() {
     ultimate: getFeatureValue('Ultimate', item.key),
   }));
 
-  return (
-    <ScreenLayout>
-      <ScreenWithHeader>
-        <View style={[styles.header, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
-          <View style={styles.headerActions}>
-            <TouchableOpacity onPress={() => setShowSettings(true)}>
-              <SettingsIcon size={24} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-        </View>
-      </ScreenWithHeader>
+  const renderBenefit = (value: string | boolean) =>
+    typeof value === 'boolean' ? (
+      value ? <Check size={14} color={colors.text} /> : <Lock size={14} color={colors.textSecondary} />
+    ) : (
+      <Text style={[styles.rowText, { color: colors.text }]}>{value}</Text>
+    );
 
+  return (
+    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
       <ScrollView
-        style={[styles.container, { backgroundColor: colors.background }]}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* User Info */}
-        <View style={styles.profileSection}>
-          <View style={[styles.imageContainer, { borderColor: colors.border }]}>
-            <Image
-              source={getImageSource((userData.photos?.find(p => p.isMain) || userData.photos?.[0])?.url, DEFAULT_IMAGES.USER_AVATAR)}
-              style={styles.profileImage}
-            />
+        {/* The user's own card, as others see it */}
+        <View style={[styles.hero, { backgroundColor: colors.surface2 }]}>
+          <Image
+            source={getImageSource(mainPhoto, DEFAULT_IMAGES.USER_AVATAR)}
+            style={StyleSheet.absoluteFill}
+            accessibilityLabel="Your main photo"
+          />
+          <LinearGradient
+            colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']}
+            style={styles.shadeTop}
+            pointerEvents="none"
+          />
+          <LinearGradient
+            colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)']}
+            locations={[0, 0.32, 1]}
+            style={styles.shadeBottom}
+            pointerEvents="none"
+          />
+          <View style={styles.heroTop}>
+            <GlassButton onPress={() => setShowSettings(true)} accessibilityLabel="Settings">
+              <SettingsIcon size={20} color={glass.content} />
+            </GlassButton>
           </View>
-          <View style={styles.nameContainer}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={[styles.userName, { color: colors.text }]}>
-                {userData.fullName || 'User Name'}{userData.age ? `, ${userData.age}` : ''}
-              </Text>
-              {!!userData.verifiedAt && (
-                <CheckCircle2 size={18} color="#3b82f6" fill="#e8e8e8ff" style={{ marginLeft: 6 }} />
-              )}
-            </View>
-            <TouchableOpacity style={styles.editButton} onPress={() => navigation.navigate('EditProfile')}>
-              <Edit2 size={16} color={colors.primary} />
-              <Text style={[styles.editText, { color: colors.primary }]}>Edit Profile</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Verification Card */}
-        <TouchableOpacity
-          style={[styles.verifyCard, { backgroundColor: userData.verifiedAt ? (isDark ? colors.surface : '#ecfdf5') : (isDark ? colors.surface : '#f0fdfa') }]}
-          onPress={() => setShowVerify(true)}
-          disabled={!!userData.verifiedAt}
-        >
-          <View style={styles.verifyLeft}>
-            <View style={[styles.verifyIconBg, { backgroundColor: userData.verifiedAt ? '#10b981' : '#0d9488' }]}>
-              <Shield size={20} color="white" />
-            </View>
+          <View style={styles.heroBottom}>
             <View>
-              <Text style={[styles.verifyTitle, { color: colors.text }]}>
-                {userData.verifiedAt ? 'Account Verified' : 'Verify account'}
-              </Text>
-              <Text style={[styles.verifySubtitle, { color: colors.textSecondary }]}>
-                {userData.verifiedAt ? 'Your identity is confirmed' : 'to get more attention'}
-              </Text>
-            </View>
-          </View>
-          {!userData.verifiedAt && <ChevronRight size={20} color={colors.textSecondary} />}
-          {!!userData.verifiedAt && <Check size={20} color="#10b981" />}
-        </TouchableOpacity>
-
-        {/* Group Management Card */}
-        <TouchableOpacity
-          style={[styles.verifyCard, { backgroundColor: isDark ? colors.surface : '#f0f4ff' }]}
-          onPress={() => navigation.navigate('GroupManagement')}
-        >
-          <View style={styles.verifyLeft}>
-            <View style={[styles.verifyIconBg, { backgroundColor: '#6366f1' }]}>
-              <Users size={20} color="white" />
-            </View>
-            <View>
-              <Text style={[styles.verifyTitle, { color: colors.text }]}>Your Group</Text>
-              <Text style={[styles.verifySubtitle, { color: colors.textSecondary }]}>Create & manage your group</Text>
-            </View>
-          </View>
-          <ChevronRight size={20} color={colors.textSecondary} />
-        </TouchableOpacity>
-
-        {/* Quick Actions */}
-        <View style={styles.actionsGrid}>
-          <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: isDark ? colors.surface : '#fff1f2' }]}
-            onPress={() => setShowBoost(true)}
-          >
-            {boostCount > 0 && (
-              <View style={[styles.consumableBadge, { backgroundColor: '#ef4444' }]}>
-                <Text style={styles.consumableBadgeText}>{boostCount}</Text>
-              </View>
-            )}
-            <View style={[styles.actionIconBg, { backgroundColor: isDark ? colors.border : '#fee2e2' }]}>
-              <Zap size={20} color="#ef4444" />
-            </View>
-            <Text style={[styles.actionTitle, { color: colors.text }]}>Boost profile</Text>
-            <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
-              {boostCount > 0 ? 'Use to get noticed' : 'to get noticed'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: isDark ? colors.surface : '#eff6ff' }]}
-            onPress={() => setShowCrush(true)}
-          >
-            {crushCount > 0 && (
-              <View style={[styles.consumableBadge, { backgroundColor: '#3b82f6' }]}>
-                <Text style={styles.consumableBadgeText}>{crushCount}</Text>
-              </View>
-            )}
-            <View style={[styles.actionIconBg, { backgroundColor: isDark ? colors.border : '#dbeafe' }]}>
-              <Star size={20} color="#3b82f6" />
-            </View>
-            <Text style={[styles.actionTitle, { color: colors.text }]}>Get Crush</Text>
-            <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
-              {crushCount > 0 ? 'Send a super like' : 'Send super likes'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Premium Table Card */}
-        <LinearGradient
-          colors={['#111827', '#1f2937']}
-          style={styles.premiumCard}
-        >
-          <View style={styles.premiumHeader}>
-            <View style={styles.premiumLogoRow}>
-              <Text style={styles.premiumLogo}>Swipee</Text>
-              <View style={[styles.planBadge, userData.subscription?.isActive && { backgroundColor: 'rgba(236, 72, 153, 0.2)' }]}>
-                <Text style={[styles.planBadgeText, userData.subscription?.isActive && { color: '#ec4899' }]}>
-                  {userData.subscription?.isActive && userData.subscription.planName
-                    ? userData.subscription.planName.toUpperCase()
-                    : 'FREE'}
+              <View style={styles.nameRow}>
+                <Text style={styles.heroName} numberOfLines={1}>
+                  {userData.fullName}{userData.age ? `, ${userData.age}` : ''}
                 </Text>
+                {isVerified && <BadgeCheck size={24} color={glass.content} fill={colors.crush} />}
               </View>
+              <Text style={styles.heroHint}>This is how others see your card.</Text>
             </View>
-            {(!userData.subscription?.isActive || userData.subscription?.planName?.toLowerCase() !== 'ultimate') && (
-              <TouchableOpacity style={styles.upgradeBtn} onPress={() => setShowSubscription(true)}>
-                <LinearGradient
-                  colors={['#ec4899', '#ef4444']}
-                  style={styles.upgradeBtnGradient}
-                >
-                  <Text style={styles.upgradeBtnText}>Upgrade</Text>
-                </LinearGradient>
+            <View style={styles.heroActions}>
+              <TouchableOpacity
+                style={[styles.heroButton, styles.editButton, { backgroundColor: colors.primary }]}
+                onPress={() => navigation.navigate('EditProfile')}
+                accessibilityRole="button"
+                accessibilityLabel="Edit profile"
+                activeOpacity={0.85}
+              >
+                <Text style={styles.heroButtonText}>Edit profile</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.heroButton, styles.previewButton]}
+                onPress={() => setShowPreview(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Preview your profile"
+                activeOpacity={0.75}
+              >
+                <Eye size={16} color={glass.content} />
+                <Text style={styles.heroButtonText}>Preview</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {/* Premium */}
+        <View style={[styles.card, styles.premiumCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          {isDark && (
+            <LinearGradient
+              colors={['#3A2A0C', colors.surface]}
+              locations={[0, 0.7]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+          )}
+          <View style={styles.premiumHeader}>
+            <View style={[styles.iconTile, { backgroundColor: amberTile }]}>
+              <Crown size={20} color={colors.amber} fill={colors.amber} />
+            </View>
+            <View style={styles.rowBody}>
+              <View style={styles.premiumTitleRow}>
+                <Text style={[styles.rowTitle, styles.premiumTitle, { color: colors.text }]}>Swipee Premium</Text>
+                <View style={[styles.planBadge, { backgroundColor: userData.subscription?.isActive ? colors.primarySoft : colors.surface2 }]}>
+                  <Text style={[styles.planBadgeText, { color: userData.subscription?.isActive ? colors.primaryText : colors.textSecondary }]}>
+                    {planLabel}
+                  </Text>
+                </View>
+              </View>
+              <Text style={[styles.rowSubtitle, { color: colors.textSecondary }]}>
+                Unlimited likes, rewind a pass, see who likes you.
+              </Text>
+            </View>
+            {canUpgrade && (
+              <TouchableOpacity
+                style={[styles.plansButton, { backgroundColor: colors.text }]}
+                onPress={() => setShowSubscription(true)}
+                accessibilityRole="button"
+                accessibilityLabel="See plans"
+                hitSlop={{ top: 4, bottom: 4 }}
+              >
+                <Text style={[styles.plansButtonText, { color: colors.background }]}>See plans</Text>
               </TouchableOpacity>
             )}
           </View>
 
           <View style={styles.table}>
             <View style={styles.tableHeader}>
-              <Text style={styles.tableColTitle}>What’s included</Text>
-              <Text style={styles.tablePlanTitle}>Plus</Text>
-              <Text style={styles.tablePlanTitle}>Premium</Text>
-              <Text style={styles.tablePlanTitle}>Ultimate</Text>
+              <Text style={[styles.tableColTitle, { color: colors.textSecondary }]}>What’s included</Text>
+              <Text style={[styles.tablePlanTitle, { color: colors.text }]}>Plus</Text>
+              <Text style={[styles.tablePlanTitle, { color: colors.text }]}>Premium</Text>
+              <Text style={[styles.tablePlanTitle, { color: colors.text }]}>Ultimate</Text>
             </View>
 
             {benefits.map((item, idx) => (
-              <View key={idx} style={styles.tableRow}>
-                <Text style={styles.rowLabel}>{item.label}</Text>
-                <View style={styles.rowItem}>
-                  {typeof item.plus === 'boolean' ? (
-                    item.plus ? <Check size={14} color="white" /> : <Lock size={14} color="rgba(255,255,255,0.4)" />
-                  ) : <Text style={styles.rowText}>{item.plus}</Text>}
-                </View>
-                <View style={styles.rowItem}>
-                  {typeof item.premium === 'boolean' ? (
-                    item.premium ? <Check size={14} color="white" /> : <Lock size={14} color="rgba(255,255,255,0.4)" />
-                  ) : <Text style={styles.rowText}>{item.premium}</Text>}
-                </View>
-                <View style={styles.rowItem}>
-                  {typeof item.ultimate === 'boolean' ? (
-                    item.ultimate ? <Check size={14} color="white" /> : <Lock size={14} color="rgba(255,255,255,0.4)" />
-                  ) : <Text style={styles.rowText}>{item.ultimate}</Text>}
-                </View>
+              <View key={idx} style={[styles.tableRow, { borderTopColor: colors.border }]}>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{item.label}</Text>
+                <View style={styles.rowItem}>{renderBenefit(item.plus)}</View>
+                <View style={styles.rowItem}>{renderBenefit(item.premium)}</View>
+                <View style={styles.rowItem}>{renderBenefit(item.ultimate)}</View>
               </View>
             ))}
           </View>
 
-          <TouchableOpacity style={styles.seeAllBtn} onPress={() => setShowSubscription(true)}>
-            <Text style={styles.seeAllText}>See all benefits</Text>
+          <TouchableOpacity
+            style={[styles.seeAllBtn, { backgroundColor: colors.surface2, borderColor: colors.border }]}
+            onPress={() => setShowSubscription(true)}
+            accessibilityRole="button"
+            accessibilityLabel="See all benefits"
+          >
+            <Text style={[styles.seeAllText, { color: colors.text }]}>See all benefits</Text>
           </TouchableOpacity>
-        </LinearGradient>
+        </View>
 
-        {/* Modals */}
-        <BoostModal isOpen={showBoost} onClose={() => setShowBoost(false)} />
-        <CrushModal isOpen={showCrush} onClose={() => setShowCrush(false)} />
-        <SubscriptionModal
-          isVisible={showSubscription}
-          onClose={() => setShowSubscription(false)}
-        />
-        <VerifyAccountModal isOpen={showVerify} onClose={() => setShowVerify(false)} />
-        <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
+        {/* Boosts and crushes */}
+        <View style={styles.stats}>
+          <TouchableOpacity
+            style={[styles.card, styles.statTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            onPress={() => setShowBoost(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Boosts, ${boostCount} left. Boost your profile`}
+          >
+            <View style={[styles.iconTile, { backgroundColor: amberTile }]}>
+              <Zap size={20} color={colors.amber} fill={colors.amber} />
+            </View>
+            <View>
+              <Text style={[styles.statValue, { color: colors.text }]}>{boostCount}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Boosts</Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.card, styles.statTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            onPress={() => setShowCrush(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Crushes, ${crushCount} left. Get crushes`}
+          >
+            <View style={[styles.iconTile, { backgroundColor: blueTile }]}>
+              <Star size={18} color={blueIcon} fill={blueIcon} />
+            </View>
+            <View>
+              <Text style={[styles.statValue, { color: colors.text }]}>{crushCount}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Crushes</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* Verification and the double-date group */}
+        <View style={[styles.card, styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <TouchableOpacity
+            style={styles.item}
+            onPress={() => setShowVerify(true)}
+            disabled={isVerified}
+            accessibilityRole="button"
+            accessibilityLabel={isVerified ? 'Profile verified' : 'Verify your profile'}
+            accessibilityState={{ disabled: isVerified }}
+          >
+            <View style={[styles.iconTile, { backgroundColor: blueTile }]}>
+              <ShieldCheck size={20} color={blueIcon} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: colors.text }]}>
+                {isVerified ? 'Profile verified' : 'Verify your profile'}
+              </Text>
+              <Text style={[styles.rowSubtitle, { color: colors.textSecondary }]}>
+                {isVerified ? 'Your identity is confirmed' : 'Get the blue badge with a selfie'}
+              </Text>
+            </View>
+            {isVerified
+              ? <Check size={18} color={colors.success} />
+              : <ChevronRight size={18} color={colors.textSecondary} />}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.item}
+            onPress={() => navigation.navigate('GroupManagement')}
+            accessibilityRole="button"
+            accessibilityLabel="Double-date group"
+          >
+            <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>
+              <Users size={20} color={colors.primaryText} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: colors.text }]}>Double-date group</Text>
+              <Text style={[styles.rowSubtitle, { color: colors.textSecondary }]}>Swipe together with a friend</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
       </ScrollView>
-    </ScreenLayout>
+
+      {/* Modals */}
+      <BoostModal isOpen={showBoost} onClose={() => setShowBoost(false)} />
+      <CrushModal isOpen={showCrush} onClose={() => setShowCrush(false)} />
+      <SubscriptionModal
+        isVisible={showSubscription}
+        onClose={() => setShowSubscription(false)}
+      />
+      <VerifyAccountModal isOpen={showVerify} onClose={() => setShowVerify(false)} />
+      <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
+      <Modal visible={showPreview} animationType="slide" onRequestClose={() => setShowPreview(false)}>
+        {showPreview && (
+          <ExpandedProfileModal profile={ownProfile} onClose={() => setShowPreview(false)} showActions={false} />
+        )}
+      </Modal>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
   },
   content: {
-    padding: 20,
-    paddingBottom: 40,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    gap: 10,
   },
-  header: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  card: {
+    borderRadius: radius.section,
+    borderWidth: 1,
   },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  profileSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    marginBottom: 24,
-  },
-  imageContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  hero: {
+    height: 330,
+    borderRadius: radius.card,
     overflow: 'hidden',
-    borderWidth: 2,
   },
-  profileImage: {
-    width: '100%',
-    height: '100%',
+  shadeTop: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 140,
   },
-  nameContainer: {
-    flex: 1,
+  shadeBottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '60%',
   },
-  userName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 4,
+  heroTop: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
   },
-  editButton: {
+  heroBottom: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 16,
+    gap: 12,
+  },
+  nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  editText: {
-    fontSize: 14,
-    fontWeight: '600',
+  heroName: {
+    ...font('extrabold', 28, 34),
+    letterSpacing: -0.5,
+    color: glass.content,
+    flexShrink: 1,
   },
-  themeSection: {
-    padding: 16,
-    borderRadius: 20,
+  heroHint: {
+    ...font('medium', 13, 18),
+    color: glass.contentSecondary,
+  },
+  heroActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  heroButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  editButton: {
+    shadowColor: '#DC2626',
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  previewButton: {
+    backgroundColor: glass.background,
     borderWidth: 1,
-    marginBottom: 24,
+    borderColor: glass.border,
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  themeContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  themeOption: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 14,
-    gap: 8,
-  },
-  themeLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  verifyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderRadius: 20,
-    marginBottom: 20,
-  },
-  verifyLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  verifyIconBg: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  verifyTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  verifySubtitle: {
-    fontSize: 12,
-  },
-  actionsGrid: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 24,
-  },
-  actionCard: {
-    flex: 1,
-    padding: 16,
-    borderRadius: 20,
-  },
-  actionIconBg: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  actionTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 2,
-  },
-  actionSubtitle: {
-    fontSize: 11,
-  },
-  consumableBadge: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 6,
-    zIndex: 1,
-  },
-  consumableBadgeText: {
-    color: 'white',
-    fontSize: 11,
-    fontWeight: 'bold',
+  heroButtonText: {
+    ...font('extrabold', 15),
+    color: glass.content,
   },
   premiumCard: {
-    borderRadius: 24,
-    padding: 20,
+    overflow: 'hidden',
+    paddingVertical: 14,
+    paddingLeft: 16,
+    paddingRight: 14,
   },
   premiumHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 25,
+    gap: 14,
   },
-  premiumLogoRow: {
+  premiumTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexWrap: 'wrap',
   },
-  premiumLogo: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: 'white',
+  premiumTitle: {
+    ...font('extrabold', 15, 20),
   },
   planBadge: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 20,
+    paddingHorizontal: 7,
+    height: 18,
+    borderRadius: radius.pill,
+    justifyContent: 'center',
   },
   planBadgeText: {
-    color: 'white',
-    fontSize: 10,
-    fontWeight: 'bold',
+    ...font('extrabold', 10),
+    letterSpacing: 0.5,
   },
-  upgradeBtn: {
-    borderRadius: 20,
-    overflow: 'hidden',
+  plansButton: {
+    height: 38,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  upgradeBtnGradient: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
+  plansButtonText: {
+    ...font('extrabold', 13),
   },
-  upgradeBtnText: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: 'bold',
+  iconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowBody: {
+    flex: 1,
+    gap: 1,
+  },
+  rowTitle: {
+    ...font('bold', 15, 20),
+  },
+  rowSubtitle: {
+    ...font('regular', 13, 18),
   },
   table: {
-    width: '100%',
+    marginTop: 18,
   },
   tableHeader: {
     flexDirection: 'row',
-    marginBottom: 15,
+    marginBottom: 12,
   },
   tableColTitle: {
+    ...font('medium', 12),
     flex: 2,
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.6)',
-    fontWeight: '500',
   },
   tablePlanTitle: {
+    ...font('bold', 11),
     flex: 1,
-    fontSize: 10,
-    color: 'rgba(255,255,255,0.8)',
-    fontWeight: 'bold',
     textAlign: 'center',
   },
   tableRow: {
     flexDirection: 'row',
-    paddingVertical: 12,
+    paddingVertical: 11,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
   },
   rowLabel: {
+    ...font('medium', 13),
     flex: 2,
-    fontSize: 13,
-    color: 'white',
   },
   rowItem: {
     flex: 1,
     alignItems: 'center',
   },
   rowText: {
-    color: 'white',
-    fontSize: 10,
-    fontWeight: 'bold',
+    ...font('bold', 10),
   },
   seeAllBtn: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 12,
-    paddingVertical: 12,
-    marginTop: 20,
+    minHeight: 44,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    marginTop: 14,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   seeAllText: {
-    color: 'white',
-    fontSize: 13,
-    fontWeight: 'bold',
+    ...font('extrabold', 13),
+  },
+  stats: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  statTile: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 12,
+  },
+  statValue: {
+    ...font('extrabold', 18, 22),
+  },
+  statLabel: {
+    ...font('medium', 12, 16),
+  },
+  list: {
+    padding: 6,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 10,
+    borderRadius: 14,
+    minHeight: 60,
   },
 });

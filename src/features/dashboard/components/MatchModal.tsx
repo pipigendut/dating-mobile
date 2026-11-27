@@ -1,21 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Image,
-  TouchableOpacity,
-  Modal,
-  Dimensions,
-  Animated,
-} from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Modal, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MessageCircle, X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Heart, MessageCircle, X } from 'lucide-react-native';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
+import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, glass, radius } from '../../../shared/theme/theme';
+import { GlassButton } from '../../../shared/components/ui/Glass';
 import GroupGridPhoto from './GroupLikeGrid';
-
-const { width } = Dimensions.get('window');
 
 interface MatchModalProps {
   isVisible: boolean;
@@ -28,6 +21,7 @@ interface MatchModalProps {
   matchedEntityPhotos?: string[];
 }
 
+/** "It's a match": their photo fills the screen, both avatars and what to do next sit on it. */
 export default function MatchModal({
   isVisible,
   onClose,
@@ -38,6 +32,8 @@ export default function MatchModal({
   isGroup,
   matchedEntityPhotos,
 }: MatchModalProps) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const userPhotoPos = useRef(new Animated.Value(-100)).current;
@@ -75,99 +71,78 @@ export default function MatchModal({
     }
   }, [isVisible]);
 
+  const groupPhotos = isGroup && matchedEntityPhotos && matchedEntityPhotos.length > 0 ? matchedEntityPhotos : null;
+
   return (
-    <Modal
-      visible={isVisible}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-    >
-      <View style={styles.container}>
+    <Modal visible={isVisible} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        {groupPhotos ? (
+          <GroupGridPhoto photos={groupPhotos} style={StyleSheet.absoluteFill} />
+        ) : (
+          <Image
+            source={getImageSource(matchedUserPhoto, DEFAULT_IMAGES.SWIPE_PLACEHOLDER)}
+            style={styles.backdrop}
+            accessibilityIgnoresInvertColors
+          />
+        )}
+        {/* Fixed dark ends in both themes: the white text and glass sit on the photo, not the page. */}
         <LinearGradient
-          colors={['#16a34a', '#22c55e', '#4ade80']}
-          style={styles.background}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          colors={['rgba(15,16,19,0.55)', 'rgba(15,16,19,0.1)', 'rgba(127,29,29,0.55)', '#0F1013']}
+          locations={[0, 0.3, 0.62, 1]}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+
+        <GlassButton
+          size={44}
+          style={[styles.close, { top: insets.top + 12 }]}
+          onPress={onClose}
+          accessibilityLabel="Close"
         >
-          <Animated.View
-            style={[
-              styles.content,
-              {
-                opacity: opacityAnim,
-                transform: [{ scale: scaleAnim }],
-              },
-            ]}
-          >
-            {/* Heart Background Pattern (Abstract) */}
-            <View style={styles.heartPatternContainer}>
-              <View style={[styles.heartShape, styles.heart1]} />
-              <View style={[styles.heartShape, styles.heart2]} />
-              <View style={[styles.heartShape, styles.heart3]} />
+          <X size={20} color={glass.content} strokeWidth={2.6} />
+        </GlassButton>
+
+        <Animated.View style={[styles.content, { bottom: insets.bottom + 36, opacity: opacityAnim }]}>
+          <Animated.View style={[styles.avatars, { transform: [{ scale: scaleAnim }] }]}>
+            <Animated.View style={[styles.avatar, { transform: [{ translateX: userPhotoPos }] }]}>
+              <Image source={getImageSource(userPhoto, DEFAULT_IMAGES.USER_AVATAR)} style={styles.avatarImage} />
+            </Animated.View>
+            <View style={[styles.heart, { backgroundColor: colors.primary }]}>
+              <Heart size={20} color={glass.content} fill={glass.content} />
             </View>
-
-            <View style={styles.headerContainer}>
-              <Text style={styles.titleStyle}>IT’S A</Text>
-              <Text style={styles.matchText}>Match</Text>
-            </View>
-
-            <View style={styles.avatarContainer}>
-              <Animated.View
-                style={[
-                  styles.avatarWrapper,
-                  { transform: [{ translateX: userPhotoPos }] },
-                ]}
-              >
-                <Image
-                  source={getImageSource(userPhoto, DEFAULT_IMAGES.USER_AVATAR)}
-                  style={styles.avatar}
-                />
-              </Animated.View>
-              <Animated.View
-                style={[
-                  styles.avatarWrapper,
-                  { transform: [{ translateX: matchPhotoPos }] },
-                ]}
-              >
-                {isGroup && matchedEntityPhotos && matchedEntityPhotos.length > 0 ? (
-                  <GroupGridPhoto
-                    photos={matchedEntityPhotos}
-                    style={styles.avatar}
-                  />
-                ) : (
-                  <Image
-                    source={getImageSource(matchedUserPhoto)}
-                    style={styles.avatar}
-                  />
-                )}
-              </Animated.View>
-            </View>
-
-            <Text style={styles.subtitle}>
-              You matched with {matchedUserName}
-            </Text>
-
-            <View style={styles.btnContainer}>
-              <TouchableOpacity
-                style={styles.messageBtn}
-                onPress={() => {
-                  onSendMessage?.();
-                  onClose();
-                }}
-              >
-                <MessageCircle size={24} color="#16a34a" fill="#16a34a" />
-                <Text style={styles.messageBtnText}>SEND MESSAGE</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.keepSwipingBtn} onPress={onClose}>
-                <Text style={styles.keepSwipingText}>KEEP SWIPING</Text>
-              </TouchableOpacity>
-            </View>
+            <Animated.View style={[styles.avatar, { transform: [{ translateX: matchPhotoPos }] }]}>
+              {groupPhotos ? (
+                <GroupGridPhoto photos={groupPhotos} style={styles.avatarImage} />
+              ) : (
+                <Image source={getImageSource(matchedUserPhoto)} style={styles.avatarImage} />
+              )}
+            </Animated.View>
           </Animated.View>
 
-          <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-            <X size={30} color="white" />
-          </TouchableOpacity>
-        </LinearGradient>
+          <Text style={styles.label}>New match</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            You and {matchedUserName} like each other
+          </Text>
+
+          <View style={styles.buttons}>
+            <TouchableOpacity
+              style={[styles.message, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
+              onPress={() => {
+                onSendMessage?.();
+                onClose();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Send a message"
+            >
+              <MessageCircle size={20} color={glass.content} strokeWidth={2.2} />
+              <Text style={styles.messageText}>Send a message</Text>
+            </TouchableOpacity>
+
+            <GlassButton size={52} style={styles.keepSwiping} onPress={onClose} accessibilityLabel="Keep swiping">
+              <Text style={styles.keepSwipingText}>Keep swiping</Text>
+            </GlassButton>
+          </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -177,136 +152,89 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  background: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  close: {
+    position: 'absolute',
+    right: 16,
   },
   content: {
-    width: '100%',
+    position: 'absolute',
+    left: 24,
+    right: 24,
     alignItems: 'center',
-    paddingHorizontal: 20,
+    gap: 16,
   },
-  headerContainer: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  titleStyle: {
-    color: 'white',
-    fontSize: 24,
-    fontWeight: '300',
-    letterSpacing: 10,
-    marginBottom: -10,
-  },
-  matchText: {
-    color: 'white',
-    fontSize: 80,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    textShadowColor: 'rgba(0, 0, 0, 0.2)',
-    textShadowOffset: { width: 0, height: 4 },
-    textShadowRadius: 10,
-  },
-  avatarContainer: {
+  avatars: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 30,
-    gap: -30, // Overlap avatars
-  },
-  avatarWrapper: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    borderWidth: 5,
-    borderColor: 'white',
-    overflow: 'hidden',
-    backgroundColor: '#eee',
-    elevation: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
   },
   avatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 3,
+    borderColor: glass.content,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  avatarImage: {
     width: '100%',
     height: '100%',
   },
-  subtitle: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 50,
+  heart: {
+    width: 46,
+    height: 46,
+    marginHorizontal: -12,
+    zIndex: 1,
+    borderRadius: 23,
+    borderWidth: 3,
+    borderColor: glass.content,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: {
+    ...font('extrabold', 13),
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: '#FCA5A5',
+  },
+  title: {
+    ...font('extrabold', 38, 44),
+    letterSpacing: -1,
     textAlign: 'center',
+    color: glass.content,
   },
-  btnContainer: {
+  buttons: {
     width: '100%',
-    paddingHorizontal: 30,
-    gap: 15,
-  },
-  messageBtn: {
-    backgroundColor: 'white',
-    flexDirection: 'row',
-    paddingVertical: 18,
-    borderRadius: 35,
-    justifyContent: 'center',
-    alignItems: 'center',
     gap: 10,
+    marginTop: 10,
   },
-  messageBtnText: {
-    color: '#16a34a',
-    fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  keepSwipingBtn: {
-    paddingVertical: 18,
-    borderRadius: 35,
-    borderWidth: 2,
-    borderColor: 'white',
-    justifyContent: 'center',
+  message: {
+    height: 56,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    elevation: 8,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+  },
+  messageText: {
+    ...font('extrabold', 17),
+    color: glass.content,
+  },
+  keepSwiping: {
+    width: '100%',
   },
   keepSwipingText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  closeBtn: {
-    position: 'absolute',
-    top: 60,
-    right: 30,
-    padding: 10,
-  },
-  heartPatternContainer: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: -1,
-    opacity: 0.3,
-  },
-  heartShape: {
-    position: 'absolute',
-    backgroundColor: 'white',
-    borderRadius: 100,
-  },
-  heart1: {
-    width: width * 1.5,
-    height: width * 1.5,
-    top: -width * 0.5,
-    opacity: 0.1,
-  },
-  heart2: {
-    width: width * 1.2,
-    height: width * 1.2,
-    top: -width * 0.3,
-    opacity: 0.2,
-  },
-  heart3: {
-    width: width * 0.9,
-    height: width * 0.9,
-    top: -width * 0.1,
-    opacity: 0.3,
+    ...font('bold', 16),
+    color: glass.content,
   },
 });
