@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event mode · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<style>
+body { background: #1A1B1F; }
+.cap { margin: 0 0 8px; font: 700 13px 'Plus Jakarta Sans', system-ui, sans-serif; color: #A3A6AE; }
+/* Event mode: every color comes from the event's theme. */
+.ev { background: var(--ev-bg); color: var(--ev-text); }
+.ev .label { color: var(--ev-text-2); }
+.ev-card { background: var(--ev-surface); border: 1px solid var(--ev-line); border-radius: 22px; }
+.ev-muted { color: var(--ev-text-2); }
+.status { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 12px; font-weight: 800; box-sizing: border-box; white-space: nowrap; }
+.status i { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+.row { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.row svg { flex-shrink: 0; color: var(--ev-text-2); }
+.tile { position: relative; aspect-ratio: 4 / 5; border-radius: 22px; }
+.tile .name { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; color: #FFFFFF; }
+.liked { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; background: var(--ev-primary); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.ev-nav { position: absolute; left: 12px; right: 12px; bottom: 16px; height: 68px; box-sizing: border-box; border-radius: 26px; background: var(--ev-surface); border: 1px solid var(--ev-line); display: flex; justify-content: space-around; align-items: center; padding: 0 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.ev-nav a { width: 72px; height: 52px; border-radius: 16px; display: flex; flex-direction: column; gap: 3px; align-items: center; justify-content: center; color: var(--ev-text-2); font-size: 11px; font-weight: 700; }
+.ev-nav a[aria-current="page"] { background: var(--ev-primary-soft); color: var(--ev-primary); }
+.rank { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; }
+.rank b { width: 30px; font-size: 15px; font-weight: 800; }
+.rank .av { width: 40px; height: 40px; border-radius: 999px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div style="display: flex; gap: 24px; align-items: flex-start">
+
+<!-- ============ 1. Participants tab (participant) ============ -->
+<div>
+<p class="cap">Participants tab</p>
+<div class="screen ev" style="--ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-primary:#F59E0B; --ev-primary-soft:rgba(245,158,11,0.16); --ev-on-primary:#111827">
+
+  <header style="background: var(--ev-primary); color: var(--ev-on-primary); padding: 18px 16px 16px; border-radius: 0 0 28px 28px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -0.3px">Jakarta Jazz Night</h1>
+    <span class="status" style="border: 1.5px solid rgba(17,24,39,0.6)"><i></i>Happening now</span>
+  </header>
+
+  <h2 class="title" style="padding: 18px 16px 12px; font-size: 24px; line-height: 30px">24 people taking part</h2>
+
+  <div style="padding: 0 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <a href="EventProfile.html" class="tile photo" style="background: #CDBFB2">
+      <div class="person"><svg role="img" aria-label="Photo of Ayu" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+      <span class="liked round" role="img" aria-label="You liked Ayu"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#111827" stroke="#111827" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
+      <div class="shade-bottom" style="height: 45%"></div>
+      <span class="name">Ayu, 27 <svg role="img" aria-label="Verified" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563EB"/><path d="m8 12 3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+    <a href="#" class="tile photo" style="background: #B9C2C9">
+      <div class="person"><svg role="img" aria-label="Photo of Dimas" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+      <div class="shade-bottom" style="height: 45%"></div>
+      <span class="name">Dimas, 29</span>
+    </a>
+    <a href="#" class="tile photo" style="background: #C7B9C4">
+      <div class="person"><svg role="img" aria-label="Photo of Sari" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+      <div class="shade-bottom" style="height: 45%"></div>
+      <span class="name">Sari, 25 <svg role="img" aria-label="Verified" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563EB"/><path d="m8 12 3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+    <a href="#" class="tile photo" style="background: #BFC8BB">
+      <div class="person"><svg role="img" aria-label="Photo of Raka" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+      <span class="liked round" role="img" aria-label="You liked Raka"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#111827" stroke="#111827" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
+      <div class="shade-bottom" style="height: 45%"></div>
+      <span class="name">Raka, 31 <svg role="img" aria-label="Verified" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563EB"/><path d="m8 12 3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+    <a href="#" class="tile photo" style="background: #D8CFC6"><div class="person"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div></a>
+    <a href="#" class="tile photo" style="background: #CDBFB2"><div class="person"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div></a>
+  </div>
+
+  <nav aria-label="Event" class="ev-nav">
+    <a href="#" aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Participants</a>
+    <a href="#"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Matches</a>
+    <a href="EventChat.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Chats</a>
+    <a href="#"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Info</a>
+  </nav>
+</div>
+</div>
+
+<!-- ============ 2. Info tab (organizer) ============ -->
+<div>
+<p class="cap">Info tab, organizer view</p>
+<div class="screen ev" style="--ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-primary:#F59E0B; --ev-primary-soft:rgba(245,158,11,0.16); --ev-on-primary:#111827">
+
+  <div class="photo" style="height: 210px; background: #C7B9C4; border-radius: 0 0 28px 28px">
+    <div class="person"><svg role="img" aria-label="Event cover" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
+    <div class="shade-bottom" style="height: 70%"></div>
+    <h1 style="position: absolute; left: 18px; right: 18px; bottom: 16px; margin: 0; font-size: 28px; line-height: 34px; font-weight: 800; letter-spacing: -0.5px; color: #FFFFFF">Jakarta Jazz Night</h1>
+  </div>
+
+  <div style="padding: 10px 10px 0; display: flex; flex-direction: column; gap: 10px">
+    <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+      <span class="status" style="background: var(--ev-primary); color: var(--ev-on-primary)"><i></i>Happening now</span>
+      <div class="row"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>Sat, 5 Jul, 19:00 – 22:00</div>
+      <div class="row"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>Kemang Jazz Lounge, Jakarta</div>
+      <div class="row"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>18 of 30 places taken</div>
+    </section>
+
+    <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <h2 class="label">About</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 22px">Live trio, cold drinks and people who love a slow standard. Come alone or bring a friend.</p>
+    </section>
+
+    <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <h2 class="label">Organized by</h2>
+      <p style="margin: 0; font-size: 15px; font-weight: 700">Nadia Putri, Bima Santoso</p>
+    </section>
+
+    <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <h2 class="label">How it works</h2>
+      <p class="ev-muted" style="margin: 0; font-size: 14px; line-height: 20px">Like the people you would like to meet. When a like is mutual it is a match, and you can chat.</p>
+    </section>
+  </div>
+
+  <nav aria-label="Event" class="ev-nav" style="justify-content: space-evenly">
+    <a href="#"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Participants</a>
+    <a href="#" aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Info</a>
+    <a href="EventManage.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Manage</a>
+  </nav>
+</div>
+</div>
+
+<!-- ============ 3. Info tab after the event ended (participant) ============ -->
+<div>
+<p class="cap">Info tab, ended, scrolled to Ranking</p>
+<div class="screen ev" style="--ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-primary:#F59E0B; --ev-primary-soft:rgba(245,158,11,0.16); --ev-on-primary:#111827">
+
+  <div style="padding: 16px 10px 0; display: flex; flex-direction: column; gap: 10px">
+    <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+      <span class="status" style="background: var(--ev-primary); color: var(--ev-on-primary)"><i></i>Ended</span>
+      <div class="row"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>Sat, 5 Jul, 19:00 – 22:00</div>
+      <div class="row"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>Kemang Jazz Lounge, Jakarta</div>
+    </section>
+
+    <section class="ev-card" style="padding: 16px 8px 10px; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 8px">
+        <span class="round" style="width: 40px; height: 40px; border-radius: 14px; background: var(--ev-primary-soft)"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+        <h2 class="label">Ranking</h2>
+      </div>
+      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px">
+        <li class="rank"><b>#1</b><span class="av" style="background: #CDBFB2"></span><span style="flex: 1; font-size: 15px; font-weight: 700">Ayu</span><span class="ev-muted" style="font-size: 14px; font-weight: 600">12 likes</span></li>
+        <li class="rank"><b>#2</b><span class="av" style="background: #B9C2C9"></span><span style="flex: 1; font-size: 15px; font-weight: 700">Dimas</span><span class="ev-muted" style="font-size: 14px; font-weight: 600">10 likes</span></li>
+        <li class="rank"><b>#3</b><span class="av" style="background: #C7B9C4"></span><span style="flex: 1; font-size: 15px; font-weight: 700">Sari</span><span class="ev-muted" style="font-size: 14px; font-weight: 600">9 likes</span></li>
+        <li class="rank"><b>#4</b><span class="av" style="background: #BFC8BB"></span><span style="flex: 1; font-size: 15px; font-weight: 700">Raka</span><span class="ev-muted" style="font-size: 14px; font-weight: 600">7 likes</span></li>
+        <li class="rank" aria-current="true" style="background: var(--ev-primary); color: var(--ev-on-primary)"><b>#5</b><span class="av" style="background: #D8CFC6; box-shadow: 0 0 0 2px #111827"></span><span style="flex: 1; font-size: 15px; font-weight: 800">You</span><span style="font-size: 14px; font-weight: 700">6 likes</span></li>
+        <li class="rank"><b>#6</b><span class="av" style="background: #CDBFB2"></span><span style="flex: 1; font-size: 15px; font-weight: 700">Putri</span><span class="ev-muted" style="font-size: 14px; font-weight: 600">5 likes</span></li>
+        <li class="rank"><b>#7</b><span class="av" style="background: #B9C2C9"></span><span style="flex: 1; font-size: 15px; font-weight: 700">Andre</span><span class="ev-muted" style="font-size: 14px; font-weight: 600">4 likes</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <nav aria-label="Event" class="ev-nav">
+    <a href="#"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Participants</a>
+    <a href="#"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Matches</a>
+    <a href="EventChat.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Chats</a>
+    <a href="#" aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Info</a>
+  </nav>
+</div>
+</div>
+
+</div>
+</body>
+</html>

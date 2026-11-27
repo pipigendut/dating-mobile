@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit profile · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<style>
+.sec { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.sec .label { font-size: 11px; }
+.input { width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; background: #26272D; outline: 0; color: #FFFFFF; font: 600 15px 'Plus Jakarta Sans', sans-serif; padding: 0 14px; height: 48px; }
+textarea.input { height: 108px; padding: 12px 14px; line-height: 22px; resize: none; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { height: 38px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.08); background: #26272D; color: #FFFFFF; font-size: 14px; font-weight: 600; box-sizing: border-box; }
+.pick[aria-checked="true"], .pick[aria-pressed="true"] { border: 1.5px solid #DC2626; background: rgba(220,38,38,0.14); color: #FCA5A5; font-weight: 800; }
+.row { display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); background: #26272D; color: #FFFFFF; font-size: 15px; font-weight: 600; width: 100%; text-align: left; box-sizing: border-box; }
+.row[aria-checked="true"] { border: 1.5px solid #DC2626; background: rgba(220,38,38,0.14); font-weight: 800; }
+.ph { position: relative; height: 146px; border-radius: 18px; }
+.x { position: absolute; top: 7px; right: 7px; width: 26px; height: 26px; padding: 0; }
+</style>
+</head>
+<body>
+<!-- Drawn at full scroll height: the header stays at the top while the form scrolls. -->
+<div class="screen" style="height: 1996px">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px; border-bottom: 1px solid rgba(255,255,255,0.06)">
+    <a href="MyProfile.html" aria-label="Back to profile" class="round" style="width: 42px; height: 42px; background: #1C1D22"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></a>
+    <h1 style="flex: 1; margin: 0; text-align: center; font-size: 17px; font-weight: 800">Edit Profile</h1>
+    <button type="submit" form="edit" style="width: 56px; height: 42px; border: 0; background: transparent; color: #F87171; font-size: 16px; font-weight: 800">Save</button>
+  </header>
+
+  <form id="edit" style="padding: 16px 10px 40px; display: flex; flex-direction: column; gap: 10px">
+
+    <section class="card sec">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 800">Photos</h2>
+        <p class="muted" style="margin: 0; font-size: 13px">Add at least 2 photos. Tap to set main.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <div class="ph photo" style="background: #D8CFC6; box-shadow: 0 0 0 2px #DC2626 inset">
+          <div class="person"><svg role="img" aria-label="Photo 1, main" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.3"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+          <button type="button" aria-label="Remove photo 1" class="glass round x"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          <span class="chip" style="position: absolute; left: 7px; bottom: 7px; height: 24px; padding: 0 8px; gap: 4px; font-size: 11px; font-weight: 800; background: #DC2626"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="#FFFFFF"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Main</span>
+        </div>
+        <div class="ph photo" style="background: #B9C2C9">
+          <div class="person"><svg role="img" aria-label="Photo 2, tap to set as main" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
+          <button type="button" aria-label="Remove photo 2" class="glass round x"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="ph photo" style="background: #C7B9C4">
+          <div class="person"><svg role="img" aria-label="Photo 3, tap to set as main" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
+          <button type="button" aria-label="Remove photo 3" class="glass round x"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="ph photo" style="background: #BFC8BB">
+          <div class="person"><svg role="img" aria-label="Photo 4, tap to set as main" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
+          <button type="button" aria-label="Remove photo 4" class="glass round x"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <button type="button" class="ph" style="border: 1.5px dashed rgba(255,255,255,0.2); background: #16171B; color: #A3A6AE; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A3A6AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>Add Photo
+        </button>
+      </div>
+    </section>
+
+    <section class="card sec">
+      <h2 class="label">Gender</h2>
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="font-size: 16px; font-weight: 700">👨 Man</span>
+        <svg role="img" aria-label="Can't be changed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A6AE" stroke-width="2" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+    </section>
+
+    <section class="card sec">
+      <label for="name" class="label">Name</label>
+      <input id="name" class="input" type="text" value="Raka Pratama">
+    </section>
+
+    <section class="card sec">
+      <label for="bio" class="label">About yourself</label>
+      <textarea id="bio" class="input" maxlength="500">Weekend hiker, weekday coffee snob. Looking for someone to explore new trails and quiet cafés with.</textarea>
+      <span class="muted" style="align-self: flex-end; font-size: 12px; font-weight: 600; margin-top: -4px">104/500</span>
+    </section>
+
+    <section class="card sec">
+      <h2 class="label" id="lf">Looking for</h2>
+      <div role="radiogroup" aria-labelledby="lf" style="display: flex; flex-direction: column; gap: 8px">
+        <button type="button" role="radio" aria-checked="true" class="row"><span aria-hidden="true" style="font-size: 20px">💍</span><span style="flex: 1">Long-term partner</span><span class="round" style="width: 22px; height: 22px; background: #DC2626"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+        <button type="button" role="radio" aria-checked="false" class="row"><span aria-hidden="true" style="font-size: 20px">🥂</span><span style="flex: 1">Short-term</span></button>
+        <button type="button" role="radio" aria-checked="false" class="row"><span aria-hidden="true" style="font-size: 20px">🎉</span><span style="flex: 1">Short-term fun</span></button>
+        <button type="button" role="radio" aria-checked="false" class="row"><span aria-hidden="true" style="font-size: 20px">👋</span><span style="flex: 1">New friends</span></button>
+        <button type="button" role="radio" aria-checked="false" class="row"><span aria-hidden="true" style="font-size: 20px">🤔</span><span style="flex: 1">Still figuring it out</span></button>
+      </div>
+    </section>
+
+    <section class="card sec">
+      <h2 class="label">Interested in</h2>
+      <div class="chips">
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">👨</span>Men</button>
+        <button type="button" aria-pressed="true" class="pick"><span aria-hidden="true">👩</span>Women</button>
+      </div>
+    </section>
+
+    <section class="card sec">
+      <h2 class="label">Languages I speak</h2>
+      <div class="chips">
+        <button type="button" aria-pressed="true" class="pick"><span aria-hidden="true">🇮🇩</span>Indonesian</button>
+        <button type="button" aria-pressed="true" class="pick"><span aria-hidden="true">🇺🇸</span>English</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🇨🇳</span>Chinese</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🇯🇵</span>Japanese</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🇰🇷</span>Korean</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🇪🇸</span>Spanish</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🇫🇷</span>French</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🇩🇪</span>German</button>
+      </div>
+    </section>
+
+    <section class="card sec">
+      <label for="height" class="label">Height: <span style="color: #FFFFFF">165 cm</span></label>
+      <div style="position: relative; height: 28px; display: flex; align-items: center">
+        <span style="position: absolute; left: 0; right: 0; height: 6px; border-radius: 999px; background: #26272D"></span>
+        <span style="position: absolute; left: 0; width: 50%; height: 6px; border-radius: 999px; background: #DC2626"></span>
+        <span style="position: absolute; left: calc(50% - 13px); width: 26px; height: 26px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5)"></span>
+        <input id="height" type="range" min="140" max="190" value="165" style="position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0">
+      </div>
+      <div class="muted" style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600"><span>140 cm</span><span>190 cm</span></div>
+    </section>
+
+    <section class="card sec">
+      <h2 class="label">Your interests <span style="text-transform: none; letter-spacing: 0; font-weight: 600">(Select up to 5)</span></h2>
+      <div class="chips">
+        <button type="button" aria-pressed="true" class="pick"><span aria-hidden="true">✈️</span>Travel</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🎵</span>Music</button>
+        <button type="button" aria-pressed="true" class="pick"><span aria-hidden="true">🍕</span>Food</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">⚽</span>Sports</button>
+        <button type="button" aria-pressed="true" class="pick"><span aria-hidden="true">📸</span>Photography</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🎨</span>Art</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🎮</span>Gaming</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">📚</span>Reading</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">🎬</span>Movies</button>
+        <button type="button" aria-pressed="false" class="pick"><span aria-hidden="true">💪</span>Fitness</button>
+      </div>
+    </section>
+  </form>
+</div>
+</body>
+</html>

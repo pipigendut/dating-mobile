@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event chat · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<style>
+body { background: #1A1B1F; }
+.cap { margin: 0 0 8px; font: 700 13px 'Plus Jakarta Sans', system-ui, sans-serif; color: #A3A6AE; }
+.ev { background: var(--ev-bg); color: var(--ev-text); }
+.ev input::placeholder { color: var(--ev-text-2); }
+.ev-muted { color: var(--ev-text-2); }
+.them { align-self: flex-start; max-width: 76%; padding: 10px 14px; border-radius: 22px 22px 22px 6px; background: var(--ev-surface); border: 1px solid var(--ev-line); font-size: 15px; line-height: 21px; }
+.me { align-self: flex-end; max-width: 76%; padding: 10px 14px; border-radius: 22px 22px 6px 22px; background: var(--ev-primary); color: var(--ev-on-primary); font-size: 15px; line-height: 21px; font-weight: 500; }
+.hdr { display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px; border-bottom: 1px solid var(--ev-line); }
+.hbtn { width: 42px; height: 42px; color: var(--ev-text); background: var(--ev-surface); border: 1px solid var(--ev-line); flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div style="display: flex; gap: 24px; align-items: flex-start">
+
+<div>
+<p class="cap">Event chat</p>
+<div class="screen ev" style="display: flex; flex-direction: column; --ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-primary:#F59E0B; --ev-on-primary:#111827">
+
+  <header class="hdr">
+    <a href="EventMode.html" aria-label="Back to event chats" class="hbtn round"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></a>
+    <a href="EventProfile.html" style="flex: 1; display: flex; align-items: center; gap: 12px">
+      <span style="width: 44px; height: 44px; border-radius: 999px; background: #CDBFB2; flex-shrink: 0"></span>
+      <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 17px; font-weight: 800">Ayu</span><svg role="img" aria-label="Verified" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563EB"/><path d="m8 12 3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+  </header>
+
+  <div style="flex: 1; overflow: hidden; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end">
+    <span class="ev-muted" style="align-self: center; font-size: 13px; padding-bottom: 8px">You matched at Jakarta Jazz Night</span>
+    <div class="them">Hey! Are you at the table near the stage?</div>
+    <div class="me">Yes, second one on the left. The trio is so good tonight.</div>
+    <div class="them">Right? Coming over after this song 🎷</div>
+    <div class="photo" style="align-self: flex-end; width: 180px; height: 140px; border-radius: 22px 22px 6px 22px; background: #B9C2C9"><div class="person"><svg role="img" aria-label="Photo you sent" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div></div>
+    <div class="me">This is the view from here</div>
+    <span class="ev-muted" style="align-self: flex-end; font-size: 11px; margin-top: -2px">Read 20:41</span>
+  </div>
+
+  <form style="display: flex; align-items: center; gap: 8px; padding: 10px 10px 26px">
+    <button type="button" aria-label="Send a photo" class="hbtn round" style="width: 46px; height: 46px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
+    <label style="flex: 1; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 6px 0 16px; border-radius: 999px; background: var(--ev-surface); border: 1px solid var(--ev-line); box-sizing: border-box">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message</span>
+      <input type="text" placeholder="Message" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 15px 'Plus Jakarta Sans', sans-serif; color: var(--ev-text)">
+      <button type="button" aria-label="Send a GIF" style="height: 30px; padding: 0 8px; border: 1.5px solid var(--ev-text-2); border-radius: 8px; background: transparent; color: var(--ev-text-2); font-size: 11px; font-weight: 800">GIF</button>
+    </label>
+    <button type="submit" aria-label="Send" class="round" style="width: 46px; height: 46px; flex-shrink: 0; border: 0; background: var(--ev-primary); color: var(--ev-on-primary); box-shadow: 0 6px 16px rgba(245,158,11,0.3)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+  </form>
+</div>
+</div>
+
+<div>
+<p class="cap">After the event: read-only (bottom of the screen)</p>
+<div class="screen ev" style="height: 220px; display: flex; flex-direction: column; justify-content: flex-end; --ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-primary:#F59E0B; --ev-on-primary:#111827">
+  <div style="padding: 0 12px 16px; display: flex; flex-direction: column; gap: 8px">
+    <div class="them">Thanks for tonight! Let's keep in touch.</div>
+    <div class="me">Same here, it was fun 😊</div>
+  </div>
+  <div role="status" style="margin: 0 10px 26px; min-height: 52px; padding: 12px 16px; border-radius: 22px; background: var(--ev-surface); border: 1px solid var(--ev-line); display: flex; align-items: center; gap: 10px; box-sizing: border-box">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="flex-shrink: 0; color: var(--ev-text-2)"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <span style="font-size: 14px; line-height: 19px; font-weight: 600; color: var(--ev-text-2)">The event is over. This chat is read-only.</span>
+  </div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

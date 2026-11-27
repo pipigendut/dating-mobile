@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Face verification · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<style>
+body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+.cap { margin: 0 0 10px; height: 20px; font-size: 14px; line-height: 20px; font-weight: 700; color: #FFFFFF; }
+.head { display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px; }
+</style>
+</head>
+<body>
+<div style="display:flex;gap:24px;align-items:flex-start">
+
+  <!-- Capture. While counting down ("Hold still... 3") the guide turns red. -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Capture</figcaption>
+    <div class="screen">
+      <header class="head">
+        <button type="button" aria-label="Close" class="round" style="width: 42px; height: 42px; border: 0; background: #1C1D22"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        <h1 style="flex: 1; margin: 0 42px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 800"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Identity Verification</h1>
+      </header>
+
+      <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
+        <!-- Camera -->
+        <div role="img" aria-label="Front camera preview" style="position: relative; height: 530px; border-radius: 28px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #2C2D33 0%, #17181C 75%); border: 1px solid rgba(255,255,255,0.08)">
+          <svg aria-hidden="true" width="358" height="530" viewBox="0 0 358 530" style="position: absolute; inset: 0">
+            <defs><mask id="cut"><rect width="358" height="530" fill="#FFFFFF"/><ellipse cx="179" cy="285" rx="112" ry="150" fill="#000000"/></mask></defs>
+            <rect width="358" height="530" fill="rgba(0,0,0,0.45)" mask="url(#cut)"/>
+            <ellipse cx="179" cy="285" rx="112" ry="150" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="3.5" stroke-dasharray="14 9"/>
+          </svg>
+          <svg aria-hidden="true" width="150" height="150" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1" style="position: absolute; left: 104px; top: 215px"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+          <!-- Profile photo it is matched against -->
+          <div class="glass" style="position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 18px">
+            <span style="font-size: 11px; font-weight: 700">Matching with:</span>
+            <span class="photo" style="width: 58px; height: 72px; border-radius: 12px; background: #D8CFC6"><span class="person"><svg role="img" aria-label="Your main photo" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span></span>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center">
+          <p style="margin: 0; font-size: 20px; font-weight: 800">Align your face in the frame</p>
+        </div>
+      </div>
+
+      <div style="position: absolute; left: 20px; right: 20px; bottom: 30px">
+        <button type="button" class="btn btn-red" style="width: 100%; height: 54px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>I'm Ready</button>
+      </div>
+    </div>
+  </figure>
+
+  <!-- Result: success -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Result, success</figcaption>
+    <div class="screen">
+      <header class="head">
+        <button type="button" aria-label="Close" class="round" style="width: 42px; height: 42px; border: 0; background: #1C1D22"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        <h1 style="flex: 1; margin: 0 42px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 800"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Identity Verification</h1>
+      </header>
+
+      <div style="position: absolute; left: 24px; right: 24px; top: 210px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center">
+        <span class="round" style="width: 128px; height: 128px; background: rgba(34,197,94,0.14); box-shadow: 0 0 0 14px rgba(34,197,94,0.06)">
+          <span class="round" style="width: 84px; height: 84px; background: #22C55E; box-shadow: 0 10px 28px rgba(34,197,94,0.4)"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </span>
+        <h2 class="title">Verification Successful!</h2>
+      </div>
+
+      <div style="position: absolute; left: 20px; right: 20px; bottom: 30px">
+        <a href="MyProfile.html" class="btn btn-red" style="width: 100%; height: 54px">Return to Profile</a>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

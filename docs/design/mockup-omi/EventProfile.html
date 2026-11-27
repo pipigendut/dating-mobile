@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event profile · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<style>
+.ev { background: var(--ev-bg); color: var(--ev-text); }
+.ev .label { color: var(--ev-text-2); }
+.ev-card { background: var(--ev-surface); border: 1px solid var(--ev-line); border-radius: 22px; }
+.ev-muted { color: var(--ev-text-2); }
+.ev-chip { height: 36px; padding: 0 13px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--ev-bg); border: 1px solid var(--ev-line); box-sizing: border-box; }
+.cm { display: flex; gap: 10px; align-items: flex-start; }
+.cm .av { width: 36px; height: 36px; border-radius: 999px; flex-shrink: 0; }
+.cm p { margin: 0; font-size: 14px; line-height: 20px; }
+.cm .meta { display: flex; align-items: center; gap: 14px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--ev-text-2); }
+.cm .meta button { border: 0; background: transparent; padding: 0; color: var(--ev-text); font-size: 12px; font-weight: 800; }
+.ev input::placeholder { color: var(--ev-text-2); }
+.icon-btn { width: 32px; height: 32px; border: 0; background: transparent; color: var(--ev-text-2); flex-shrink: 0; }
+</style>
+</head>
+<body>
+<!-- Drawn at full scroll height: the comment composer stays at the bottom of the screen. -->
+<div class="screen ev" style="height: 1490px; --ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-primary:#F59E0B; --ev-on-primary:#111827">
+
+  <section class="photo" aria-label="Ayu's photos, 1 of 3" style="height: 560px; border-radius: 0 0 28px 28px">
+    <div class="person"><svg role="img" aria-label="Ayu's first photo" width="160" height="160" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.1"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+    <div class="shade-top"></div>
+    <a href="EventMode.html" aria-label="Back to participants" class="glass round" style="position: absolute; top: 14px; left: 14px; width: 42px; height: 42px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></a>
+    <button type="button" aria-label="Report Ayu" class="glass round" style="position: absolute; top: 14px; right: 14px; width: 42px; height: 42px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></button>
+    <div class="shade-bottom" style="height: 42%"></div>
+    <div style="position: absolute; left: 20px; right: 20px; bottom: 44px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 34px; font-weight: 800; letter-spacing: -0.6px">Ayu</span><span style="font-size: 30px; font-weight: 400">27</span><svg role="img" aria-label="Verified" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563EB"/><path d="m8 12 3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><span class="chip glass"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>Jakarta</span></div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 6px"><span style="width: 18px; height: 7px; border-radius: 999px; background: #FFFFFF"></span><span style="width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.45)"></span><span style="width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.45)"></span></div>
+  </section>
+
+  <div style="padding: 12px 10px 120px; display: flex; flex-direction: column; gap: 10px">
+
+    <section style="background: var(--ev-primary); color: var(--ev-on-primary); border-radius: 22px; padding: 14px 14px 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <span style="font-size: 18px; font-weight: 800">You matched! 💘</span>
+      <a href="EventChat.html" style="height: 40px; padding: 0 18px; border-radius: 999px; border: 1.5px solid rgba(17,24,39,0.6); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; box-sizing: border-box"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Chat</a>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <button type="button" aria-pressed="true" style="height: 52px; border-radius: 999px; border: 1.5px solid var(--ev-primary); background: transparent; color: var(--ev-primary); font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Liked</button>
+      <!-- Before the event starts the button is filled but dimmed, with this note -->
+      <div style="display: flex; flex-direction: column; gap: 6px; padding: 8px 0 2px">
+        <span class="label" style="font-size: 11px; text-align: center">Before the event starts</span>
+        <button type="button" disabled style="height: 52px; border-radius: 999px; border: 0; background: var(--ev-primary); color: var(--ev-on-primary); opacity: 0.45; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: default"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Like</button>
+        <p class="ev-muted" style="margin: 0; text-align: center; font-size: 13px">Likes open when the event starts.</p>
+      </div>
+    </div>
+
+    <section class="ev-card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px">
+      <h2 class="label">About me</h2>
+      <p style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">Coffee first, then mountains. Looking for someone who laughs at their own jokes.</p>
+    </section>
+
+    <section class="ev-card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px">
+      <h2 class="label">Interests</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <span class="ev-chip">Jazz</span><span class="ev-chip">Hiking</span><span class="ev-chip">Coffee</span><span class="ev-chip">Photography</span><span class="ev-chip">Travel</span>
+      </div>
+    </section>
+
+    <section class="ev-card" style="padding: 18px 14px 14px 18px; display: flex; flex-direction: column; gap: 16px">
+      <h2 class="label">Comments (3)</h2>
+
+      <div class="cm">
+        <span class="av" style="background: #B9C2C9"></span>
+        <div style="flex: 1; min-width: 0">
+          <p><b>Dimas</b> Saw you dancing at the front, great energy!</p>
+          <div class="meta"><span>2h ago</span><button type="button">Reply</button></div>
+        </div>
+        <button type="button" aria-label="Report comment" class="icon-btn round"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></button>
+      </div>
+
+      <div class="cm" style="padding-left: 46px">
+        <span class="av" style="width: 30px; height: 30px; background: #CDBFB2"></span>
+        <div style="flex: 1; min-width: 0">
+          <p><b>Ayu</b> Haha, the trio was so good.</p>
+          <div class="meta"><span>1h ago</span><button type="button">Reply</button></div>
+        </div>
+        <button type="button" aria-label="Report comment" class="icon-btn round"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></button>
+      </div>
+
+      <div class="cm">
+        <span class="av" style="background: #D8CFC6"></span>
+        <div style="flex: 1; min-width: 0">
+          <p><b>You</b> Your hiking photos are amazing.</p>
+          <div class="meta"><span>20m ago</span><button type="button">Reply</button></div>
+        </div>
+        <button type="button" aria-label="Delete your comment" class="icon-btn round"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Stays at the bottom of the screen while the content scrolls -->
+  <form style="position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 10px 26px; background: linear-gradient(180deg, rgba(30,27,75,0) 0%, var(--ev-bg) 40%); display: flex; align-items: center; gap: 8px">
+    <label style="flex: 1; display: flex; align-items: center; height: 48px; padding: 0 16px; border-radius: 999px; background: var(--ev-surface); border: 1px solid var(--ev-line); box-sizing: border-box">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Comment</span>
+      <input type="text" placeholder="Comment on Ayu's profile" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 15px 'Plus Jakarta Sans', sans-serif; color: var(--ev-text)">
+    </label>
+    <button type="submit" aria-label="Send comment" class="round" style="width: 48px; height: 48px; flex-shrink: 0; border: 0; background: var(--ev-primary); box-shadow: 0 6px 16px rgba(245,158,11,0.35)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+  </form>
+</div>
+</body>
+</html>

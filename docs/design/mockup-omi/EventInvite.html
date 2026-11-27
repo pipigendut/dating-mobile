@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event invitation · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<style>
+.evcard { background: var(--ev-bg); color: var(--ev-text); border: 1px solid var(--ev-line); border-radius: 22px; overflow: hidden; }
+.evcard .row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ev-text-2); }
+.status { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 12px; font-weight: 800; box-sizing: border-box; white-space: nowrap; }
+.status i { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+</style>
+</head>
+<body>
+<!-- An invite link opened: the normal Swipee page; only the card and the join button wear the event's colors. -->
+<div class="screen" style="display: flex; flex-direction: column; padding: 0 16px; --ev-bg:#1E1B4B; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-primary:#F59E0B; --ev-on-primary:#111827">
+
+  <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+      <span class="round" style="width: 64px; height: 64px; background: #1C1D22; border: 1px solid rgba(255,255,255,0.08)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21.29 14.7a2.43 2.43 0 0 0-2.65-.52c-.3.12-.57.3-.8.53l-.34.34-.35-.34a2.43 2.43 0 0 0-2.65-.53c-.3.12-.56.3-.79.53-.95.94-1 2.53.2 3.74L17.5 22l3.6-3.55c1.2-1.21 1.14-2.8.19-3.74Z"/></svg></span>
+      <h1 class="title">Event invitation</h1>
+    </div>
+
+    <article aria-label="Jakarta Jazz Night, coming up" class="evcard">
+      <div class="photo" style="height: 170px; background: #C7B9C4">
+        <div class="person"><svg role="img" aria-label="Event cover" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
+        <div class="shade-top" style="height: 70px"></div>
+        <div class="shade-bottom" style="height: 75%"></div>
+        <span class="status glass" style="position: absolute; top: 12px; left: 12px"><i style="background: #F59E0B"></i>Coming up</span>
+        <h2 style="position: absolute; left: 16px; right: 16px; bottom: 12px; margin: 0; font-size: 24px; line-height: 29px; font-weight: 800; letter-spacing: -0.3px; color: #FFFFFF">Jakarta Jazz Night</h2>
+      </div>
+      <div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px">
+        <div class="row"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>Sat, 5 Jul, 19:00 – 22:00</div>
+        <div class="row"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>Kemang Jazz Lounge, Jakarta</div>
+      </div>
+    </article>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 28px">
+    <button type="button" class="btn" style="width: 100%; height: 54px; font-size: 16px; background: var(--ev-primary); color: var(--ev-on-primary); box-shadow: 0 8px 20px rgba(245,158,11,0.3)">Join the event</button>
+    <button type="button" class="btn" style="width: 100%; background: transparent; color: #A3A6AE; font-weight: 700">Not now</button>
+  </div>
+</div>
+</body>
+</html>
