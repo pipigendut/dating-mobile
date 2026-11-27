@@ -76,6 +76,17 @@ export const userService = {
   /**
    * Update a specific user notification setting using upsert logic
    */
+  /** Whether the people the user chats with see when they are active. */
+  getActiveStatus: async (): Promise<{ show_active: boolean }> => {
+    const response = await apiClient.get('/users/active-status');
+    return response.data;
+  },
+
+  setActiveStatus: async (showActive: boolean): Promise<{ show_active: boolean }> => {
+    const response = await apiClient.put('/users/active-status', { show_active: showActive });
+    return response.data;
+  },
+
   updateNotificationSetting: async (settingId: string, isEnable: boolean) => {
     const response = await apiClient.post('/users/notifications', {
       notification_setting_id: settingId,

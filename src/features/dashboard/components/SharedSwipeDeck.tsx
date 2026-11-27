@@ -14,6 +14,7 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { mapEntityToProfile } from '../../../utils/userMapper';
 import { useNavigation } from '@react-navigation/native';
 import { chatApi } from '../../../services/api/chat';
+import { useChatStore } from '../../../store/useChatStore';
 import { useSubscriptionStatus } from '../../../services/api/monetization';
 import { SwipeDeck, SwipeDeckHandle, SwipeDirection } from '../deck/SwipeDeck';
 import { useCandidateQueue } from '../deck/useCandidateQueue';
@@ -285,6 +286,7 @@ export default function SharedSwipeDeck({
             try {
               const res = await chatApi.getConversationByMatch(mData.matchId);
               const conv = res.data;
+              useChatStore.getState().mergePresence([conv]);
               navigation.navigate('ChatDetail', {
                 conversationId: conv.id,
                 participantName: mData.matchedUser?.name || '',

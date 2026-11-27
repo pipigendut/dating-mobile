@@ -15,6 +15,7 @@ import { useNotificationStore } from '../../../store/useNotificationStore';
 import { NotificationSettingsModal } from './NotificationSettingsModal';
 import { BlockedUsersModal } from './BlockedUsersModal';
 import { RecentChatsModal } from './RecentChatsModal';
+import { ActiveStatusRow } from './ActiveStatusRow';
 import { FCMService } from '../../../services/notifications/FCMService';
 import { deviceApi } from '../../../services/api/device';
 
@@ -158,6 +159,8 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     </View>
                     <ChevronRight size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
+
+                  <ActiveStatusRow />
 
                   <TouchableOpacity
                     style={[styles.item, { borderBottomColor: colors.border }]}

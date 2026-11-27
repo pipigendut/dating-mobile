@@ -168,6 +168,13 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
         // right away, even if it is open.
         applyBlockChange(payload.conversation_id ?? conversation_id, !!payload.is_blocked, !!payload.blocked_by_me);
         break;
+      case 'PRESENCE': {
+        // Someone we chat with came online, went offline, or changed whether
+        // they show it. Someone no chat shows yet: fetch the chats for it.
+        const chat = useChatStore.getState();
+        if (!chat.applyPresence(payload)) chat.fetchConversations();
+        break;
+      }
       case 'ERROR':
         handleWsError(conversation_id, payload);
         break;
@@ -179,6 +186,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     const known = [...chat.conversations, ...chat.newMatches].some((c) => c.id === conversationId);
     if (known) {
       chat.setConversationBlock(conversationId, isBlocked, blockedByMe);
+      // Unblocked: the other person's activity may show again.
+      if (!isBlocked) chat.fetchConversations();
     } else {
       chat.fetchConversations();
     }

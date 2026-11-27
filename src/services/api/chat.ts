@@ -23,6 +23,13 @@ export interface Message {
   sender_photo_url?: string;
 }
 
+/** The other person's activity, in direct chats where both show theirs. */
+export interface PresenceResponse {
+  user_id: string;
+  online: boolean;
+  last_active_at: string;
+}
+
 export interface Conversation {
   id: string;
   type: string;
@@ -39,6 +46,7 @@ export interface Conversation {
   is_blocked?: boolean;
   /** The signed-in user made the block and can lift it. */
   blocked_by_me?: boolean;
+  presence?: PresenceResponse;
 }
 
 export const chatApi = {

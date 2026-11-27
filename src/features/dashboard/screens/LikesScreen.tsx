@@ -23,6 +23,7 @@ import { Profile } from '../../../shared/types/profile';
 import { mapEntityToProfile } from '../../../utils/userMapper';
 import { useNavigation } from '@react-navigation/native';
 import { chatApi } from '../../../services/api/chat';
+import { useChatStore } from '../../../store/useChatStore';
 
 const { width } = Dimensions.get('window');
 const columnWidth = (width - spacing.md * 2 - 16) / 2;
@@ -458,6 +459,7 @@ export default function LikesScreen() {
           try {
             const res = await chatApi.getConversationByMatch(mData.matchId);
             const conv = res.data;
+            useChatStore.getState().mergePresence([conv]);
             navigation.navigate('ChatDetail', {
               conversationId: conv.id,
               participantName: mData.matchedUserName,

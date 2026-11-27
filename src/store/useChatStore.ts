@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 import { Conversation, Message, chatApi } from '../services/api/chat';
 import { swipeService } from '../services/api/swipe';
+import { Presence } from '../utils/presence';
+
+/** A PRESENCE event: no last_active_at means the person hides their activity now. */
+export interface PresenceEvent {
+  user_id: string;
+  online: boolean;
+  last_active_at: string | null;
+}
 
 interface ChatState {
   conversations: Conversation[];
@@ -13,6 +21,8 @@ interface ChatState {
   hasMoreMatches: boolean;
   matchesCursor: string | null;
   likesSummary: { count: number; last_photo: string } | null;
+  /** The other person's activity, per conversation, where it is shown. */
+  presence: Record<string, Presence>;
   error: string | null;
   
   // Actions
@@ -24,6 +34,15 @@ interface ChatState {
   resetUnreadCount: (conversationId: string) => void;
   /** Marks a conversation locked (or unlocked) by a block, in both lists. */
   setConversationBlock: (conversationId: string, isBlocked: boolean, blockedByMe: boolean) => void;
+  /** Takes the presence the server sent with these conversations. */
+  mergePresence: (conversations: Conversation[]) => void;
+  /**
+   * Applies a PRESENCE event. Returns false when it names someone none of the
+   * known chats shows: they just started showing their activity.
+   */
+  applyPresence: (event: PresenceEvent) => boolean;
+  /** Forgets every presence (the user stopped showing their own). */
+  clearPresence: () => void;
   resetChat: () => void;
   
   // Async Thunks (manual implementation with Zustand)
@@ -46,6 +65,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   hasMoreMatches: false,
   matchesCursor: null,
   likesSummary: null,
+  presence: {},
   error: null,
 
   setConversations: (conversations) => set({ conversations }),
@@ -99,8 +119,46 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setConversationBlock: (conversationId, isBlocked, blockedByMe) => set((state) => {
     const apply = (c: Conversation) =>
       c.id === conversationId ? { ...c, is_blocked: isBlocked, blocked_by_me: blockedByMe } : c;
-    return { conversations: state.conversations.map(apply), newMatches: state.newMatches.map(apply) };
+    const presence = { ...state.presence };
+    // A block hides activity both ways.
+    if (isBlocked) delete presence[conversationId];
+    return { conversations: state.conversations.map(apply), newMatches: state.newMatches.map(apply), presence };
   }),
+
+  mergePresence: (conversations) => set((state) => {
+    const presence = { ...state.presence };
+    for (const c of conversations) {
+      if (c.presence) {
+        presence[c.id] = { userId: c.presence.user_id, online: c.presence.online, lastActiveAt: c.presence.last_active_at };
+      } else {
+        delete presence[c.id];
+      }
+    }
+    return { presence };
+  }),
+
+  applyPresence: (event) => {
+    const entries = Object.entries(get().presence).filter(([, p]) => p.userId === event.user_id);
+    if (!event.last_active_at) {
+      if (entries.length === 0) return true;
+      set((state) => {
+        const presence = { ...state.presence };
+        for (const [id] of entries) delete presence[id];
+        return { presence };
+      });
+      return true;
+    }
+    if (entries.length === 0) return false;
+    const next: Presence = { userId: event.user_id, online: event.online, lastActiveAt: event.last_active_at };
+    set((state) => {
+      const presence = { ...state.presence };
+      for (const [id] of entries) presence[id] = next;
+      return { presence };
+    });
+    return true;
+  },
+
+  clearPresence: () => set({ presence: {} }),
 
   resetChat: () => set({ 
     conversations: [], 
@@ -108,6 +166,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     messages: {}, 
     hasMoreMessages: {},
     typingStatus: {}, 
+    presence: {},
     isLoading: false, 
     error: null 
   }),
@@ -117,6 +176,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     try {
       const data = await chatApi.getConversations();
       set({ conversations: data, isLoading: false });
+      get().mergePresence(data);
       
       // Also fetch new interactions (background)
       get().fetchNewMatches(true);
@@ -131,6 +191,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     try {
       const currentCursor = reset ? undefined : get().matchesCursor || undefined;
       const data = await chatApi.getNewMatches(20, currentCursor);
+      get().mergePresence(data);
       
       set((state) => {
         const sorted = data.sort((a, b) => {

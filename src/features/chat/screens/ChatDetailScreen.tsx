@@ -38,6 +38,7 @@ import { ChatVideo } from '../components/ChatVideo';
 import { compressImage } from '../../../shared/utils/imageCompressor';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
 import { useBlock, useUnblock } from '../../../services/api/block';
+import { presenceLabel } from '../../../utils/presence';
 
 const InputBar = ({ colors, isDark, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching }: any) => {
   return (
@@ -126,6 +127,15 @@ export default function ChatDetailScreen() {
   const unblockMutation = useUnblock();
   const conversationMessages = messages[conversationId] || [];
   const otherUserTyping = typingStatus[conversationId];
+  const presence = useChatStore((state) => state.presence[conversationId]);
+  // "Active 5m ago" moves on by itself: re-read it every minute.
+  const [presenceNow, setPresenceNow] = useState(Date.now());
+  useEffect(() => {
+    if (!presence || presence.online) return;
+    const timer = setInterval(() => setPresenceNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, [presence]);
+  const activity = presenceLabel(presence, presenceNow);
 
   const keyboardHeight = useSharedValue(0);
 
@@ -514,9 +524,9 @@ export default function ChatDetailScreen() {
               </View>
               {otherUserTyping === 'typing' ? (
                 <Text style={[styles.typingText, { color: colors.textSecondary }]}>typing...</Text>
-              ) : (
-                <Text style={[styles.onlineStatus, { color: '#10b981' }]}>Online</Text>
-              )}
+              ) : activity ? (
+                <Text style={[styles.activityText, { color: presence?.online ? '#10b981' : colors.textSecondary }]}>{activity}</Text>
+              ) : null}
             </View>
           </TouchableOpacity>
 
@@ -671,9 +681,8 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     flexShrink: 1,
   },
-  onlineStatus: {
+  activityText: {
     fontSize: 12,
-    color: '#10b981',
     marginLeft: 12,
     fontWeight: '500',
   },

@@ -28,6 +28,7 @@ export default function ChatScreen() {
     newMatches,
     hasMoreMatches,
     likesSummary,
+    presence,
     fetchConversations,
     fetchNewMatches,
     isLoading,
@@ -52,7 +53,7 @@ export default function ChatScreen() {
     const avatarUrl = item.avatar_url;
     const entity = item.entity;
     const isVerified = entity?.type === 'user' ? !!(entity.user?.verified_at ?? (entity.user as any)?.verifiedAt) : false;
-    const isOnline = false;
+    const isOnline = !!presence[item.id]?.online;
 
     return (
       <TouchableOpacity
