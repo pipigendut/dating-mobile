@@ -10,6 +10,8 @@ export interface PaymentMethod {
   code: string;
   name: string;
   group: PaymentMethodGroup;
+  /** The method's logo; without one the app shows an icon for its group. */
+  icon_url: string | null;
   store_product_id?: string;
 }
 

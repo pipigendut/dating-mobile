@@ -14,6 +14,7 @@ import NotificationHandler from '../shared/components/NotificationHandler';
 import ReportSheet from '../shared/components/ReportSheet';
 import FloatingEventButton from '../features/events/components/FloatingEventButton';
 import LinkHandler from './LinkHandler';
+import StoreIdentity from '../services/purchases/StoreIdentity';
 import {
   useFonts,
   PlusJakartaSans_400Regular,
@@ -55,6 +56,7 @@ function ThemedNavigationContainer() {
       <NotificationHandler />
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <LinkHandler />
+      <StoreIdentity />
       <FloatingEventButton />
       <ReportSheet />
       <ToastContainer />

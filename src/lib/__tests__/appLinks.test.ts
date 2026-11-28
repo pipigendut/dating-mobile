@@ -14,6 +14,10 @@ describe('parseAppLink', () => {
     expect(parseAppLink(`${WEB_URL}/events/${UUID.toUpperCase()}`)).toEqual({ kind: 'event', eventId: UUID });
     expect(parseAppLink(`${WEB_URL}/redeem?code=WELCOME%202026`)).toEqual({ kind: 'redeem', code: 'WELCOME 2026' });
     expect(parseAppLink(`${WEB_URL}/redeem`)).toEqual({ kind: 'redeem', code: undefined });
+    expect(parseAppLink(`${WEB_URL}/payments/${UUID.toUpperCase()}`)).toEqual({ kind: 'order', uuid: UUID });
+    // Midtrans adds the outcome to the address it sends the user back to.
+    expect(parseAppLink(`${WEB_URL}/payments/${UUID}?order_id=SWP-1&transaction_status=settlement`))
+      .toEqual({ kind: 'order', uuid: UUID });
   });
 
   it('reads swipee:// links', () => {
@@ -25,6 +29,8 @@ describe('parseAppLink', () => {
     expect(parseAppLink('https://evil.example/event-invite/abc')).toBeNull();
     expect(parseAppLink(`${WEB_URL}/`)).toBeNull();
     expect(parseAppLink(`${WEB_URL}/events/not-an-id`)).toBeNull();
+    expect(parseAppLink(`${WEB_URL}/payments/SWP-20261128-K7Q2MX`)).toBeNull();
+    expect(parseAppLink(`${WEB_URL}/payments`)).toBeNull();
     expect(parseAppLink(`${WEB_URL}/event-invite/a/b`)).toBeNull();
     expect(parseAppLink('swipee://somewhere')).toBeNull();
     expect(parseAppLink(null)).toBeNull();
@@ -32,7 +38,8 @@ describe('parseAppLink', () => {
 
   it('knows every path the app and the website claim', () => {
     for (const path of APP_LINK_PATHS as string[]) {
-      const sample = path.replace('/*', path.startsWith('/events') ? `/${UUID}` : '/token');
+      const byId = path.startsWith('/events') || path.startsWith('/payments');
+      const sample = path.replace('/*', byId ? `/${UUID}` : '/token');
       expect(parseAppLink(`${WEB_URL}${sample}`)).not.toBeNull();
     }
   });

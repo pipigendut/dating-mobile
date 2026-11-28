@@ -1,4 +1,4 @@
-import { consumablesOf, durationLabel, plansOf } from '../monetization';
+import { consumablesOf, findProduct, plansOf } from '../monetization';
 import { Catalog, Product } from '../../../shared/types/monetization';
 
 jest.mock('../../../lib/api', () => ({ __esModule: true, default: {}, basicApiV1: {} }));
@@ -46,16 +46,10 @@ describe('consumablesOf', () => {
   });
 });
 
-describe('durationLabel', () => {
-  it('names the usual lengths', () => {
-    expect(durationLabel(7)).toBe('week');
-    expect(durationLabel(30)).toBe('month');
-    expect(durationLabel(365)).toBe('year');
-    expect(durationLabel(90)).toBe('3 months');
-  });
-
-  it('counts other lengths in days', () => {
-    expect(durationLabel(1)).toBe('day');
-    expect(durationLabel(14)).toBe('14 days');
+describe('findProduct', () => {
+  it('finds a plan product with its plan, and a pack alone', () => {
+    expect(findProduct(catalog, 'premium_1m')).toEqual({ product: catalog.plans[1].products[0], plan: catalog.plans[1] });
+    expect(findProduct(catalog, 'boost_5')).toEqual({ product: catalog.consumables[3] });
+    expect(findProduct(catalog, 'nope')).toBeUndefined();
   });
 });

@@ -23,6 +23,10 @@ import InviteAcceptScreen from '../../features/dashboard/screens/InviteAcceptScr
 import EventsScreen from '../../features/events/screens/EventsScreen';
 import EventModeScreen from '../../features/events/screens/EventModeScreen';
 import EventInviteLinkScreen from '../../features/events/screens/EventInviteLinkScreen';
+import CheckoutScreen from '../../features/payments/screens/CheckoutScreen';
+import PayScreen from '../../features/payments/screens/PayScreen';
+import PaymentResultScreen from '../../features/payments/screens/PaymentResultScreen';
+import PurchaseHistoryScreen from '../../features/payments/screens/PurchaseHistoryScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -122,6 +126,10 @@ export default function AppNavigator() {
             getId={({ params }) => (params as { eventId?: string } | undefined)?.eventId}
           />
           <Stack.Screen name="EventInviteLink" component={EventInviteLinkScreen} />
+          <Stack.Screen name="Checkout" component={CheckoutScreen} />
+          <Stack.Screen name="Pay" component={PayScreen} />
+          <Stack.Screen name="PaymentResult" component={PaymentResultScreen} />
+          <Stack.Screen name="PurchaseHistory" component={PurchaseHistoryScreen} />
         </Stack.Group>
       )}
     </Stack.Navigator>

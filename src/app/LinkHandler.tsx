@@ -15,9 +15,17 @@ import { useUserStore } from '../store/useUserStore';
 export default function LinkHandler() {
   const navigation = useNavigation<any>();
   const { isLoggedIn, userStatus } = useUserStore();
-  const ready = isLoggedIn && userStatus === 'active';
+  // The navigator mounts only once the app has loaded; a link waits for it.
+  const [mounted, setMounted] = useState(false);
+  const ready = isLoggedIn && userStatus === 'active' && mounted;
   const [pending, setPending] = useState<AppLink | null>(null);
   const [redeemCode, setRedeemCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    const check = () => setMounted(!!navigation.getCurrentRoute());
+    check();
+    return navigation.addListener('state', check);
+  }, [navigation]);
 
   useEffect(() => {
     Linking.getInitialURL().then((url) => {
@@ -52,6 +60,9 @@ export default function LinkHandler() {
         break;
       case 'redeem':
         setRedeemCode(pending.code ?? '');
+        break;
+      case 'order':
+        navigation.navigate('PaymentResult', { orderId: pending.uuid });
         break;
     }
     setPending(null);

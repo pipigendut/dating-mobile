@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import apiClient from '../../lib/api';
 import { useUserStore } from '../../store/useUserStore';
@@ -37,6 +37,14 @@ export function becamePaid(before: Order | undefined, after: Order): boolean {
   return before?.status === 'pending' && after.status === 'paid';
 }
 
+/** Reloads what the user has (plan, Boosts, Crushes) and their orders after a payment. */
+export function refreshAfterPayment(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: monetizationKeys.status() });
+  queryClient.invalidateQueries({ queryKey: boostKeys.availability() });
+  queryClient.invalidateQueries({ queryKey: paymentKeys.orders() });
+  useUserStore.getState().refreshUser();
+}
+
 /** The ways to pay for a product on this platform (from the X-Client-Platform header). */
 export const usePaymentMethods = (product: string | undefined) =>
   useQuery({
@@ -65,12 +73,7 @@ export const useOrder = (id: string | undefined) => {
     queryFn: async () => {
       const before = queryClient.getQueryData<Order>(paymentKeys.order(id!));
       const order = await paymentsApi.order(id!);
-      if (becamePaid(before, order)) {
-        queryClient.invalidateQueries({ queryKey: monetizationKeys.status() });
-        queryClient.invalidateQueries({ queryKey: boostKeys.availability() });
-        queryClient.invalidateQueries({ queryKey: paymentKeys.orders() });
-        useUserStore.getState().refreshUser();
-      }
+      if (becamePaid(before, order)) refreshAfterPayment(queryClient);
       return order;
     },
     enabled: !!id,

@@ -24,13 +24,20 @@ export function consumablesOf(catalog: Catalog, type: ConsumableType): Product[]
     .sort((a, b) => (a.amount ?? 0) - (b.amount ?? 0));
 }
 
-/** How long a plan product runs, for "per month" and the like. */
-export function durationLabel(days: number): string {
-  if (days === 7) return 'week';
-  if (days === 30) return 'month';
-  if (days === 365) return 'year';
-  if (days % 30 === 0) return `${days / 30} months`;
-  return days === 1 ? 'day' : `${days} days`;
+/** A product for sale, with the plan it sells days of. */
+export interface ProductOffer {
+  product: Product;
+  plan?: PlanOffer;
+}
+
+/** The product with a code, from everything for sale. */
+export function findProduct(catalog: Catalog, code: string): ProductOffer | undefined {
+  for (const plan of catalog.plans) {
+    const product = plan.products.find((p) => p.code === code);
+    if (product) return { product, plan };
+  }
+  const product = catalog.consumables.find((p) => p.code === code);
+  return product && { product };
 }
 
 const fetchProducts = async () => (await basicApiV1.get<Catalog>('/products')).data;
@@ -44,6 +51,14 @@ export const useConsumables = (type: ConsumableType) =>
     queryFn: fetchProducts,
     staleTime: STALE_TIME,
     select: (catalog: Catalog) => consumablesOf(catalog, type),
+  });
+
+export const useProduct = (code: string) =>
+  useQuery({
+    queryKey: monetizationKeys.products(),
+    queryFn: fetchProducts,
+    staleTime: STALE_TIME,
+    select: (catalog: Catalog) => findProduct(catalog, code),
   });
 
 export const useSubscriptionStatus = () => {

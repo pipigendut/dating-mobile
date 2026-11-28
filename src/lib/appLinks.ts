@@ -15,7 +15,9 @@ export type AppLink =
   | { kind: 'group_invite'; token: string }
   | { kind: 'events' }
   | { kind: 'event'; eventId: string }
-  | { kind: 'redeem'; code?: string };
+  | { kind: 'redeem'; code?: string }
+  /** An order, e.g. where the payment provider sends the user back after paying. */
+  | { kind: 'order'; uuid: string };
 
 const LINK = /^(?:swipee:\/\/|https?:\/\/([^/?#]+)\/)([^?#]*)(?:\?([^#]*))?/i;
 const TOKEN = '([A-Za-z0-9_-]+)';
@@ -27,6 +29,7 @@ const ROUTES: [RegExp, (m: RegExpExecArray, query: URLSearchParamsLike) => AppLi
   [/^events$/, () => ({ kind: 'events' })],
   [new RegExp(`^events/${UUID}$`, 'i'), (m) => ({ kind: 'event', eventId: m[1].toLowerCase() })],
   [/^redeem$/, (_, query) => ({ kind: 'redeem', code: query.get('code') || undefined })],
+  [new RegExp(`^payments/${UUID}$`, 'i'), (m) => ({ kind: 'order', uuid: m[1].toLowerCase() })],
 ];
 
 interface URLSearchParamsLike {
