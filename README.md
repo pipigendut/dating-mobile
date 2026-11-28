@@ -93,6 +93,80 @@ npm test            # Jest (jest-expo); tests live in __tests__ folders next to 
    npx expo run:ios
    ```
 
+## Web (PWA) deploy
+
+The web build is an installable PWA: `public/manifest.webmanifest`, the
+`public/index.html` template (iOS home-screen tags, `viewport-fit=cover`), and
+a service worker, `public/sw.js`. `npm run build:web` writes the
+`.well-known` files, exports to `dist/`, then `scripts/stamp-sw.js` gives
+`sw.js` a build id (a hash of the export) and the list of files to precache.
+
+**Caching and updates.** Bundles and assets (`/_expo/static/*`, `/assets/*`)
+have content hashes in their names: the worker serves them cache-first and
+nginx lets browsers keep them for a year. Pages are network-first; offline,
+app routes get the cached app shell and anything else `offline.html`. The API
+(another origin) and `/.well-known/*` are never cached. Each build has its own
+cache. A new deployment changes `sw.js`; browsers install it in the
+background, and it waits: the app shows "A new version is available" and
+Reload switches to it (`src/shared/components/AppServiceWorker.web.tsx`,
+production builds only). The worker also shows web push notifications.
+
+`/terms` and `/privacy` are static pages in `public/` (drafts, to be reviewed).
+
+### Building the image
+
+`.docker/Dockerfile` builds the export and serves it with nginx
+(`.docker/nginx.conf`: app routes fall back to `index.html`, cache headers,
+`.well-known` files as JSON, gzip, `nosniff`, no framing). `EXPO_PUBLIC_*`
+values are written into the bundle at build time, so they are build
+arguments, and changing one means rebuilding. None is a secret.
+
+| Build argument | |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | Required. `https://api.swipee.pipigendut.space` |
+| `EXPO_PUBLIC_WEB_URL` | Required. `https://swipee.pipigendut.space` |
+| `EXPO_PUBLIC_BASIC_AUTH_USER`, `EXPO_PUBLIC_BASIC_AUTH_PASS` | Required. The API's basic-auth pair. |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google sign-in. |
+| `EXPO_PUBLIC_FIREBASE_API_KEY`, `_PROJECT_ID`, `_MESSAGING_SENDER_ID`, `_APP_ID`, `_VAPID_KEY` | Web push. Without them the web app offers none. |
+| `APPLE_TEAM_ID`, `ANDROID_CERT_SHA256`, `ANDROID_DEV_CERT_SHA256` | The `.well-known` files that let links open the installed apps. |
+
+### On the server
+
+1. Point a DNS A record for `swipee.pipigendut.space` at the server.
+2. In this directory, put the build arguments in `.env.production` (not
+   committed), as `NAME=value` lines, and start the container. It listens on
+   `127.0.0.1:3001`:
+
+   ```bash
+   docker compose --env-file .env.production -f .docker/docker-compose.yml up -d --build
+   ```
+
+3. Get a certificate, then install the host nginx server block
+   (`.docker/nginx.front.conf.example`: HTTP to HTTPS, the ACME challenge,
+   HSTS, proxy to the container):
+
+   ```bash
+   sudo certbot certonly --nginx -d swipee.pipigendut.space
+   sudo cp .docker/nginx.front.conf.example /etc/nginx/sites-available/swipee-web
+   sudo ln -s /etc/nginx/sites-available/swipee-web /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+   To deploy a new version, run step 2's command again.
+
+### After deploying
+
+- `curl -sI https://swipee.pipigendut.space/.well-known/apple-app-site-association`
+  is `200` with `Content-Type: application/json` and no redirect, and
+  `/.well-known/assetlinks.json` likewise (if built with those arguments).
+- `https://swipee.pipigendut.space/event-invite/x` loads the app, and
+  `/terms` and `/privacy` load their pages.
+- In dating-backend's production env: `WEB_APP_URL=https://swipee.pipigendut.space`,
+  and the web app's origin in `ALLOWED_ORIGINS`. Then let the web app use the
+  media buckets: `go run ./cmd/storage-cors -apply`.
+- Chrome DevTools > Application: the manifest has no errors and the service
+  worker is activated.
+
 ## 🛠 Debugging (Best Practices)
 
 This project uses **Reactotron** for professional auditing of API requests and State management.

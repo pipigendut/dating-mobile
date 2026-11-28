@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're offline · Swipee</title>
+<meta name="theme-color" content="#0F1013" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F5F3" media="(prefers-color-scheme: light)">
+<!-- Shown by the service worker when there is no connection and no cached app.
+     Self-contained: nothing else may load. -->
+<style>
+:root {
+  color-scheme: dark light;
+  --bg: #0F1013;
+  --surface: #1C1D22;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #FFFFFF;
+  --text-2: #A3A6AE;
+  --red: #DC2626;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #F6F5F3;
+    --surface: #FFFFFF;
+    --line: #E8E5E1;
+    --text: #17181C;
+    --text-2: #5B5F6B;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+}
+main { max-width: 340px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.logo {
+  width: 88px; height: 88px; border-radius: 26px; margin-bottom: 8px;
+  background: linear-gradient(180deg, #F2490F 0%, #DF2C2C 45%, #C4177E 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 16px 40px rgba(223, 44, 44, 0.3);
+}
+h1 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -0.4px; }
+p { margin: 0; font-size: 15px; line-height: 22px; color: var(--text-2); }
+button {
+  margin-top: 16px; height: 48px; padding: 0 28px; border: 0; border-radius: 999px;
+  background: var(--red); color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.35);
+}
+button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo" aria-hidden="true">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z"/></svg>
+  </div>
+  <h1>You're offline</h1>
+  <p>Swipee needs a connection. Check your Wi-Fi or mobile data, then try again.</p>
+  <button type="button" onclick="location.reload()">Retry</button>
+</main>
+</body>
+</html>

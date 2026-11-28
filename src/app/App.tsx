@@ -6,11 +6,13 @@ import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/
 import AppNavigator from './navigation/AppNavigator';
 import { StatusBar } from 'expo-status-bar';
 import ToastContainer from '../shared/components/ui/ToastContainer';
+import AlertHost from '../shared/alert/AlertHost';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WebSocketProvider } from './providers/WebSocketProvider';
 import { useTheme } from '../shared/hooks/useTheme';
 import NotificationHandler from '../shared/components/NotificationHandler';
+import AppServiceWorker from '../shared/components/AppServiceWorker';
 import ReportSheet from '../shared/components/ReportSheet';
 import FloatingEventButton from '../features/events/components/FloatingEventButton';
 import LinkHandler from './LinkHandler';
@@ -60,6 +62,8 @@ function ThemedNavigationContainer() {
       <FloatingEventButton />
       <ReportSheet />
       <ToastContainer />
+      <AlertHost />
+      <AppServiceWorker />
     </NavigationContainer>
   );
 }

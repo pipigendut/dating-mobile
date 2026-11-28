@@ -1,0 +1,39 @@
+# Nginx on the VPS host in front of the web app container, which listens on
+# 127.0.0.1:3001 (.docker/docker-compose.yml). Same setup as the API
+# (dating-backend .nginx/nginx.conf) and the admin dashboard. Steps are in the
+# README, "Web (PWA) deploy".
+#
+# Needs a DNS A record for swipee.pipigendut.space pointing at the server.
+
+server {
+    listen 80;
+    server_name swipee.pipigendut.space;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name swipee.pipigendut.space;
+
+    ssl_certificate /etc/letsencrypt/live/swipee.pipigendut.space/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/swipee.pipigendut.space/privkey.pem;
+
+    # The container sets the other security headers and the caching.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

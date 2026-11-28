@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Linking, Alert, TextInput } from 'react-native';
-import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt } from 'lucide-react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Linking, TextInput } from 'react-native';
+import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt, FileText } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useUserStore } from '../../../store/useUserStore';
 import { authService } from '../../../services/api/auth';
@@ -21,6 +21,8 @@ import { RecentChatsModal } from './RecentChatsModal';
 import { ActiveStatusRow } from './ActiveStatusRow';
 import { SignInMethodsSection } from './SignInMethodsSection';
 import { appVersion } from '../../../utils/device';
+import { PRIVACY_URL, TERMS_URL } from '../../payments/legal';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 
 interface SettingsModalProps {
@@ -47,7 +49,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const { pushEnabled } = useNotificationStore();
 
   const handleLogout = () => {
-    Alert.alert('Logout', 'Are you sure you want to log out?', [
+    showAlert('Logout', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Logout',
@@ -77,7 +79,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   };
 
   const handleLogoutAll = () => {
-    Alert.alert(
+    showAlert(
       'Log out of all devices',
       'You will be signed out on every phone and browser, this one too. Use it if you lost a device.',
       [
@@ -112,7 +114,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         if (e.response?.status === 409) {
           // An organizer of an event that is running cannot leave yet.
           setIsDeleteModalOpen(false);
-          Alert.alert('Your event is running', e.response?.data?.message);
+          showAlert('Your event is running', e.response?.data?.message);
           return;
         }
         showToast(e.response?.data?.message || 'Failed to delete account', 'error');
@@ -274,10 +276,18 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     <ChevronRight size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => openURL('https://google.com')}>
+                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openURL(TERMS_URL)} accessibilityRole="link">
+                    <View style={styles.itemLeft}>
+                      <FileText size={20} color={colors.textSecondary} />
+                      <Text style={[styles.itemLabel, { color: colors.text }]}>Terms of Service</Text>
+                    </View>
+                    <ChevronRight size={18} color={colors.textSecondary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => openURL(PRIVACY_URL)} accessibilityRole="link">
                     <View style={styles.itemLeft}>
                       <Shield size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Terms of Service</Text>
+                      <Text style={[styles.itemLabel, { color: colors.text }]}>Privacy Policy</Text>
                     </View>
                     <ChevronRight size={18} color={colors.textSecondary} />
                   </TouchableOpacity>

@@ -49,3 +49,6 @@ GoogleService-Info*.plist
 
 # written by scripts/write-well-known.js
 /public/.well-known/
+
+# build arguments for the web image (README, "Web (PWA) deploy")
+.env.production

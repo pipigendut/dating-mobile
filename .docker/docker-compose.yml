@@ -1,0 +1,47 @@
+# Runs the web app on the same server as dating-backend's production stack.
+# Run from this directory's parent, with the build arguments in an env file
+# (see the README, "Web (PWA) deploy"):
+#
+#   docker compose --env-file .env.production -f .docker/docker-compose.yml up -d --build
+#
+# It listens on localhost only: nginx on the host terminates TLS and forwards
+# to it (.docker/nginx.front.conf.example). The app talks to the API from the
+# browser, so it needs no network with the backend.
+name: swipee-web
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: .docker/Dockerfile
+      # Written into the bundle at build time; rebuild after changing them.
+      args:
+        APP_ENV: production
+        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:?set EXPO_PUBLIC_API_URL}
+        EXPO_PUBLIC_WEB_URL: ${EXPO_PUBLIC_WEB_URL:?set EXPO_PUBLIC_WEB_URL}
+        EXPO_PUBLIC_BASIC_AUTH_USER: ${EXPO_PUBLIC_BASIC_AUTH_USER:?set EXPO_PUBLIC_BASIC_AUTH_USER}
+        EXPO_PUBLIC_BASIC_AUTH_PASS: ${EXPO_PUBLIC_BASIC_AUTH_PASS:?set EXPO_PUBLIC_BASIC_AUTH_PASS}
+        EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID:-}
+        EXPO_PUBLIC_FIREBASE_API_KEY: ${EXPO_PUBLIC_FIREBASE_API_KEY:-}
+        EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${EXPO_PUBLIC_FIREBASE_PROJECT_ID:-}
+        EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:-}
+        EXPO_PUBLIC_FIREBASE_APP_ID: ${EXPO_PUBLIC_FIREBASE_APP_ID:-}
+        EXPO_PUBLIC_FIREBASE_VAPID_KEY: ${EXPO_PUBLIC_FIREBASE_VAPID_KEY:-}
+        APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+        ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+        ANDROID_DEV_CERT_SHA256: ${ANDROID_DEV_CERT_SHA256:-}
+    image: swipee-web:latest
+    container_name: swipee_web
+    ports:
+      - "127.0.0.1:3001:80"
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 64M
