@@ -35,6 +35,8 @@ export default ({ config }) => ({
   ios: {
     bundleIdentifier: APP_IDS.ios[APP_ENV],
     associatedDomains: [`applinks:${WEB_HOST}`],
+    // Sign in with Apple (App Store Guideline 4.8: the app offers Google).
+    usesAppleSignIn: true,
     googleServicesFile: fs.existsSync(APP_ENV === 'production' ? "./GoogleService-Info-prod.plist" : "./GoogleService-Info-dev.plist")
       ? (APP_ENV === 'production' ? "./GoogleService-Info-prod.plist" : "./GoogleService-Info-dev.plist")
       : undefined,
@@ -103,6 +105,7 @@ export default ({ config }) => ({
       }
     ],
     "@react-native-google-signin/google-signin",
+    "expo-apple-authentication",
     // Uploads source maps and debug symbols at build time, so reports show
     // the real code. Needs SENTRY_AUTH_TOKEN (an EAS secret, never in the app).
     [

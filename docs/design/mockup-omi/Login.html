@@ -12,15 +12,17 @@ body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-se
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .field { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 6px 0 18px; border-radius: 999px; background: #1C1D22; border: 1px solid rgba(255,255,255,0.08); box-sizing: border-box; }
 .field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 15px 'Plus Jakarta Sans', sans-serif; color: #FFFFFF; }
+.light { --bg: #F6F5F3; --surface: #FFFFFF; --line: #E8E5E1; --text: #17181C; --text-2: #5B5F6B; }
 .field input::placeholder { color: #6E717A; }
 </style>
 </head>
 <body>
 <div style="display:flex;gap:24px;align-items:flex-start">
 
+  <!-- Landing. iOS shows Apple above Google (Apple's HIG); Android has no Apple; the web shows Apple when EXPO_PUBLIC_APPLE_SERVICES_ID is set. Apple's button is white on dark, black on light. -->
   <!-- Landing -->
   <figure style="margin: 0">
-    <figcaption class="cap">Landing</figcaption>
+    <figcaption class="cap">Landing, iOS, dark</figcaption>
     <div class="screen">
       <section class="photo" style="height: 440px; border-radius: 0 0 28px 28px; background: linear-gradient(165deg, #D8CFC6 0%, #CDBFB2 38%, #8E3A34 78%, #3A1A1C 100%)">
         <div class="person" style="align-items: flex-start; padding-top: 70px"><svg aria-hidden="true" width="170" height="170" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.1"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
@@ -28,7 +30,7 @@ body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-se
         <div style="position: absolute; left: 24px; right: 24px; bottom: 28px; display: flex; flex-direction: column; gap: 12px">
           <span class="round" style="width: 56px; height: 56px; border-radius: 18px; background: #DC2626; box-shadow: 0 8px 20px rgba(220,38,38,0.45)"><svg role="img" aria-label="Swipee" width="28" height="28" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
           <div>
-            <div style="font-size: 42px; line-height: 46px; font-weight: 800; letter-spacing: -1px">Swipee</div>
+            <div style="font-size: 42px; line-height: 46px; font-weight: 800; letter-spacing: -1px; color: #FFFFFF">Swipee</div>
             <div style="font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.88)">Find Your Perfect Match</div>
           </div>
         </div>
@@ -40,11 +42,44 @@ body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-se
           <p class="muted" style="margin: 0; font-size: 15px">Sign in to continue your journey</p>
         </div>
         <div style="display: flex; flex-direction: column; gap: 14px">
+          <button type="button" class="btn" style="height: 54px; background: #FFFFFF; color: #000000; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; font-weight: 600; font-size: 17px; letter-spacing: -0.2px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#000000"><path d="M16.37 12.73c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.9-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.8 1.3 10.35.86 1.25 1.89 2.65 3.24 2.6 1.3-.05 1.79-.84 3.36-.84 1.57 0 2.01.84 3.38.81 1.4-.02 2.29-1.27 3.14-2.53.99-1.45 1.4-2.85 1.42-2.92-.03-.01-2.72-1.04-2.75-4.13zM13.78 5.09c.72-.87 1.2-2.07 1.07-3.28-1.03.04-2.28.69-3.02 1.56-.66.77-1.24 2-1.09 3.18 1.15.09 2.32-.58 3.04-1.46z"/></svg>Continue with Apple</button>
           <button type="button" class="btn" style="height: 54px; background: #FFFFFF; color: #17181C"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17181C" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M12 12h8"/></svg>Continue with Google</button>
           <div style="display: flex; align-items: center; gap: 12px" aria-hidden="true"><span style="flex: 1; height: 1px; background: rgba(255,255,255,0.1)"></span><span class="muted" style="font-size: 13px; font-weight: 600">or</span><span style="flex: 1; height: 1px; background: rgba(255,255,255,0.1)"></span></div>
           <button type="button" class="btn btn-red" style="height: 54px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Sign Up with Email</button>
         </div>
         <p class="muted" style="margin: 0; font-size: 12px; line-height: 18px; text-align: center">By continuing, you agree to our <a href="#" style="color: #F87171; font-weight: 700; white-space: nowrap">Terms of Service</a> and <a href="#" style="color: #F87171; font-weight: 700; white-space: nowrap">Privacy Policy</a></p>
+      </div>
+    </div>
+  </figure>
+
+  <!-- Landing, light: Apple's black button; Google stays white with a border -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Landing, iOS, light</figcaption>
+    <div class="screen light">
+      <section class="photo" style="height: 440px; border-radius: 0 0 28px 28px; background: linear-gradient(165deg, #D8CFC6 0%, #CDBFB2 38%, #8E3A34 78%, #3A1A1C 100%)">
+        <div class="person" style="align-items: flex-start; padding-top: 70px"><svg aria-hidden="true" width="170" height="170" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.1"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+        <div class="shade-bottom" style="height: 55%"></div>
+        <div style="position: absolute; left: 24px; right: 24px; bottom: 28px; display: flex; flex-direction: column; gap: 12px">
+          <span class="round" style="width: 56px; height: 56px; border-radius: 18px; background: #DC2626; box-shadow: 0 8px 20px rgba(220,38,38,0.45)"><svg role="img" aria-label="Swipee" width="28" height="28" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
+          <div>
+            <div style="font-size: 42px; line-height: 46px; font-weight: 800; letter-spacing: -1px; color: #FFFFFF">Swipee</div>
+            <div style="font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.88)">Find Your Perfect Match</div>
+          </div>
+        </div>
+      </section>
+
+      <div style="padding: 26px 20px 0; display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 class="title">Hi Swipeer</h1>
+          <p class="muted" style="margin: 0; font-size: 15px">Sign in to continue your journey</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          <button type="button" class="btn" style="height: 54px; background: #000000; color: #FFFFFF; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; font-weight: 600; font-size: 17px; letter-spacing: -0.2px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M16.37 12.73c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.9-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.8 1.3 10.35.86 1.25 1.89 2.65 3.24 2.6 1.3-.05 1.79-.84 3.36-.84 1.57 0 2.01.84 3.38.81 1.4-.02 2.29-1.27 3.14-2.53.99-1.45 1.4-2.85 1.42-2.92-.03-.01-2.72-1.04-2.75-4.13zM13.78 5.09c.72-.87 1.2-2.07 1.07-3.28-1.03.04-2.28.69-3.02 1.56-.66.77-1.24 2-1.09 3.18 1.15.09 2.32-.58 3.04-1.46z"/></svg>Continue with Apple</button>
+          <button type="button" class="btn" style="height: 54px; background: #FFFFFF; color: #17181C; border: 1px solid #E8E5E1"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17181C" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M12 12h8"/></svg>Continue with Google</button>
+          <div style="display: flex; align-items: center; gap: 12px" aria-hidden="true"><span style="flex: 1; height: 1px; background: #E8E5E1"></span><span class="muted" style="font-size: 13px; font-weight: 600">or</span><span style="flex: 1; height: 1px; background: #E8E5E1"></span></div>
+          <button type="button" class="btn btn-red" style="height: 54px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Sign Up with Email</button>
+        </div>
+        <p class="muted" style="margin: 0; font-size: 12px; line-height: 18px; text-align: center">By continuing, you agree to our <a href="#" style="color: #B91C1C; font-weight: 700; white-space: nowrap">Terms of Service</a> and <a href="#" style="color: #B91C1C; font-weight: 700; white-space: nowrap">Privacy Policy</a></p>
       </div>
     </div>
   </figure>

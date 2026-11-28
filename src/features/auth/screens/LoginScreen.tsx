@@ -8,7 +8,9 @@ import { mapUserResponseToData } from '../../../utils/userMapper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { googleSignInAvailable, initializeGoogleSignIn, signInWithGoogle, type GoogleAccount } from '../services/googleAuth';
 import GoogleWebButton from '../components/GoogleWebButton';
-import { authErrorCode, authService, EmailCodePurpose, SignInMethod, signInMethodsRefusal } from '../../../services/api/auth';
+import { signInWithApple, useAppleSignInAvailable, type AppleAccount } from '../services/appleAuth';
+import AppleSignInButton from '../components/AppleSignInButton';
+import { authErrorCode, authService, EmailCodePurpose, SignInMethod, SignInProvider, signInMethodsRefusal } from '../../../services/api/auth';
 import { useCountdown } from '../useCountdown';
 import { methodLabel, signInHint } from '../signInMethods';
 import { useToastStore } from '../../../store/useToastStore';
@@ -48,6 +50,7 @@ export default function LoginScreen() {
   const [resendAt, setResendAt] = useState<string | null>(null);
   const [emailToken, setEmailToken] = useState<string | null>(null);
   const resendIn = useCountdown(resendAt);
+  const appleSignInAvailable = useAppleSignInAvailable();
   // How the account of the entered email signs in, for USE_PROVIDER.
   const [providerMethods, setProviderMethods] = useState<SignInMethod[]>([]);
 
@@ -194,20 +197,21 @@ export default function LoginScreen() {
     }
   };
 
-  /** Signs in (or starts the sign-up) with the Google account the user picked. */
-  const continueWithGoogle = async (account: GoogleAccount) => {
+  /** Signs in (or starts the sign-up) with the Google account or Apple ID the user picked. */
+  const continueWithProvider = async (provider: SignInProvider, account: GoogleAccount | AppleAccount) => {
+    const label = methodLabel[provider];
     try {
       setLoading(true);
-      const res = await authService.providerSignIn('google', account.idToken);
+      const res = await authService.providerSignIn(provider, account.idToken);
       if (res.status === 'signed_in') {
         await setTokens(res.token, res.refresh_token);
-        setUserData({ ...mapUserResponseToData(res.user), authMethod: 'google' });
+        setUserData({ ...mapUserResponseToData(res.user), authMethod: provider });
         setUserStatus(res.user.status);
         setIsLoggedIn(true);
       } else {
         // No account yet: onboarding finishes the sign-up with the signup token.
         setUserData({
-          authMethod: 'google',
+          authMethod: provider,
           signupToken: res.signup.signup_token,
           email: res.signup.email,
           fullName: res.signup.full_name || account.name || undefined,
@@ -218,24 +222,26 @@ export default function LoginScreen() {
     } catch (error: any) {
       const refusal = signInMethodsRefusal(error);
       if (refusal?.code === 'provider_not_linked') {
-        // The email has an account that has not connected Google.
+        // The email has an account that has not connected this provider.
         setEmail(account.email);
         if (refusal.methods.includes('password')) {
           setStep('PASSWORD_LOGIN');
-          showToast('This email signs in with a password. Sign in, then connect Google in Settings.', 'info');
+          showToast(`This email signs in with a password. Sign in, then connect ${label} in Settings.`, 'info');
         } else {
           showToast(`This email has an account. ${signInHint(refusal.methods)}`, 'info');
         }
       } else if (authErrorCode(error) === 'invalid_token') {
-        showToast('Google sign-in could not be verified. Try again.', 'error');
+        showToast(`${label} sign-in could not be verified. Try again.`, 'error');
       } else {
-        showToast(error.response?.data?.message || error.message || 'Something went wrong with Google Sign-In', 'error');
-        console.error('Google Sign-In Error:', error);
+        showToast(error.response?.data?.message || error.message || `Something went wrong with ${label} sign-in`, 'error');
+        console.error(`${label} Sign-In Error:`, error);
       }
     } finally {
       setLoading(false);
     }
   };
+
+  const continueWithGoogle = (account: GoogleAccount) => continueWithProvider('google', account);
 
   /** The app's own Google button (the phones): the native account picker first. */
   const handleGoogleLogin = async () => {
@@ -253,6 +259,22 @@ export default function LoginScreen() {
       setLoading(false);
     }
     if (account) await continueWithGoogle(account);
+  };
+
+  /** Apple's button: Apple's sheet (the web: its popup, opened from the click) first. */
+  const handleAppleLogin = async () => {
+    let account: AppleAccount | null;
+    try {
+      setLoading(true);
+      account = await signInWithApple();
+    } catch (error: any) {
+      showToast(error.message || 'Something went wrong with Apple sign-in', 'error');
+      console.error('Apple Sign-In Error:', error);
+      return;
+    } finally {
+      setLoading(false);
+    }
+    if (account) await continueWithProvider('apple', account);
   };
 
 
@@ -499,13 +521,21 @@ export default function LoginScreen() {
             disabled={code.length !== CODE_LENGTH || password.length < MIN_PASSWORD}
           />
         );
-      case 'USE_PROVIDER':
-        if (!providerMethods.includes('google') || !googleSignInAvailable) return null;
-        return Platform.OS === 'web' ? (
-          <GoogleWebButton onAccount={continueWithGoogle} />
-        ) : (
-          <Button title="Continue with Google" onPress={handleGoogleLogin} loading={loading} />
+      case 'USE_PROVIDER': {
+        const apple = providerMethods.includes('apple') && appleSignInAvailable;
+        const google = providerMethods.includes('google') && googleSignInAvailable;
+        return (
+          <View style={styles.providerButtons}>
+            {apple && <AppleSignInButton onPress={handleAppleLogin} disabled={loading} />}
+            {google &&
+              (Platform.OS === 'web' ? (
+                <GoogleWebButton onAccount={continueWithGoogle} />
+              ) : (
+                <Button title="Continue with Google" onPress={handleGoogleLogin} loading={loading} />
+              ))}
+          </View>
         );
+      }
       default:
         return null;
     }
@@ -556,9 +586,11 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.landingActions}>
-              {googleSignInAvailable && (
+              {(appleSignInAvailable || googleSignInAvailable) && (
                 <>
-                  {Platform.OS === 'web' ? (
+                  {/* Apple first, as Apple's guidelines ask. */}
+                  {appleSignInAvailable && <AppleSignInButton onPress={handleAppleLogin} disabled={loading} />}
+                  {googleSignInAvailable && (Platform.OS === 'web' ? (
                     <GoogleWebButton onAccount={continueWithGoogle} />
                   ) : (
                     <TouchableOpacity
@@ -576,7 +608,7 @@ export default function LoginScreen() {
                       </Svg>
                       <Text style={styles.googleButtonText}>Continue with Google</Text>
                     </TouchableOpacity>
-                  )}
+                  ))}
 
                   <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                     <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
@@ -712,6 +744,9 @@ const styles = StyleSheet.create({
   },
   dividerText: {
     ...font('semibold', 13),
+  },
+  providerButtons: {
+    gap: 14,
   },
   landingButton: {
     height: 54,

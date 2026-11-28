@@ -3,8 +3,10 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform }
 import { KeyRound, Mail } from 'lucide-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authErrorCode, authService, SignInMethods, SignInProvider } from '../../../services/api/auth';
-import { googleSignInAvailable, signInWithGoogle, type GoogleAccount } from '../../auth/services/googleAuth';
+import { googleSignInAvailable, signInWithGoogle } from '../../auth/services/googleAuth';
 import GoogleWebButton from '../../auth/components/GoogleWebButton';
+import { signInWithApple, useAppleSignInAvailable } from '../../auth/services/appleAuth';
+import AppleSignInButton from '../../auth/components/AppleSignInButton';
 import { methodLabel } from '../../auth/signInMethods';
 import { useToastStore } from '../../../store/useToastStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
@@ -12,9 +14,6 @@ import { font, radius } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
 
 const signInMethodsKey = ['users', 'sign-in-methods'];
-
-/** Providers this build of the app can connect (Apple needs its native module). */
-const connectable: Record<SignInProvider, boolean> = { google: googleSignInAvailable, apple: false };
 
 const linkErrors: Record<string, string> = {
   email_mismatch: "That account's email is different from yours. Pick the account with your email.",
@@ -27,23 +26,26 @@ const linkErrors: Record<string, string> = {
 
 /**
  * The ways the user signs in. One email is one account: an account made with
- * a password connects Google here (and the other way round), so the user can
- * sign in either way. Nothing is connected automatically.
+ * a password connects Google or Apple here (and the other way round), so the
+ * user can sign in either way. Nothing is connected automatically. An Apple
+ * ID that hides its email (a relay address) can still be connected.
  */
 export function SignInMethodsSection() {
   const { colors } = useTheme();
   const queryClient = useQueryClient();
   const showToast = useToastStore((s) => s.showToast);
   const { data } = useQuery({ queryKey: signInMethodsKey, queryFn: authService.getSignInMethods });
+  // Providers this device can connect: Apple on iOS and the web (appleAuth).
+  const connectable: Record<SignInProvider, boolean> = { google: googleSignInAvailable, apple: useAppleSignInAvailable() };
 
   const onDone = (next: SignInMethods) => queryClient.setQueryData(signInMethodsKey, next);
   const onError = (error: any) =>
     showToast(linkErrors[authErrorCode(error) ?? ''] ?? error?.response?.data?.message ?? 'Something went wrong. Try again.', 'error');
 
   const connect = useMutation({
-    // Only Google can be connected from this app for now (see connectable).
-    // On the web Google's button gives the account; the phones ask here.
-    mutationFn: async ({ provider, account }: { provider: SignInProvider; account?: GoogleAccount }) => {
+    // Apple's account always comes with the call (connectApple). Google's
+    // comes from its button on the web; the phones ask for it here.
+    mutationFn: async ({ provider, account }: { provider: SignInProvider; account?: { idToken: string } }) => {
       const picked = account ?? (await signInWithGoogle({ chooseAccount: true }));
       return picked ? authService.linkSignInMethod(provider, picked.idToken) : null;
     },
@@ -54,6 +56,17 @@ export function SignInMethodsSection() {
     },
     onError,
   });
+
+  // Apple's sheet (on the web its popup, which needs the click) opens here,
+  // before the mutation.
+  const connectApple = async () => {
+    try {
+      const account = await signInWithApple();
+      if (account) connect.mutate({ provider: 'apple', account });
+    } catch (error) {
+      onError(error);
+    }
+  };
 
   const disconnect = useMutation({
     mutationFn: (provider: SignInProvider) => authService.unlinkSignInMethod(provider),
@@ -117,6 +130,8 @@ export function SignInMethodsSection() {
                   <Text style={[styles.action, { color: colors.textSecondary }]}>Disconnect</Text>
                 </TouchableOpacity>
               )
+            ) : provider === 'apple' ? (
+              <AppleSignInButton compact onPress={connectApple} disabled={busy} />
             ) : Platform.OS === 'web' ? (
               <GoogleWebButton compact onAccount={(account) => connect.mutate({ provider, account })} />
             ) : (
