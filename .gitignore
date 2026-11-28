@@ -47,8 +47,9 @@ yarn-error.*
 google-services*.json
 GoogleService-Info*.plist
 
-# written by scripts/write-well-known.js
+# written by scripts/write-well-known.js and scripts/write-pages.js
 /public/.well-known/
+/public/help/
 
 # build arguments for the web image (README, "Web (PWA) deploy")
 .env.production

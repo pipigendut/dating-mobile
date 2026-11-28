@@ -21,7 +21,7 @@ import { RecentChatsModal } from './RecentChatsModal';
 import { ActiveStatusRow } from './ActiveStatusRow';
 import { SignInMethodsSection } from './SignInMethodsSection';
 import { appVersion } from '../../../utils/device';
-import { PRIVACY_URL, TERMS_URL } from '../../payments/legal';
+import { HELP_URL, PRIVACY_URL, TERMS_URL } from '../../payments/legal';
 import { showAlert } from '../../../shared/alert/showAlert';
 
 
@@ -268,7 +268,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SUPPORT</Text>
                 <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openURL('https://google.com')}>
+                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openURL(HELP_URL)}>
                     <View style={styles.itemLeft}>
                       <HelpCircle size={20} color={colors.textSecondary} />
                       <Text style={[styles.itemLabel, { color: colors.text }]}>Help & Support</Text>
