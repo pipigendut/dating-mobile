@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Linking, Alert, TextInput } from 'react-native';
-import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag } from 'lucide-react-native';
+import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useUserStore } from '../../../store/useUserStore';
 import { authService } from '../../../services/api/auth';
 import { userService } from '../../../services/api/user';
@@ -42,6 +43,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const { showToast } = useToastStore();
   const { themeMode, setThemeMode } = useThemeStore();
   const { colors } = useTheme();
+  const navigation = useNavigation<any>();
   const { pushEnabled } = useNotificationStore();
 
   const handleLogout = () => {
@@ -183,6 +185,20 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   )}
 
                   <ActiveStatusRow />
+
+                  <TouchableOpacity
+                    style={[styles.item, { borderBottomColor: colors.border }]}
+                    onPress={() => {
+                      onClose();
+                      navigation.navigate('PurchaseHistory');
+                    }}
+                  >
+                    <View style={styles.itemLeft}>
+                      <Receipt size={20} color={colors.textSecondary} />
+                      <Text style={[styles.itemLabel, { color: colors.text }]}>Purchase history</Text>
+                    </View>
+                    <ChevronRight size={18} color={colors.textSecondary} />
+                  </TouchableOpacity>
 
                   <TouchableOpacity
                     style={[styles.item, { borderBottomColor: colors.border }]}
