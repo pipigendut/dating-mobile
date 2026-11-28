@@ -55,5 +55,7 @@ export interface UserData {
   password?: string;
   /** From a Google or Apple sign-in with no account yet; finishes the sign-up. */
   signupToken?: string;
+  /** Proves the email of an email sign-up (from its code). */
+  emailToken?: string;
   status?: string;
 }

@@ -73,3 +73,19 @@ describe('signInMethodsRefusal', () => {
     expect(signInMethodsRefusal(new Error('network'))).toBeNull();
   });
 });
+
+describe('emailed codes', () => {
+  it('ask, verify and reset at their endpoints', async () => {
+    await authService.requestEmailCode('a@b.co', 'sign_up');
+    expect(mockPost).toHaveBeenLastCalledWith('/auth/email-codes', { email: 'a@b.co', purpose: 'sign_up' });
+    await authService.verifyEmailCode('a@b.co', '123456');
+    expect(mockPost).toHaveBeenLastCalledWith('/auth/email-codes/verify', { email: 'a@b.co', code: '123456' });
+    await authService.resetPassword('a@b.co', '123456', 'new-password');
+    expect(mockPost).toHaveBeenLastCalledWith('/auth/password-reset', { email: 'a@b.co', code: '123456', password: 'new-password' });
+  });
+
+  it('send the email token with an email sign-up', async () => {
+    await authService.register({ email: 'a@b.co', password: 'password1', email_token: 'et-1', full_name: 'Ayu', date_of_birth: '1998-01-01' });
+    expect(mockPost).toHaveBeenLastCalledWith('/auth/register', expect.objectContaining({ email_token: 'et-1' }));
+  });
+});

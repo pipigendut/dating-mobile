@@ -164,11 +164,13 @@ export default function OnboardingScreen() {
 
       let response;
       if (updatedData.authMethod === 'email') {
-        if (!updatedData.email || !updatedData.password) {
-          showToast('Missing required registration data', 'error');
+        if (!updatedData.email || !updatedData.password || !updatedData.emailToken) {
+          showToast('Verify your email to finish signing up', 'error');
           return;
         }
-        response = await authService.register({ ...profile, email: updatedData.email, password: updatedData.password });
+        response = await authService.register({
+          ...profile, email: updatedData.email, password: updatedData.password, email_token: updatedData.emailToken,
+        });
       } else if (updatedData.authMethod === 'google' || updatedData.authMethod === 'apple') {
         if (!updatedData.signupToken) {
           showToast('Sign in again to finish signing up', 'error');
@@ -209,6 +211,8 @@ export default function OnboardingScreen() {
       const refusal = signInMethodsRefusal(error);
       if (refusal) {
         showToast(`This email already has an account. ${signInHint(refusal.methods)}`, 'error');
+      } else if (authErrorCode(error) === 'email_not_verified') {
+        showToast('Your email verification expired. Go back and verify your email again.', 'error');
       } else if (authErrorCode(error) === 'signup_expired') {
         showToast('Your sign-up expired. Sign in with Google again to finish.', 'error');
       } else {

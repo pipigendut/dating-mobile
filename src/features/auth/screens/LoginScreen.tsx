@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TextInput, TouchableOpacity, StatusBar, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUserStore } from '../../../store/useUserStore';
-import { Mail, ChevronLeft, Eye, EyeOff, Heart, Lock, LucideIcon } from 'lucide-react-native';
+import { Mail, ChevronLeft, Eye, EyeOff, Heart, Lock, KeyRound, LucideIcon } from 'lucide-react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { mapUserResponseToData } from '../../../utils/userMapper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { googleSignInAvailable, initializeGoogleSignIn, signInWithGoogle } from '../services/googleAuth';
-import { authErrorCode, authService, SignInMethod, signInMethodsRefusal } from '../../../services/api/auth';
+import { authErrorCode, authService, EmailCodePurpose, SignInMethod, signInMethodsRefusal } from '../../../services/api/auth';
+import { useCountdown } from '../useCountdown';
 import { methodLabel, signInHint } from '../signInMethods';
 import { useToastStore } from '../../../store/useToastStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
@@ -18,8 +19,12 @@ import Svg, { Path } from 'react-native-svg';
 // The server refuses shorter passwords.
 const MIN_PASSWORD = 8;
 
+// VERIFY_EMAIL: a new email proves it is the user's with an emailed code.
 // USE_PROVIDER: the email's account has no password; it signs in with Google or Apple.
-type AuthStep = 'LANDING' | 'EMAIL_INPUT' | 'PASSWORD_LOGIN' | 'PASSWORD_SIGNUP' | 'USE_PROVIDER';
+// RESET_PASSWORD: an emailed code and a new password.
+type AuthStep = 'LANDING' | 'EMAIL_INPUT' | 'VERIFY_EMAIL' | 'PASSWORD_LOGIN' | 'PASSWORD_SIGNUP' | 'USE_PROVIDER' | 'RESET_PASSWORD';
+
+const CODE_LENGTH = 6;
 
 /** Stand-in for a photo: warm skin tones into deep red, the same in both themes. */
 const HERO_GRADIENT = ['#D8CFC6', '#CDBFB2', '#8E3A34', '#3A1A1C'] as const;
@@ -35,7 +40,13 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(null);
+  const [focusedField, setFocusedField] = useState<'email' | 'password' | 'code' | null>(null);
+  // The emailed code being entered, when another can be asked, and the token
+  // a verified sign-up email earned.
+  const [code, setCode] = useState('');
+  const [resendAt, setResendAt] = useState<string | null>(null);
+  const [emailToken, setEmailToken] = useState<string | null>(null);
+  const resendIn = useCountdown(resendAt);
   // How the account of the entered email signs in, for USE_PROVIDER.
   const [providerMethods, setProviderMethods] = useState<SignInMethod[]>([]);
 
@@ -52,7 +63,7 @@ export default function LoginScreen() {
       setLoading(true);
       const { exists, methods } = await authService.checkEmail(normalizedEmail);
       if (!exists) {
-        setStep('PASSWORD_SIGNUP');
+        if (await sendCode('sign_up')) setStep('VERIFY_EMAIL');
       } else if (methods.includes('password')) {
         setStep('PASSWORD_LOGIN');
       } else {
@@ -64,6 +75,78 @@ export default function LoginScreen() {
     } finally {
       setLoading(false);
     }
+  };
+
+  /** Emails a code to the entered address; false when it could not. */
+  const sendCode = async (purpose: EmailCodePurpose): Promise<boolean> => {
+    try {
+      setLoading(true);
+      const sent = await authService.requestEmailCode(email.toLowerCase().trim(), purpose);
+      setResendAt(sent.resend_at);
+      setCode('');
+      return true;
+    } catch (error: any) {
+      const retryAfter = error?.response?.data?.errors?.retry_after;
+      if (authErrorCode(error) === 'code_cooldown' && retryAfter) {
+        // A code went out a moment ago: it still works.
+        setResendAt(new Date(Date.now() + retryAfter * 1000).toISOString());
+        return true;
+      }
+      const refusal = signInMethodsRefusal(error);
+      if (refusal?.code === 'email_registered') {
+        showToast(`This email already has an account. ${signInHint(refusal.methods)}`, 'info');
+      } else {
+        showToast(error.response?.data?.message || 'Could not send the code', 'error');
+      }
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const codeError = (error: any) => {
+    switch (authErrorCode(error)) {
+      case 'code_invalid':
+        return 'That code is wrong or expired.';
+      case 'too_many_attempts':
+        return 'Too many wrong codes. Ask for a new one.';
+      default:
+        return error.response?.data?.message || 'Something went wrong';
+    }
+  };
+
+  const handleVerifyEmail = async () => {
+    try {
+      setLoading(true);
+      const { email_token } = await authService.verifyEmailCode(email.toLowerCase().trim(), code);
+      setEmailToken(email_token);
+      setStep('PASSWORD_SIGNUP');
+    } catch (error: any) {
+      showToast(codeError(error), 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (await sendCode('password_reset')) {
+      setPassword('');
+      setStep('RESET_PASSWORD');
+      showToast('If this email has an account, a code is on its way.', 'info');
+    }
+  };
+
+  const handleResetPassword = async () => {
+    try {
+      setLoading(true);
+      await authService.resetPassword(email.toLowerCase().trim(), code, password);
+      showToast('Password changed. Signing you in…', 'success');
+    } catch (error: any) {
+      showToast(codeError(error), 'error');
+      setLoading(false);
+      return;
+    }
+    await handleLogin();
   };
 
   const handleLogin = async () => {
@@ -101,7 +184,7 @@ export default function LoginScreen() {
       const normalizedEmail = email.toLowerCase().trim();
       console.log('[LoginScreen] Transitioning to registration for:', normalizedEmail);
       // Registration complete only at the end of onboarding now
-      setUserData({ email: normalizedEmail, password, authMethod: 'email' });
+      setUserData({ email: normalizedEmail, password, authMethod: 'email', emailToken: emailToken ?? undefined });
       setIsRegistering(true);
     } catch (error: any) {
       showToast(error.message || 'Registration failed', 'error');
@@ -162,13 +245,16 @@ export default function LoginScreen() {
       case 'PASSWORD_LOGIN': return 'Sign In';
       case 'PASSWORD_SIGNUP': return 'Create Account';
       case 'USE_PROVIDER': return 'Sign In';
+      case 'VERIFY_EMAIL': return 'Verify Email';
+      case 'RESET_PASSWORD': return 'Reset Password';
       default: return '';
     }
   };
 
   const handleBack = () => {
     if (step === 'EMAIL_INPUT') setStep('LANDING');
-    else if (step === 'PASSWORD_LOGIN' || step === 'PASSWORD_SIGNUP' || step === 'USE_PROVIDER') setStep('EMAIL_INPUT');
+    else if (step === 'RESET_PASSWORD') setStep('PASSWORD_LOGIN');
+    else setStep('EMAIL_INPUT');
   };
 
   const renderStepHeader = () => (
@@ -197,19 +283,50 @@ export default function LoginScreen() {
     </>
   );
 
-  const fieldStyle = (field: 'email' | 'password') => [
+  const fieldStyle = (field: 'email' | 'password' | 'code') => [
     styles.field,
     { backgroundColor: colors.surface, borderColor: focusedField === field ? colors.primary : colors.border },
   ];
 
-  const renderPasswordField = (placeholder: string) => (
+  const renderCodeField = (purpose: EmailCodePurpose) => (
+    <View style={styles.inputGroup}>
+      <Text style={[styles.label, { color: colors.text }]}>Code</Text>
+      <TextInput
+        style={[fieldStyle('code'), styles.input, styles.codeInput, { color: colors.text }]}
+        placeholder="123456"
+        placeholderTextColor={colors.textSecondary}
+        keyboardType="number-pad"
+        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
+        maxLength={CODE_LENGTH}
+        autoFocus
+        value={code}
+        onChangeText={(text) => setCode(text.replace(/\D/g, ''))}
+        onFocus={() => setFocusedField('code')}
+        onBlur={() => setFocusedField(null)}
+        accessibilityLabel="Code"
+      />
+      <TouchableOpacity
+        onPress={() => sendCode(purpose)}
+        disabled={resendIn > 0 || loading}
+        style={styles.forgotButton}
+        accessibilityRole="button"
+      >
+        <Text style={[styles.forgotPassword, { color: resendIn > 0 ? colors.textSecondary : colors.primaryText }]}>
+          {resendIn > 0 ? `Send a new code in ${resendIn}s` : 'Send a new code'}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderPasswordField = (placeholder: string, autoFocus = true) => (
     <View style={[fieldStyle('password'), styles.passwordField]}>
       <TextInput
         style={[styles.input, styles.passwordInput, { color: colors.text }]}
         placeholder={placeholder}
         placeholderTextColor={colors.textSecondary}
         secureTextEntry={!showPassword}
-        autoFocus
+        autoFocus={autoFocus}
         value={password}
         onChangeText={setPassword}
         onFocus={() => setFocusedField('password')}
@@ -260,7 +377,8 @@ export default function LoginScreen() {
               <Text style={[styles.label, { color: colors.text }]}>Password</Text>
               {renderPasswordField('Enter your password')}
               <TouchableOpacity
-                onPress={() => { }}
+                onPress={handleForgotPassword}
+                disabled={loading}
                 style={styles.forgotButton}
                 accessibilityRole="button"
               >
@@ -285,6 +403,27 @@ export default function LoginScreen() {
               <Text style={[styles.cardItem, { color: colors.textSecondary }]}>• Complete your profile</Text>
               <Text style={[styles.cardItem, { color: colors.textSecondary }]}>• Add photos</Text>
               <Text style={[styles.cardItem, { color: colors.textSecondary }]}>• Start swiping!</Text>
+            </View>
+          </>
+        );
+
+      case 'VERIFY_EMAIL':
+        return (
+          <>
+            {renderIntro(KeyRound, 'Check your email', `We sent a ${CODE_LENGTH}-digit code to ${email}. It expires in 10 minutes.`)}
+            {renderCodeField('sign_up')}
+          </>
+        );
+
+      case 'RESET_PASSWORD':
+        return (
+          <>
+            {renderIntro(KeyRound, 'Choose a new password', `Enter the code we sent to ${email} and a new password. You'll be signed out of your other devices.`)}
+            {renderCodeField('password_reset')}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.label, { color: colors.text }]}>New password</Text>
+              {renderPasswordField('Create a strong password', false)}
+              <Text style={[styles.inputHint, { color: colors.textSecondary }]}>{`Must be at least ${MIN_PASSWORD} characters`}</Text>
             </View>
           </>
         );
@@ -328,6 +467,19 @@ export default function LoginScreen() {
             onPress={handleRegister}
             loading={loading}
             disabled={password.length < MIN_PASSWORD}
+          />
+        );
+      case 'VERIFY_EMAIL':
+        return (
+          <Button title="Verify" onPress={handleVerifyEmail} loading={loading} disabled={code.length !== CODE_LENGTH} />
+        );
+      case 'RESET_PASSWORD':
+        return (
+          <Button
+            title="Set New Password"
+            onPress={handleResetPassword}
+            loading={loading}
+            disabled={code.length !== CODE_LENGTH || password.length < MIN_PASSWORD}
           />
         );
       case 'USE_PROVIDER':
@@ -634,6 +786,11 @@ const styles = StyleSheet.create({
   },
   forgotPassword: {
     ...font('bold', 14),
+  },
+  codeInput: {
+    ...font('bold', 22),
+    letterSpacing: 8,
+    textAlign: 'center',
   },
   inputHint: {
     ...font('regular', 13),

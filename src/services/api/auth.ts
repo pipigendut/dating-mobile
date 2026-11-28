@@ -79,6 +79,16 @@ export interface RegistrationProfile {
 export interface RegisterData extends RegistrationProfile {
   email: string;
   password: string;
+  /** From verifyEmailCode: proves the email. */
+  email_token: string;
+}
+
+export type EmailCodePurpose = 'sign_up' | 'password_reset';
+
+export interface EmailCodeSent {
+  expires_at: string;
+  /** When another code can be asked. */
+  resend_at: string;
 }
 
 /** How an account signs in. One email is one account. */
@@ -143,6 +153,26 @@ export const authService = {
       ...data, device: await signInDevice()
     });
     return response.data;
+  },
+
+  /**
+   * Emails a 6-digit code. sign_up is refused (409 email_registered) for an
+   * email that has an account; password_reset answers the same either way.
+   */
+  requestEmailCode: async (email: string, purpose: EmailCodePurpose): Promise<EmailCodeSent> => {
+    const response = await apiClient.post('/auth/email-codes', { email, purpose });
+    return response.data;
+  },
+
+  /** Trades a sign-up code for the token register needs. */
+  verifyEmailCode: async (email: string, code: string): Promise<{ email_token: string; expires_at: string }> => {
+    const response = await apiClient.post('/auth/email-codes/verify', { email, code });
+    return response.data;
+  },
+
+  /** Sets a new password with a reset code; every device is signed out. */
+  resetPassword: async (email: string, code: string, password: string): Promise<void> => {
+    await apiClient.post('/auth/password-reset', { email, code, password });
   },
 
   /** Signs in with a Google or Apple ID token, or starts a sign-up. */
