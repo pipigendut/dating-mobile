@@ -356,7 +356,7 @@ export default function LikesScreen() {
           pointerEvents="none"
         />
       )}
-      <View style={[styles.crownTile, { backgroundColor: isDark ? 'rgba(252, 211, 77, 0.14)' : 'rgba(180, 83, 9, 0.12)' }]}>
+      <View style={[styles.crownTile, { backgroundColor: colors.amberSoft }]}>
         <Crown size={22} color={colors.amber} fill={colors.amber} />
       </View>
       <View style={styles.premiumText}>

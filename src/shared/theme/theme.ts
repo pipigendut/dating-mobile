@@ -41,6 +41,13 @@ export interface Colors {
   crush: string;
   /** Rewind, boosts, premium. */
   amber: string;
+  /** Tints behind an icon in its colour, and crush blue that reads as an icon on a surface. */
+  amberSoft: string;
+  crushSoft: string;
+  crushText: string;
+  successSoft: string;
+  /** Dims the screen behind a sheet. */
+  scrim: string;
   /** The floating navigation bar. */
   tabBar: string;
 }
@@ -63,6 +70,11 @@ export const darkColors: Colors = {
   online: '#22C55E',
   crush: '#2563EB',
   amber: '#FCD34D',
+  amberSoft: 'rgba(252, 211, 77, 0.14)',
+  crushSoft: 'rgba(37, 99, 235, 0.2)',
+  crushText: '#60A5FA',
+  successSoft: 'rgba(34, 197, 94, 0.16)',
+  scrim: 'rgba(8, 9, 11, 0.62)',
   tabBar: '#1C1D22',
 };
 
@@ -83,6 +95,11 @@ export const lightColors: Colors = {
   online: '#15803D',
   crush: '#2563EB',
   amber: '#B45309',
+  amberSoft: 'rgba(180, 83, 9, 0.12)',
+  crushSoft: 'rgba(37, 99, 235, 0.12)',
+  crushText: '#2563EB',
+  successSoft: 'rgba(21, 128, 61, 0.12)',
+  scrim: 'rgba(23, 24, 28, 0.45)',
   tabBar: '#FFFFFF',
 };
 

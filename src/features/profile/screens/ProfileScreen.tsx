@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Modal, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Settings as SettingsIcon, ShieldCheck, ChevronRight, Zap, Star, Check, BadgeCheck, Lock, Users, Crown, Eye } from 'lucide-react-native';
+import { Settings as SettingsIcon, ShieldCheck, ChevronRight, Zap, Star, Check, BadgeCheck, Lock, Users, Crown, Eye, Ticket } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useUserStore } from '../../../store/useUserStore';
 import { useSubscriptionPlans } from '../../../services/api/monetization';
@@ -20,6 +20,7 @@ import CrushModal from '../components/CrushModal';
 import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal';
 import VerifyAccountModal from '../components/VerifyAccountModal';
 import SettingsModal from '../components/SettingsModal';
+import RedeemCodeModal from '../components/RedeemCodeModal';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
 
 export default function ProfileScreen() {
@@ -34,6 +35,7 @@ export default function ProfileScreen() {
   const [showVerify, setShowVerify] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [showRedeem, setShowRedeem] = useState(false);
 
   const boostCount = userData.consumables?.find((c) => c.itemType === 'boost')?.amount || 0;
   const crushCount = userData.consumables?.find((c) => c.itemType === 'crush')?.amount || 0;
@@ -44,10 +46,9 @@ export default function ProfileScreen() {
     : 'FREE';
   const canUpgrade = !userData.subscription?.isActive || userData.subscription?.planName?.toLowerCase() !== 'ultimate';
 
-  const tint = (dark: string, light: string) => (isDark ? dark : light);
-  const amberTile = tint('rgba(252, 211, 77, 0.14)', 'rgba(180, 83, 9, 0.12)');
-  const blueTile = tint('rgba(37, 99, 235, 0.2)', 'rgba(37, 99, 235, 0.12)');
-  const blueIcon = tint('#60A5FA', colors.crush);
+  const amberTile = colors.amberSoft;
+  const blueTile = colors.crushSoft;
+  const blueIcon = colors.crushText;
 
   /** The user's own card the way others open it. */
   const ownProfile = useMemo<Profile>(() => {
@@ -274,7 +275,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Verification and the double-date group */}
+        {/* Verification, the double-date group and promo codes */}
         <View style={[styles.card, styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <TouchableOpacity
             style={styles.item}
@@ -315,6 +316,23 @@ export default function ProfileScreen() {
             </View>
             <ChevronRight size={18} color={colors.textSecondary} />
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.item}
+            onPress={() => setShowRedeem(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Redeem a code"
+            accessibilityHint="Got a promo code? Use it here"
+          >
+            <View style={[styles.iconTile, { backgroundColor: colors.successSoft }]}>
+              <Ticket size={20} color={colors.success} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={[styles.rowTitle, { color: colors.text }]}>Redeem a code</Text>
+              <Text style={[styles.rowSubtitle, { color: colors.textSecondary }]}>Got a promo code? Use it here</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
         </View>
       </ScrollView>
 
@@ -327,6 +345,7 @@ export default function ProfileScreen() {
       />
       <VerifyAccountModal isOpen={showVerify} onClose={() => setShowVerify(false)} />
       <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
+      <RedeemCodeModal isOpen={showRedeem} onClose={() => setShowRedeem(false)} />
       <Modal visible={showPreview} animationType="slide" onRequestClose={() => setShowPreview(false)}>
         {showPreview && (
           <ExpandedProfileModal profile={ownProfile} onClose={() => setShowPreview(false)} showActions={false} />
