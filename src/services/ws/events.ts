@@ -7,13 +7,18 @@ import type { PresenceEvent } from '../../store/useChatStore';
  * internal/websocket/message package.
  */
 
-/** RECEIVE_MESSAGE's payload (MessagePayload): less than a REST message. */
+/** RECEIVE_MESSAGE's payload (MessagePayload): a REST message without its read state. */
 export interface WsMessage {
   id: string;
   conversation_id: string;
   sender_id: string;
+  /** Who sent it, so a group chat shows them at once. */
+  sender_name?: string;
+  sender_photo_url?: string;
   content: string;
   type: Message['type'];
+  /** e.g. a GIF's size. */
+  metadata: Message['metadata'];
   created_at: string;
   media?: MediaResponse;
 }
@@ -37,7 +42,7 @@ export type WsEvent =
   | { type: 'PRESENCE'; payload: PresenceEvent }
   | { type: 'ERROR'; conversation_id?: string; payload: WsErrorPayload };
 
-/** A received message as the chat stores it: unread, without metadata. */
+/** A received message as the chat stores it: unread. */
 export function toMessage(m: WsMessage): Message {
-  return { ...m, metadata: {}, is_read: false };
+  return { ...m, is_read: false };
 }
