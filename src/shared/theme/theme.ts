@@ -97,6 +97,9 @@ export const glass = {
   contentSecondary: 'rgba(255, 255, 255, 0.85)',
 } as const;
 
+/** The verified badge, the same in both themes. */
+export const VERIFIED_BLUE = '#2563EB';
+
 /** Plus Jakarta Sans, loaded in App.tsx. A custom font needs one family per weight. */
 export const fonts = {
   regular: 'PlusJakartaSans_400Regular',

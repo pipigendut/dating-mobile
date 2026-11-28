@@ -11,7 +11,7 @@ import { useEventContext } from '../EventThemeContext';
 
 function openChat(navigation: any, m: EventMatch) {
   if (m.conversation_id) {
-    navigation.navigate('EventChat', { conversationId: m.conversation_id, name: m.person.name, photo: m.person.photo_url });
+    navigation.navigate('EventChat', { conversationId: m.conversation_id, name: m.person.name, photo: m.person.photo_url, verified: m.person.is_verified });
   } else {
     navigation.navigate('EventProfile', { entityId: m.person.entity_id });
   }

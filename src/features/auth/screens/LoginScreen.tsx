@@ -14,6 +14,9 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, glass, lightColors, radius } from '../../../shared/theme/theme';
 import Svg, { Path } from 'react-native-svg';
 
+// The server refuses shorter passwords.
+const MIN_PASSWORD = 8;
+
 type AuthStep = 'LANDING' | 'EMAIL_INPUT' | 'PASSWORD_LOGIN' | 'PASSWORD_SIGNUP';
 
 /** Stand-in for a photo: warm skin tones into deep red, the same in both themes. */
@@ -279,7 +282,7 @@ export default function LoginScreen() {
             <View style={styles.inputGroup}>
               <Text style={[styles.label, { color: colors.text }]}>Password</Text>
               {renderPasswordField('Create a strong password')}
-              <Text style={[styles.inputHint, { color: colors.textSecondary }]}>Must be at least 6 characters</Text>
+              <Text style={[styles.inputHint, { color: colors.textSecondary }]}>{`Must be at least ${MIN_PASSWORD} characters`}</Text>
             </View>
 
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -322,7 +325,7 @@ export default function LoginScreen() {
             title="Create Account"
             onPress={handleRegister}
             loading={loading}
-            disabled={password.length < 6}
+            disabled={password.length < MIN_PASSWORD}
           />
         );
       default:

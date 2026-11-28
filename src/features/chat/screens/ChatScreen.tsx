@@ -8,7 +8,7 @@ import { useChatStore } from '../../../store/useChatStore';
 import { useUserStore } from '../../../store/useUserStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { Colors, font, glass, radius } from '../../../shared/theme/theme';
+import { Colors, font, glass, radius, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import { useTabBarSpace } from '../../../app/navigation/FloatingTabBar';
@@ -103,7 +103,7 @@ export default function ChatScreen() {
               {title}
             </Text>
             {isVerified && (
-              <CheckCircle2 size={16} color={colors.white} fill={colors.crush} accessibilityLabel="Verified" />
+              <CheckCircle2 size={16} color={colors.white} fill={VERIFIED_BLUE} accessibilityLabel="Verified" />
             )}
             {isGroupChat && (
               <View style={[styles.groupTag, { borderColor: colors.border }]}>

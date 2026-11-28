@@ -4,13 +4,12 @@ import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BadgeCheck, Heart } from 'lucide-react-native';
 
-import { font, glass } from '../../../shared/theme/theme';
+import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { EventParticipant, useEventParticipants } from '../../../services/api/event';
 import { useEventTabBarSpace } from '../components/EventTabBar';
 import { useEventContext } from '../EventThemeContext';
 
 const GUTTER = 10;
-const VERIFIED_BLUE = '#2563EB';
 const SHADE = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)'] as const;
 
 /** Everyone taking part (not you, not the organizers), as a grid of photos. */

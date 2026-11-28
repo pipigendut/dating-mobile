@@ -15,7 +15,7 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { ChevronLeft, Image as ImageIcon, Lock, Send } from 'lucide-react-native';
+import { BadgeCheck, ChevronLeft, Image as ImageIcon, Lock, Send } from 'lucide-react-native';
 
 import { useWebSocket } from '../../../app/providers/WebSocketProvider';
 import type { Message } from '../../../services/api/chat';
@@ -23,7 +23,7 @@ import type { Gif } from '../../../services/api/gif/types';
 import { useEventMatches } from '../../../services/api/event';
 import { uploadMedia } from '../../../services/mediaUpload';
 import { compressImage } from '../../../shared/utils/imageCompressor';
-import { font } from '../../../shared/theme/theme';
+import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { ChatVideo } from '../../chat/components/ChatVideo';
 import { GifPicker } from '../../chat/components/GifPicker';
 import { useChatStore } from '../../../store/useChatStore';
@@ -44,13 +44,14 @@ export default function EventChatScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
-  const params = route.params as { conversationId: string; name?: string; photo?: string };
+  const params = route.params as { conversationId: string; name?: string; photo?: string; verified?: boolean };
   const { conversationId } = params;
   // Opened from a notification, only the chat is known: find who it is with.
   const { data: matches } = useEventMatches(event.id, !params.name);
   const match = matches?.find((m) => m.conversation_id === conversationId);
   const name = params.name ?? match?.person.name ?? '';
   const photo = params.photo ?? match?.person.photo_url;
+  const verified = params.verified ?? !!match?.person.is_verified;
   const myId = useUserStore((s) => s.userData.id);
   const messages = useChatStore((s) => s.messages[conversationId] ?? EMPTY);
   const { fetchMessages, setActiveConversationId, refreshMessageMedia, isLoading } = useChatStore();
@@ -162,9 +163,12 @@ export default function EventChatScreen() {
           <ChevronLeft size={22} color={theme.text} strokeWidth={2.6} />
         </TouchableOpacity>
         <PersonAvatar name={name} uri={photo} size={44} />
-        <Text style={[styles.title, { color: theme.text }]} numberOfLines={1} accessibilityRole="header">
-          {name}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: theme.text }]} numberOfLines={1} accessibilityRole="header">
+            {name}
+          </Text>
+          {verified && <BadgeCheck size={18} color={glass.content} fill={VERIFIED_BLUE} accessibilityLabel="Verified" />}
+        </View>
       </View>
 
       {isLoading && !messages.length ? (
@@ -255,7 +259,8 @@ const styles = StyleSheet.create({
   round: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingBottom: 12, borderBottomWidth: 1 },
   headerButton: { width: 44, height: 44, borderWidth: 1, marginRight: -2 },
-  title: { ...font('extrabold', 17), flex: 1 },
+  titleRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { ...font('extrabold', 17), flexShrink: 1 },
   list: { paddingHorizontal: 12, paddingVertical: 16, gap: 8, flexGrow: 1 },
   bubbleRow: { flexDirection: 'row' },
   right: { justifyContent: 'flex-end' },

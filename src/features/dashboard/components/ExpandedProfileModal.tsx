@@ -10,7 +10,7 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import { mapEntityToProfile } from '../../../utils/userMapper';
-import { font, glass, radius } from '../../../shared/theme/theme';
+import { font, glass, radius, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { GlassButton, GlassChip } from '../../../shared/components/ui/Glass';
 import { placeOf } from './profileFacts';
 
@@ -19,7 +19,6 @@ const GUTTER = 10;
 const HERO_HEIGHT = Math.min(600, screenHeight * 0.72);
 const PHOTO_WIDTH = width - GUTTER * 2;
 const PHOTO_HEIGHT = PHOTO_WIDTH * 1.25; // 4:5
-const VERIFIED_BLUE = '#2563EB';
 
 interface Props {
   profile: Profile;

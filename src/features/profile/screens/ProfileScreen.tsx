@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useUserStore } from '../../../store/useUserStore';
 import { useSubscriptionPlans } from '../../../services/api/monetization';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { font, glass, radius } from '../../../shared/theme/theme';
+import { font, glass, radius, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { GlassButton } from '../../../shared/components/ui/Glass';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
@@ -143,7 +143,7 @@ export default function ProfileScreen() {
                 <Text style={styles.heroName} numberOfLines={1}>
                   {userData.fullName}{userData.age ? `, ${userData.age}` : ''}
                 </Text>
-                {isVerified && <BadgeCheck size={24} color={glass.content} fill={colors.crush} />}
+                {isVerified && <BadgeCheck size={24} color={glass.content} fill={VERIFIED_BLUE} />}
               </View>
               <Text style={styles.heroHint}>This is how others see your card.</Text>
             </View>

@@ -19,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BadgeCheck, ChevronLeft, Flag, Heart, MapPin, MessageCircle, Send, Trash2, X } from 'lucide-react-native';
 
 import { GlassButton, GlassChip } from '../../../shared/components/ui/Glass';
-import { font, glass } from '../../../shared/theme/theme';
+import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import {
   apiMessage,
   EventComment,
@@ -37,7 +37,6 @@ import { useEventContext } from '../EventThemeContext';
 import { alpha } from '../theme';
 
 const MAX_COMMENT = 1000;
-const VERIFIED_BLUE = '#2563EB';
 const SHADE_TOP = ['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)'] as const;
 const SHADE_BOTTOM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)'] as const;
 
@@ -280,6 +279,7 @@ export default function EventProfileScreen() {
                       conversationId: p.match!.conversation_id,
                       name: p.profile.full_name,
                       photo: photos[0]?.url,
+                      verified: !!p.profile.verified_at,
                     })
                   }
                   accessibilityRole="button"

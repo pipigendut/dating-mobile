@@ -12,6 +12,7 @@ import { GlassView } from '../../../shared/components/ui/Glass';
 import { font, glass, radius } from '../../../shared/theme/theme';
 import { uploadMedia } from '../../../services/mediaUpload';
 import { verificationService, VerificationMode } from '../../../services/api/verification';
+import Svg, { Ellipse, Path } from 'react-native-svg';
 
 type Status =
   | 'loading'
@@ -301,16 +302,7 @@ export default function FaceVerificationScreen() {
                 flash="off"
                 animateShutter={false}
               >
-                <View style={styles.overlay} pointerEvents="none">
-                  <View
-                    style={[
-                      styles.guide,
-                      status === 'countdown'
-                        ? { borderColor: colors.primary, borderStyle: 'solid' }
-                        : { borderColor: GUIDE_IDLE, borderStyle: 'dashed' },
-                    ]}
-                  />
-                </View>
+                <FaceGuide counting={status === 'countdown'} color={colors.primary} />
 
                 {mainPhoto && (
                   <GlassView style={styles.referenceContainer}>
@@ -366,6 +358,47 @@ export default function FaceVerificationScreen() {
 
 /** The guide sits on the camera feed, so it is white in both themes. */
 const GUIDE_IDLE = 'rgba(255, 255, 255, 0.55)';
+const GUIDE_WIDTH = 224;
+const GUIDE_HEIGHT = 300;
+
+/**
+ * An oval to put the face in, with the feed around it dimmed. Dashed while
+ * the user lines up, solid in the brand color while counting down.
+ */
+function FaceGuide({ counting, color }: { counting: boolean; color: string }) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const { width, height } = size;
+  const cx = width / 2;
+  const cy = height / 2;
+  const rx = GUIDE_WIDTH / 2;
+  const ry = GUIDE_HEIGHT / 2;
+  // The frame with an oval hole in it (even-odd fill).
+  const mask = `M0 0H${width}V${height}H0Z M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
+
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+    >
+      {width > 0 && (
+        <Svg width={width} height={height}>
+          <Path d={mask} fill="rgba(0, 0, 0, 0.45)" fillRule="evenodd" />
+          <Ellipse
+            cx={cx}
+            cy={cy}
+            rx={rx}
+            ry={ry}
+            fill="none"
+            stroke={counting ? color : GUIDE_IDLE}
+            strokeWidth={3.5}
+            strokeDasharray={counting ? undefined : [10, 8]}
+          />
+        </Svg>
+      )}
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -402,8 +435,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   camera: { flex: 1 },
-  overlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center' },
-  guide: { width: 224, height: 300, borderWidth: 3.5, borderRadius: 150 },
   referenceContainer: {
     position: 'absolute',
     top: 12,

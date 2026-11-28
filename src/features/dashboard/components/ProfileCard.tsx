@@ -6,7 +6,7 @@ import { BadgeCheck, MapPin, Sparkles } from 'lucide-react-native';
 import { Profile } from '../../../shared/types/profile';
 import { getImageSource } from '../../../shared/utils/image';
 import { GlassChip } from '../../../shared/components/ui/Glass';
-import { darkColors, font, glass } from '../../../shared/theme/theme';
+import { darkColors, font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { useUserStore } from '../../../store/useUserStore';
 import { factsFor, placeOf } from './profileFacts';
 import { CARD_ACTIONS_SPACE, CARD_HEADER_SPACE } from '../deck/SwipeDeck';
@@ -115,7 +115,7 @@ export default function ProfileCard({ profile, height, onToggleDetail }: Profile
             {profile.age > 0 && <Text style={styles.age}>  {profile.age}</Text>}
           </Text>
           {verified && (
-            <BadgeCheck size={24} color={glass.content} fill={darkColors.crush} accessibilityLabel="Verified" />
+            <BadgeCheck size={24} color={glass.content} fill={VERIFIED_BLUE} accessibilityLabel="Verified" />
           )}
         </View>
 

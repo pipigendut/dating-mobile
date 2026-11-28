@@ -6,18 +6,18 @@ import { font } from '../../../shared/theme/theme';
 import { EventResult, useEventResults } from '../../../services/api/event';
 import { useEventContext } from '../EventThemeContext';
 import PersonAvatar from './PersonAvatar';
+import { rankingRows } from '../ranking';
 
-/** The frozen ranking of an ended event (the top 10 and your place, for a participant). */
+/** The frozen ranking of an ended event: the top 10, with your own place highlighted. */
 export default function EventRanking() {
   const { event, theme } = useEventContext();
   const { data, isLoading } = useEventResults(event.id, event.status === 'ended');
   if (event.status !== 'ended') return null;
 
-  const row = (r: EventResult, mine = false) => {
+  const row = (r: EventResult, mine: boolean) => {
     const fg = mine ? theme.onPrimary : theme.text;
     return (
       <View
-        key={`${r.rank}-${mine}`}
         style={[styles.row, mine && { backgroundColor: theme.primary }]}
         accessible
         accessibilityLabel={`Rank ${r.rank}, ${mine ? 'you' : r.person.name}, ${r.likes} ${r.likes === 1 ? 'like' : 'likes'}`}
@@ -52,8 +52,16 @@ export default function EventRanking() {
         <Text style={[styles.muted, styles.pad, { color: theme.textSecondary }]}>Nobody was ranked.</Text>
       ) : (
         <>
-          {data.mine && row(data.mine, true)}
-          {data.items.map((r) => row(r))}
+          {rankingRows(data.items, data.mine).map(({ result, mine, afterGap }) => (
+            <React.Fragment key={`${result.rank}-${result.person.entity_id}`}>
+              {afterGap && (
+                <Text style={[styles.gap, { color: theme.textSecondary }]} accessibilityElementsHidden importantForAccessibility="no">
+                  ···
+                </Text>
+              )}
+              {row(result, mine)}
+            </React.Fragment>
+          ))}
           {data.mine && data.total > data.items.length && (
             <Text style={[styles.small, styles.pad, { color: theme.textSecondary }]}>
               Top {data.items.length} of {data.total}.
@@ -77,6 +85,7 @@ const styles = StyleSheet.create({
   mineName: { ...font('extrabold', 15) },
   likes: { ...font('semibold', 14) },
   mineLikes: { ...font('bold', 14) },
+  gap: { ...font('extrabold', 16), textAlign: 'center', paddingVertical: 2 },
   muted: { ...font('medium', 14, 20) },
   small: { ...font('medium', 12, 16), paddingTop: 6 },
   pad: { paddingHorizontal: 12, paddingVertical: 6 },

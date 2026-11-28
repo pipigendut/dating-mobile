@@ -25,7 +25,7 @@ import { useWebSocket } from '../../../shared/hooks/useWebSocket';
 import { useUserStore } from '../../../store/useUserStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { font, radius } from '../../../shared/theme/theme';
+import { font, radius, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { NotifeeService } from '../../../services/notifications/NotifeeService';
 import { entityApi } from '../../../services/api/entity';
 import { Profile } from '../../../shared/types/profile';
@@ -588,7 +588,7 @@ export default function ChatDetailScreen() {
             <View style={styles.headerNameRow}>
               <Text style={[styles.headerName, { color: colors.text }]} numberOfLines={1}>{participantName}</Text>
               {!!isVerified && (
-                <CheckCircle2 size={16} color={colors.white} fill={colors.crush} style={styles.verifiedIcon} accessibilityLabel="Verified" />
+                <CheckCircle2 size={16} color={colors.white} fill={VERIFIED_BLUE} style={styles.verifiedIcon} accessibilityLabel="Verified" />
               )}
             </View>
             {otherUserTyping === 'typing' ? (
