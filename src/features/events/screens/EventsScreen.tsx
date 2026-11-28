@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { CalendarHeart, X } from 'lucide-react-native';
 
@@ -15,6 +15,7 @@ import {
 } from '../../../services/api/event';
 import EventCard from '../components/EventCard';
 import { eventTheme } from '../theme';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 /** Invitations, events you take part in, and events you organize. */
 export default function EventsScreen() {
@@ -31,17 +32,17 @@ export default function EventsScreen() {
     setWorking(inviteId);
     accept.mutate(inviteId, {
       onSuccess: ({ event_id }) => navigation.navigate('EventMode', { eventId: event_id }),
-      onError: (err) => Alert.alert('Could not join', apiMessage(err, 'Please try again.')),
+      onError: (err) => showAlert('Could not join', apiMessage(err, 'Please try again.')),
       onSettled: () => setWorking(null),
     });
   };
   const onDecline = (inviteId: string) =>
-    Alert.alert('Decline the invitation?', 'You can only join again with a new invitation.', [
+    showAlert('Decline the invitation?', 'You can only join again with a new invitation.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Decline',
         style: 'destructive',
-        onPress: () => decline.mutate(inviteId, { onError: (err) => Alert.alert('Error', apiMessage(err, 'Please try again.')) }),
+        onPress: () => decline.mutate(inviteId, { onError: (err) => showAlert('Error', apiMessage(err, 'Please try again.')) }),
       },
     ]);
 

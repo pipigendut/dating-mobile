@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView } from 'react-native';
 import { X, Plus, Lightbulb } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Button } from '../../../shared/components/ui/Button';
@@ -10,6 +10,7 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
 import { GlassButton } from '../../../shared/components/ui/Glass';
 import { font, glass, radius } from '../../../shared/theme/theme';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 interface StepPhotosProps {
   userData: UserData;
@@ -40,7 +41,7 @@ export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission Denied', 'We need access to your photos to continue.');
+      showAlert('Permission Denied', 'We need access to your photos to continue.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -55,7 +56,7 @@ export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
   const takePhoto = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission Denied', 'We need camera permission to take pictures.');
+      showAlert('Permission Denied', 'We need camera permission to take pictures.');
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -67,7 +68,7 @@ export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
   };
 
   const showPhotoOptions = () => {
-    Alert.alert('Add Photo', 'Choose an option', [
+    showAlert('Add Photo', 'Choose an option', [
       { text: 'Take Photo', onPress: takePhoto },
       { text: 'Choose from Gallery', onPress: pickImage },
       { text: 'Cancel', style: 'cancel' }

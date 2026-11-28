@@ -1,21 +1,12 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  FlatList,
-  Image,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, FlatList, Image, ActivityIndicator } from 'react-native';
 import { ChevronLeft, ShieldOff } from 'lucide-react-native';
 
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { BlockedEntry, useBlockedList, useUnblock } from '../../../services/api/block';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 interface BlockedUsersModalProps {
   isOpen: boolean;
@@ -39,7 +30,7 @@ export function BlockedUsersModal({ isOpen, onClose }: BlockedUsersModalProps) {
 
   const confirmUnblock = (entry: BlockedEntry) => {
     const { name, isGroup } = describe(entry);
-    Alert.alert(
+    showAlert(
       isGroup ? 'Unblock Group' : 'Unblock User',
       `${name} will be able to see you again, and a chat you had is unlocked.`,
       [
@@ -48,7 +39,7 @@ export function BlockedUsersModal({ isOpen, onClose }: BlockedUsersModalProps) {
           text: 'Unblock',
           onPress: () =>
             unblock.mutate(entry.entity.id, {
-              onError: () => Alert.alert('Error', 'Failed to unblock. Please try again later.'),
+              onError: () => showAlert('Error', 'Failed to unblock. Please try again later.'),
             }),
         },
       ]

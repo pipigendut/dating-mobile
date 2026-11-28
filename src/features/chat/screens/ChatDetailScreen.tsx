@@ -1,17 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TextInput,
-  TouchableOpacity,
-  Platform,
-  Image,
-  ActivityIndicator,
-  Modal,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, Platform, Image, ActivityIndicator, Modal } from 'react-native';
 import { Send, Image as ImageIcon, ChevronLeft, MoreHorizontal, Check, CheckCheck, CheckCircle2, Ban } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -39,6 +27,7 @@ import { compressImage } from '../../../shared/utils/imageCompressor';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
 import { useBlock, useUnblock } from '../../../services/api/block';
 import { presenceLabel } from '../../../utils/presence';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 const InputBar = ({ colors, placeholder, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching }: any) => {
   const canSend = !!inputText.trim();
@@ -249,7 +238,7 @@ export default function ChatDetailScreen() {
       sendMessage(conversationId, '', isVideo ? 'video' : 'image', {}, mediaId);
     } catch (err: any) {
       console.error('[Chat] Attachment failed:', err);
-      Alert.alert('Upload failed', err?.response?.data?.errors || err?.message || 'Could not send the attachment.');
+      showAlert('Upload failed', err?.response?.data?.errors || err?.message || 'Could not send the attachment.');
     } finally {
       setIsAttaching(false);
     }
@@ -317,7 +306,7 @@ export default function ChatDetailScreen() {
       return;
     }
 
-    Alert.alert(
+    showAlert(
       'Unmatch User',
       'Are you sure you want to unmatch? This action cannot be undone.',
       [
@@ -330,7 +319,7 @@ export default function ChatDetailScreen() {
               await unmatchUser(participantId, conversationId, swiperEntityId);
               navigation.goBack();
             } catch {
-              Alert.alert('Error', 'Failed to unmatch user. Please try again later.');
+              showAlert('Error', 'Failed to unmatch user. Please try again later.');
             }
           }
         }
@@ -342,7 +331,7 @@ export default function ChatDetailScreen() {
     setShowActionSheet(false);
     if (!participantId) return;
     const what = isGroup ? 'this group' : participantName || 'this person';
-    Alert.alert(
+    showAlert(
       isGroup ? 'Block Group' : 'Block User',
       `You and ${what} will no longer see each other. This chat stays, but nobody can send new messages. You can unblock in Settings.`,
       [
@@ -355,7 +344,7 @@ export default function ChatDetailScreen() {
               await blockMutation.mutateAsync(participantId);
               setConversationBlock(conversationId, true, true);
             } catch {
-              Alert.alert('Error', 'Failed to block. Please try again later.');
+              showAlert('Error', 'Failed to block. Please try again later.');
             }
           },
         },
@@ -389,14 +378,14 @@ export default function ChatDetailScreen() {
       await unblockMutation.mutateAsync(participantId);
       setConversationBlock(conversationId, false, false);
     } catch {
-      Alert.alert('Error', 'Failed to unblock. Please try again later.');
+      showAlert('Error', 'Failed to unblock. Please try again later.');
     }
   };
 
   const handleViewProfile = async () => {
     if (!participantId) return;
     if (isBlocked) {
-      Alert.alert('Profile unavailable', 'This profile is hidden because of a block.');
+      showAlert('Profile unavailable', 'This profile is hidden because of a block.');
       return;
     }
     setIsLoadingProfile(true);
@@ -415,7 +404,7 @@ export default function ChatDetailScreen() {
       setIsProfileVisible(true);
     } catch (err) {
       console.error('Failed to fetch profile:', err);
-      Alert.alert('Error', 'Could not load profile details');
+      showAlert('Error', 'Could not load profile details');
     } finally {
       setIsLoadingProfile(false);
     }

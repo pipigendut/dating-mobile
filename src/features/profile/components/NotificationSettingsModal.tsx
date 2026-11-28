@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, ActivityIndicator, Linking, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, ActivityIndicator, Linking, Platform } from 'react-native';
+import { showAlert } from '../../../shared/alert/showAlert';
 import { Bell, BellOff, MessageCircle, Heart, Flame, Sparkles, ChevronLeft, Info } from 'lucide-react-native';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { useNotificationStore, NotificationSetting } from '../../../store/useNotificationStore';
@@ -88,7 +89,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         showToast("Notifications are blocked for Swipee in this browser. Allow them in the site's settings.", 'error');
       } else {
         // User denied or revoked before. Show Case 2 modal-style Alert
-        Alert.alert(
+        showAlert(
           'Enable Notifications',
           'Stay updated on new matches and messages. Please enable notifications in your device settings to get real-time updates.',
           [

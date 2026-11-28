@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Link2, Mail, Minus, Plus, Play, Square, UserMinus, X } from 'lucide-react-native';
 
 import { font } from '../../../shared/theme/theme';
@@ -16,6 +16,7 @@ import { useEventTabBarSpace } from '../components/EventTabBar';
 import PersonAvatar from '../components/PersonAvatar';
 import StatusPill from '../components/StatusPill';
 import { useEventContext } from '../EventThemeContext';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 const toast = (m: string) => useToastStore.getState().showToast(m, 'success');
 
@@ -41,7 +42,7 @@ export default function EventManageScreen() {
   const removeP = useEventMutation(event.id, (entityId: string) => eventInsideApi.removeParticipant(event.id, entityId));
   const move = useEventMutation(event.id, (to: 'start' | 'end') => (to === 'start' ? eventInsideApi.start(event.id) : eventInsideApi.end(event.id)));
 
-  const fail = (title: string) => (err: unknown) => Alert.alert(title, apiMessage(err, 'Please try again.'));
+  const fail = (title: string) => (err: unknown) => showAlert(title, apiMessage(err, 'Please try again.'));
   const closed = event.status === 'cancelled';
   const full = event.participant_count >= event.quota;
 
@@ -90,7 +91,7 @@ export default function EventManageScreen() {
   const fill = event.quota > 0 ? Math.min(1, event.participant_count / event.quota) : 0;
 
   const confirmMove = (to: 'start' | 'end') =>
-    Alert.alert(
+    showAlert(
       to === 'start' ? 'Start the event?' : 'End the event?',
       to === 'start'
         ? 'Participants can like and comment from now on.'
@@ -254,7 +255,7 @@ export default function EventManageScreen() {
                   </Text>
                   <TouchableOpacity
                     onPress={() =>
-                      Alert.alert(`Remove ${p.name}?`, 'They leave the event and their likes no longer count. You can invite them again.', [
+                      showAlert(`Remove ${p.name}?`, 'They leave the event and their likes no longer count. You can invite them again.', [
                         { text: 'Cancel', style: 'cancel' },
                         { text: 'Remove', style: 'destructive', onPress: () => removeP.mutate(p.entity_id, { onError: fail('Could not remove') }) },
                       ])

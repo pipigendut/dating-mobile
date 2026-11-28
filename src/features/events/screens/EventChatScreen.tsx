@@ -1,17 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-  Alert,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -31,6 +19,7 @@ import { useUserStore } from '../../../store/useUserStore';
 import EventStatusBar from '../components/EventStatusBar';
 import PersonAvatar from '../components/PersonAvatar';
 import { useEventContext } from '../EventThemeContext';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 const EMPTY: Message[] = [];
 
@@ -90,7 +79,7 @@ export default function EventChatScreen() {
       });
       sendMessage(conversationId, '', isVideo ? 'video' : 'image', {}, mediaId);
     } catch (err: any) {
-      Alert.alert('Upload failed', err?.response?.data?.message || err?.message || 'Could not send the attachment.');
+      showAlert('Upload failed', err?.response?.data?.message || err?.message || 'Could not send the attachment.');
     } finally {
       setAttaching(false);
     }

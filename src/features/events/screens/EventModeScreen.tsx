@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -22,6 +22,7 @@ import EventManageScreen from './EventManageScreen';
 import { eventMatchList } from './EventMatchesScreen';
 import EventParticipantsScreen from './EventParticipantsScreen';
 import EventProfileScreen from './EventProfileScreen';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -89,7 +90,7 @@ function InvitedView({ inviteId }: { inviteId: string }) {
           style={[styles.join, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
           disabled={accept.isPending}
           onPress={() =>
-            accept.mutate(inviteId, { onError: (err) => Alert.alert('Could not join', apiMessage(err, 'Please try again.')) })
+            accept.mutate(inviteId, { onError: (err) => showAlert('Could not join', apiMessage(err, 'Please try again.')) })
           }
           accessibilityRole="button"
           accessibilityState={{ busy: accept.isPending }}
@@ -135,7 +136,7 @@ export default function EventModeScreen() {
   useEffect(() => {
     const status = (error as any)?.response?.status;
     if (status === 404) {
-      Alert.alert('Event unavailable', 'This event is no longer available to you.');
+      showAlert('Event unavailable', 'This event is no longer available to you.');
       navigation.navigate('Events');
     }
   }, [error, navigation]);

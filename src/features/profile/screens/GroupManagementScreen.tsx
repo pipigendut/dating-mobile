@@ -1,20 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
-  Image,
-  ActivityIndicator,
-  Alert,
-  Modal,
-  Share,
-  KeyboardAvoidingView,
-  Platform,
-  RefreshControl,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Image, ActivityIndicator, Modal, Share, KeyboardAvoidingView, Platform, RefreshControl } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Users, Plus, Check, X, Share2, Crown, LogOut, Trash2 } from 'lucide-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,6 +14,7 @@ import { useGroupStore } from '../../../store/useGroupStore';
 import { userService } from '../../../services/api/user';
 import { groupService } from '../../../services/api/group';
 import { EntityResponse } from '../../../shared/types/entity';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 export default function GroupManagementScreen() {
   const { colors } = useTheme();
@@ -68,7 +54,7 @@ export default function GroupManagementScreen() {
       setGroupName('');
       setGroup(data.group || null);
       queryClient.invalidateQueries({ queryKey: ['user-group'] });
-      Alert.alert(
+      showAlert(
         '🎉 Group Created!',
         `"${data.group?.name ?? 'Your group'}" is ready. You can now invite friends and swipe as a squad!`,
         [
@@ -77,7 +63,7 @@ export default function GroupManagementScreen() {
       );
     },
     onError: (err: any) => {
-      Alert.alert('Error', err?.response?.data?.message || 'Failed to create group');
+      showAlert('Error', err?.response?.data?.message || 'Failed to create group');
     },
   });
 
@@ -96,7 +82,7 @@ export default function GroupManagementScreen() {
       }
     },
     onError: (err: any) => {
-      Alert.alert('Error', err?.response?.data?.message || 'Failed to generate invite link');
+      showAlert('Error', err?.response?.data?.message || 'Failed to generate invite link');
     },
   });
   // Kick Member mutation
@@ -107,7 +93,7 @@ export default function GroupManagementScreen() {
       refetch();
     },
     onError: (err: any) => {
-      Alert.alert('Error', err?.response?.data?.message || 'Failed to kick member');
+      showAlert('Error', err?.response?.data?.message || 'Failed to kick member');
     },
   });
 
@@ -120,7 +106,7 @@ export default function GroupManagementScreen() {
       navigation.navigate('Home');
     },
     onError: (err: any) => {
-      Alert.alert('Error', err?.response?.data?.message || 'Failed to leave group');
+      showAlert('Error', err?.response?.data?.message || 'Failed to leave group');
     },
   });
 
@@ -131,16 +117,16 @@ export default function GroupManagementScreen() {
       setGroup(null);
       queryClient.invalidateQueries({ queryKey: ['user-group'] });
       navigation.navigate('Home');
-      Alert.alert('Group Disbanded', 'Your group and all its matches have been removed.');
+      showAlert('Group Disbanded', 'Your group and all its matches have been removed.');
     },
     onError: (err: any) => {
-      Alert.alert('Error', err?.response?.data?.message || 'Failed to disband group');
+      showAlert('Error', err?.response?.data?.message || 'Failed to disband group');
     },
   });
 
 
   const handleKick = (memberId: string, memberName: string) => {
-    Alert.alert(
+    showAlert(
       'Kick Member',
       `Are you sure you want to remove ${memberName} from the group?`,
       [
@@ -151,7 +137,7 @@ export default function GroupManagementScreen() {
   };
 
   const handleLeave = () => {
-    Alert.alert(
+    showAlert(
       'Leave Group',
       `Are you sure you want to leave this group? You won't be able to undo this.`,
       [
@@ -162,7 +148,7 @@ export default function GroupManagementScreen() {
   };
 
   const handleDisband = () => {
-    Alert.alert(
+    showAlert(
       'Disband Group',
       `Are you sure? This will delete the group, along with all its matches and active conversations forever.`,
       [

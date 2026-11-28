@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, BackHandler } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUserStore } from '../../../store/useUserStore';
 import { mapUserResponseToData } from '../../../utils/userMapper';
@@ -24,6 +24,7 @@ import StepHeight from '../components/StepHeight';
 import StepLanguage from '../components/StepLanguage';
 import StepInterests from '../components/StepInterests';
 import StepBio from '../components/StepBio';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 interface StepProps {
   userData: UserData;
@@ -225,7 +226,7 @@ export default function OnboardingScreen() {
 
   const handleBack = () => {
     if (needsIdentity || forceShowIdentity) {
-      Alert.alert(
+      showAlert(
         'Cancel Registration',
         'Are you sure you want to cancel and return to login?',
         [

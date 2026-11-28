@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, X, Star, ChevronLeft, Lock, Check } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -19,6 +19,7 @@ import { GlassButton } from '../../../shared/components/ui/Glass';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
 import { Colors, font, glass, radius } from '../../../shared/theme/theme';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 
 export default function EditProfileScreen() {
@@ -191,7 +192,7 @@ export default function EditProfileScreen() {
   };
 
   const showPhotoOptions = () => {
-    Alert.alert('Add Photo', 'Choose an option', [
+    showAlert('Add Photo', 'Choose an option', [
       { text: 'Take Photo', onPress: takePhoto },
       { text: 'Choose from Gallery', onPress: pickImage },
       { text: 'Cancel', style: 'cancel' }

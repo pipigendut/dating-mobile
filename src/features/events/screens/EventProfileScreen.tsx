@@ -1,18 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -35,6 +22,7 @@ import EventStatusBar from '../components/EventStatusBar';
 import PersonAvatar from '../components/PersonAvatar';
 import { useEventContext } from '../EventThemeContext';
 import { alpha } from '../theme';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 const MAX_COMMENT = 1000;
 const SHADE_TOP = ['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)'] as const;
@@ -104,11 +92,11 @@ export default function EventProfileScreen() {
           useToastStore.getState().showToast(`It's a match with ${p.profile.full_name}!`, 'success');
         }
       },
-      onError: (err) => Alert.alert('Could not update', apiMessage(err, 'Please try again.')),
+      onError: (err) => showAlert('Could not update', apiMessage(err, 'Please try again.')),
     });
   const unlike = () =>
     p.match
-      ? Alert.alert('Take back your like?', 'Your match and its chat end.', [
+      ? showAlert('Take back your like?', 'Your match and its chat end.', [
           { text: 'Keep', style: 'cancel' },
           { text: 'Take back', style: 'destructive', onPress: toggleLike },
         ])
@@ -124,12 +112,12 @@ export default function EventProfileScreen() {
           setDraft('');
           setReplyTo(null);
         },
-        onError: (err) => Alert.alert('Could not post', apiMessage(err, 'Please try again.')),
+        onError: (err) => showAlert('Could not post', apiMessage(err, 'Please try again.')),
       }
     );
   };
   const askDelete = (c: EventComment) =>
-    Alert.alert('Delete this comment?', c.replies?.length ? 'Its replies go with it.' : undefined, [
+    showAlert('Delete this comment?', c.replies?.length ? 'Its replies go with it.' : undefined, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => remove.mutate(c.id) },
     ]);
