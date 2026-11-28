@@ -21,7 +21,7 @@ export default function ActivateBoostModal({ isOpen, onClose, onGetMore, entityI
   const activateMutation = useActivateBoost(entityId);
   const boostAmount = boostData?.boost_amount ?? 0;
   const isBoostActive = boostData?.is_boosted ?? false;
-  const boostExpiresAt = boostData?.expired_at ?? (boostData as any)?.expires_at ?? null;
+  const boostExpiresAt = boostData?.expires_at ?? null;
   const isLoading = activateMutation.isPending;
   const [status, setStatus] = useState<ModalStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string>('');

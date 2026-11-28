@@ -102,7 +102,7 @@ export default function LikesScreen() {
   const sentData = sentPayload?.pages.flat().filter(Boolean) || [];
 
   // Robust subscription check with multiple fallbacks
-  const planName = status?.plan_name?.toLowerCase() || (status as any)?.planName?.toLowerCase() || userData.subscription?.planName?.toLowerCase() || '';
+  const planName = status?.plan_name?.toLowerCase() || userData.subscription?.planName?.toLowerCase() || '';
   const isUnlocked = planName === 'premium' || planName === 'ultimate' || !!status?.features?.['see_likes'];
 
   const displayedIncoming = isUnlocked ? incomingData : incomingData.slice(0, 6);

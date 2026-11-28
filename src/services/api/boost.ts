@@ -6,12 +6,13 @@ export interface BoostAvailabilityResponse {
   has_boost: boolean;
   boost_amount: number;
   is_boosted: boolean;
-  expired_at: string | null;
+  /** When the running boost ends; null when none runs. */
+  expires_at: string | null;
 }
 
 export interface BoostActivationResponse {
   message: string;
-  expired_at: string;
+  expires_at: string;
 }
 
 export const boostKeys = {

@@ -1,3 +1,46 @@
+import type { MasterItem } from './user';
+
+/**
+ * The signed-in user's own profile (OwnProfileResponse): what only they see,
+ * email, birth date, coordinates, plan and balances included. Returned by
+ * sign-in and sign-up, and by GET and PATCH /users/profile.
+ */
+export interface OwnProfile {
+  id: string;
+  entity_id: string;
+  /** Absent for an account without one. */
+  email?: string;
+  status: 'onboarding' | 'active' | 'banned';
+  full_name: string;
+  date_of_birth: string;
+  age: number;
+  bio: string;
+  height_cm: number;
+  gender?: MasterItem;
+  relationship_type?: MasterItem;
+  interested_genders: MasterItem[];
+  interests: MasterItem[];
+  languages: MasterItem[];
+  photos: { id: string; url: string; is_main: boolean }[];
+  main_photo?: string;
+  location_city?: string;
+  location_country?: string;
+  latitude?: number;
+  longitude?: number;
+  verified_at?: string;
+  created_at: string;
+  updated_at: string;
+  /** Absent without a running subscription. */
+  subscription?: {
+    plan_id: string;
+    plan_name?: string;
+    started_at: string;
+    expired_at: string;
+    is_active: boolean;
+  };
+  consumables: { item_type: string; amount: number }[];
+}
+
 /**
  * Another user as the server shows them: never their email, date of birth or
  * coordinates. The age and the distance (whole km from the signed-in user's

@@ -10,7 +10,7 @@ export const groupService = {
   /**
    * Validate a group invitation token
    */
-  validateInvite: async (token: string) => {
+  validateInvite: async (token: string): Promise<ValidateInviteResponse> => {
     const response = await apiClient.get(`/group-invites/validate?token=${token}`);
     return response.data;
   },

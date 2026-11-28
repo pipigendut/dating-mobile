@@ -1,7 +1,7 @@
 import apiClient from '../../lib/api';
 import { getDeviceId, getDeviceInfo } from '../../utils/device';
 import { currentPushToken } from '../notifications/pushToken';
-import { MasterItem } from '../../shared/types/user';
+import type { OwnProfile } from '../../shared/types/entity';
 
 /**
  * The device a sign-in or registration happens on, with its push token when
@@ -19,32 +19,11 @@ async function signInDevice() {
   };
 }
 
-export interface AuthUserResponse {
-  id: string;
-  email?: string;
-  status: 'onboarding' | 'active' | 'banned';
-  full_name?: string;
-  date_of_birth?: string;
-  gender?: MasterItem;
-  height_cm?: number;
-  relationship_type?: MasterItem;
-  interested_genders?: MasterItem[];
-  interests?: MasterItem[];
-  languages?: MasterItem[];
-  location_city?: string;
-  location_country?: string;
-  latitude?: number;
-  longitude?: number;
-  bio?: string;
-  photos?: { id: string; url: string; is_main: boolean }[];
-  created_at: string;
-}
-
 export interface AuthResponse {
   token: string;
   /** The phones'; the web app gets it as an httpOnly cookie. */
   refresh_token?: string;
-  user: AuthUserResponse;
+  user: OwnProfile;
 }
 
 export interface LoginData {
@@ -97,7 +76,7 @@ export type SignInProvider = Exclude<SignInMethod, 'password'>;
 
 /** Signed in, or a sign-up to finish after onboarding with signup_token. */
 export type ProviderSignInResponse =
-  | { status: 'signed_in'; token: string; refresh_token?: string; user: AuthUserResponse }
+  | { status: 'signed_in'; token: string; refresh_token?: string; user: OwnProfile }
   | {
       status: 'sign_up';
       signup: { signup_token: string; expires_at: string; email: string; full_name: string; picture: string };

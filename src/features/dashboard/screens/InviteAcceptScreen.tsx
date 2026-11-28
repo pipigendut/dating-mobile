@@ -40,10 +40,11 @@ export default function InviteAcceptScreen() {
       setIsLoading(true);
       const data = await groupService.validateInvite(token as string);
 
-      if (data && data.is_valid) {
+      // An invalid or expired invite is an error answer, caught below.
+      if (data.is_valid) {
         setInviteData(data);
       } else {
-        setError(data?.message || 'Invitation is no longer valid');
+        setError('Invitation is no longer valid');
       }
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to validate invitation');

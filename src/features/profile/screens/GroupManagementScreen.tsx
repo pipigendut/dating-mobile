@@ -13,7 +13,6 @@ import { useUserStore } from '../../../store/useUserStore';
 import { useGroupStore } from '../../../store/useGroupStore';
 import { userService } from '../../../services/api/user';
 import { groupService } from '../../../services/api/group';
-import { EntityResponse } from '../../../shared/types/entity';
 import { showAlert } from '../../../shared/alert/showAlert';
 
 export default function GroupManagementScreen() {
@@ -49,14 +48,14 @@ export default function GroupManagementScreen() {
   // Create Group mutation
   const createGroupMutation = useMutation({
     mutationFn: (name: string) => userService.createGroup(name),
-    onSuccess: (data: EntityResponse) => {
+    onSuccess: (group) => {
       setShowCreateModal(false);
       setGroupName('');
-      setGroup(data.group || null);
+      setGroup(group);
       queryClient.invalidateQueries({ queryKey: ['user-group'] });
       showAlert(
         '🎉 Group Created!',
-        `"${data.group?.name ?? 'Your group'}" is ready. You can now invite friends and swipe as a squad!`,
+        `"${group.name}" is ready. You can now invite friends and swipe as a squad!`,
         [
           { text: 'Got it', style: 'cancel' },
         ]
@@ -238,7 +237,7 @@ export default function GroupManagementScreen() {
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
             <Text style={[styles.membersTitle, { color: colors.text }]}>Members ({group.members?.length || 0})</Text>
-            {group.members?.map((member: any) => (
+            {group.members?.map((member) => (
               <View key={member.id} style={styles.memberRow}>
                 <Image
                   source={getImageSource(member.photos?.[0]?.url, DEFAULT_IMAGES.USER_AVATAR)}

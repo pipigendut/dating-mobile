@@ -1,7 +1,24 @@
 import apiClient from '../../lib/api';
+import type { GroupResponse, OwnProfile, PublicProfile } from '../../shared/types/entity';
+import type { NotificationSetting } from '../../store/useNotificationStore';
 
+/**
+ * A photo in PATCH /users/profile: an existing one by id (with _destroy to
+ * remove it), or a new upload by media_id.
+ */
+export interface ProfilePhotoRequest {
+  id?: string;
+  media_id?: string;
+  is_main: boolean;
+  _destroy?: boolean;
+}
+
+/** PATCH /users/profile: only the fields sent change. */
 export interface UpdateProfileRequest {
   full_name?: string;
+  date_of_birth?: string; // YYYY-MM-DD
+  status?: 'onboarding' | 'active';
+  gender?: string;
   bio?: string;
   height_cm?: number;
   relationship_type?: string;
@@ -12,14 +29,14 @@ export interface UpdateProfileRequest {
   longitude?: number;
   interests?: string[];
   languages?: string[];
-  photos?: any[];
+  photos?: ProfilePhotoRequest[];
 }
 
 export const userService = {
   /**
    * Update user profile data
    */
-  updateProfile: async (profileData: any) => {
+  updateProfile: async (profileData: UpdateProfileRequest): Promise<OwnProfile> => {
     const response = await apiClient.patch('/users/profile', profileData);
     return response.data;
   },
@@ -27,7 +44,7 @@ export const userService = {
   /**
    * Another user's public profile: no email, birthday or coordinates.
    */
-  getProfile: async (userId: string) => {
+  getProfile: async (userId: string): Promise<PublicProfile> => {
     const response = await apiClient.get(`/users/profile/${userId}`);
     return response.data;
   },
@@ -35,16 +52,15 @@ export const userService = {
   /**
    * Delete user account
    */
-  deleteAccount: async () => {
-    const response = await apiClient.delete('/users/profile');
-    return response.data;
+  deleteAccount: async (): Promise<void> => {
+    await apiClient.delete('/users/profile');
   },
 
 
   /**
    * Create a new dating group
    */
-  createGroup: async (name: string) => {
+  createGroup: async (name: string): Promise<GroupResponse> => {
     const response = await apiClient.post('/groups', { name });
     return response.data;
   },
@@ -52,7 +68,7 @@ export const userService = {
   /**
    * Get the single dating group the user is a member of
    */
-  getMyGroup: async () => {
+  getMyGroup: async (): Promise<GroupResponse> => {
     const response = await apiClient.get('/groups/me');
     return response.data;
   },
@@ -60,7 +76,8 @@ export const userService = {
   /**
    * Generate an invite link for a specific group
    */
-  generateInviteLink: async (groupId: string) => {
+  /** The link (an https URL) that opens the invite in the app or the web app. */
+  generateInviteLink: async (groupId: string): Promise<string> => {
     const response = await apiClient.post(`/groups/${groupId}/invite-link`);
     return response.data;
   },
@@ -68,7 +85,7 @@ export const userService = {
   /**
    * Get user notification settings
    */
-  getNotificationSettings: async () => {
+  getNotificationSettings: async (): Promise<NotificationSetting[]> => {
     const response = await apiClient.get('/users/notifications');
     return response.data;
   },
@@ -87,12 +104,11 @@ export const userService = {
     return response.data;
   },
 
-  updateNotificationSetting: async (settingId: string, isEnable: boolean) => {
-    const response = await apiClient.post('/users/notifications', {
+  updateNotificationSetting: async (settingId: string, isEnable: boolean): Promise<void> => {
+    await apiClient.post('/users/notifications', {
       notification_setting_id: settingId,
       is_enable: isEnable
     });
-    return response.data;
   },
 
 };

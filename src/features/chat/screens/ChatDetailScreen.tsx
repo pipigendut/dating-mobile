@@ -8,6 +8,8 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import { GifPicker } from '../components/GifPicker';
 import { Gif } from '../../../services/api/gif/types';
 import { useChatStore } from '../../../store/useChatStore';
+import type { Message } from '../../../services/api/chat';
+import type { MediaResponse } from '../../../services/api/media';
 import { useReportStore } from '../../../store/useReportStore';
 import { useWebSocket } from '../../../shared/hooks/useWebSocket';
 import { useUserStore } from '../../../store/useUserStore';
@@ -434,11 +436,10 @@ export default function ChatDetailScreen() {
   // Uploaded attachments: an image renders inline, a video plays inside the
   // bubble once tapped. (GIFs come from the GIF provider and are rendered
   // separately.)
-  const renderAttachment = (item: any) => {
-    const media = item.media;
-    const aspectRatio = media?.width && media?.height ? media.width / media.height : undefined;
+  const renderAttachment = (type: Message['type'], media: MediaResponse) => {
+    const aspectRatio = media.width && media.height ? media.width / media.height : undefined;
 
-    if (item.type === 'image') {
+    if (type === 'image') {
       return (
         <Image
           source={{ uri: media.url }}
@@ -453,7 +454,7 @@ export default function ChatDetailScreen() {
     return <ChatVideo key={media.url} uri={media.url} aspectRatio={aspectRatio} durationMs={media.duration_ms} onError={handleAttachmentError} style={styles.attachmentVideo} />;
   };
 
-  const renderMessage = ({ item }: { item: any }) => {
+  const renderMessage = ({ item }: { item: Message }) => {
     const isMine = item.sender_id === userData.id;
     const isGroup = type === 'group';
     const isGif = item.type === 'gif';
@@ -507,7 +508,7 @@ export default function ChatDetailScreen() {
                   />
                 ) : (
                   <>
-                    {renderAttachment(item)}
+                    {item.media && renderAttachment(item.type, item.media)}
                     {!!item.content && (
                       <Text style={[styles.messageText, styles.mediaCaption, { color: textColor }]}>
                         {item.content}

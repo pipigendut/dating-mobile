@@ -1,7 +1,20 @@
 import { Profile } from '../../../../shared/types/profile';
+import type { PublicProfile } from '../../../../shared/types/entity';
 import { groupFacts, membersOf, placeOfGroup } from '../groupFacts';
 
-const group = (members: any[], distance: number = 5.4): Profile => ({
+const member = (over: Partial<PublicProfile>): PublicProfile => ({
+  id: 'm',
+  entity_id: 'em',
+  full_name: '',
+  age: 0,
+  bio: '',
+  height_cm: 0,
+  is_verified: false,
+  distance_km: null,
+  ...over,
+});
+
+const group = (members: PublicProfile[], distance: number = 5.4): Profile => ({
   id: 'g1',
   type: 'group',
   name: 'Weekend Hikers',
@@ -16,19 +29,19 @@ const group = (members: any[], distance: number = 5.4): Profile => ({
 });
 
 describe('membersOf', () => {
-  it('takes first names, ages and photos in their order', () => {
+  it('takes first names, ages and photos in the order sent', () => {
     const members = membersOf(
       group([
-        {
+        member({
           id: 'm1',
           full_name: 'Rina Putri',
           age: 26,
           photos: [
-            { url: 'b.jpg', sort_order: 1 },
-            { url: 'a.jpg', sort_order: 0 },
+            { id: 'p1', url: 'a.jpg', is_main: true },
+            { id: 'p2', url: 'b.jpg', is_main: false },
           ],
-        },
-        { id: 'm2', full_name: 'Dewi', photos: [] },
+        }),
+        member({ id: 'm2', full_name: 'Dewi' }),
       ])
     );
     expect(members).toEqual([
@@ -37,10 +50,8 @@ describe('membersOf', () => {
     ]);
   });
 
-  it('copes with missing data', () => {
-    expect(membersOf(group([{ photos: [{ url: '' }, {}] }]))).toEqual([
-      { id: '0', firstName: 'Member 1', age: undefined, photos: [] },
-    ]);
+  it('names a member without a name by position, and has none without members', () => {
+    expect(membersOf(group([member({ id: 'm1' })]))).toEqual([{ id: 'm1', firstName: 'Member 1', age: undefined, photos: [] }]);
     expect(membersOf({ ...group([]), members: undefined })).toEqual([]);
   });
 });
@@ -49,11 +60,11 @@ describe('groupFacts', () => {
   it('says it is a double date, then lists up to four members', () => {
     const labels = groupFacts(
       group([
-        { id: '1', full_name: 'Rina Putri', age: 26 },
-        { id: '2', full_name: 'Dewi' },
-        { id: '3', full_name: 'Ana' },
-        { id: '4', full_name: 'Bima' },
-        { id: '5', full_name: 'Citra' },
+        member({ id: '1', full_name: 'Rina Putri', age: 26 }),
+        member({ id: '2', full_name: 'Dewi' }),
+        member({ id: '3', full_name: 'Ana' }),
+        member({ id: '4', full_name: 'Bima' }),
+        member({ id: '5', full_name: 'Citra' }),
       ])
     ).map((f) => f.label);
     expect(labels).toEqual(['Double date', 'Rina, 26', 'Dewi', 'Ana', 'Bima']);

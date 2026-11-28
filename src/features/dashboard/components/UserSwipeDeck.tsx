@@ -36,7 +36,7 @@ export default function UserSwipeDeck({
     if (!swiperEntityId) return [];
     const candidates = await swipeService.getCandidates(toSwipeFilter(f, swiperEntityId, 'user'));
     return candidates
-      .map((e: any) => mapEntityToProfile(e))
+      .map((e) => mapEntityToProfile(e))
       .filter((p): p is Profile => p !== null);
   }, [swiperEntityId]);
 

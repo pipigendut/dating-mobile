@@ -9,7 +9,8 @@ import { useUserStore } from '../../../store/useUserStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
-import { mapEntityToProfile } from '../../../utils/userMapper';
+import { mapPublicProfile } from '../../../utils/userMapper';
+import type { PublicProfile } from '../../../shared/types/entity';
 import { font, glass, radius, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { GlassButton, GlassChip } from '../../../shared/components/ui/Glass';
 import { placeOf } from './profileFacts';
@@ -58,7 +59,7 @@ export default function ExpandedProfileModal({
   // A group shows one member's details at a time.
   const person = useMemo(() => {
     if (!isGroup || member >= members.length) return profile;
-    return mapEntityToProfile(members[member]) ?? profile;
+    return mapPublicProfile(members[member]);
   }, [isGroup, member, members, profile]);
 
   // Profile interests are labelled "icon name", the same way as built here.
@@ -96,7 +97,7 @@ export default function ExpandedProfileModal({
         <View style={styles.body}>
           {isGroup && members.length > 0 && (
             <View style={[styles.tabs, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              {members.slice(0, 4).map((m: any, i: number) => {
+              {members.slice(0, 4).map((m, i) => {
                 const active = i === member;
                 return (
                   <TouchableOpacity
@@ -330,7 +331,7 @@ function GroupHeader({
   top,
 }: {
   profile: Profile;
-  members: any[];
+  members: PublicProfile[];
   onClose: () => void;
   top: number;
 }) {
@@ -338,8 +339,8 @@ function GroupHeader({
   const [index, setIndex] = useState(0);
   const shown = members.slice(0, 4);
   const pages = Math.max(1, ...shown.map((m) => m.photos?.length || 1));
-  const photoOf = (m: any) => {
-    const list = m?.photos || [];
+  const photoOf = (m: PublicProfile) => {
+    const list = m.photos ?? [];
     return list.length ? list[Math.min(index, list.length - 1)].url : DEFAULT_IMAGES.SWIPE_PLACEHOLDER;
   };
   const rows = shown.length <= 2 ? [shown] : [shown.slice(0, 2), shown.slice(2)];
@@ -349,7 +350,7 @@ function GroupHeader({
       <View style={styles.grid}>
         {rows.map((row, r) => (
           <View key={r} style={styles.gridRow}>
-            {row.map((m: any, i: number) => (
+            {row.map((m, i) => (
               <Image key={m.id ?? i} source={getImageSource(photoOf(m))} style={styles.gridImage} />
             ))}
           </View>

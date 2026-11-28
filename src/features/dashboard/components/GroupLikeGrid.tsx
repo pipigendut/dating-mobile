@@ -1,23 +1,21 @@
 import React, { useMemo } from 'react';
-import { View, Image, StyleSheet } from 'react-native';
+import { View, Image, StyleSheet, StyleProp, ViewStyle } from 'react-native';
+import type { PublicProfile } from '../../../shared/types/entity';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import { glass } from '../../../shared/theme/theme';
 
 interface GroupGridPhotoProps {
-  members?: any[];
+  members?: PublicProfile[];
   photos?: string[];
-  style?: any;
+  style?: StyleProp<ViewStyle>;
   blurRadius?: number;
 }
  
 export default function GroupGridPhoto({ members = [], photos, style, blurRadius }: GroupGridPhotoProps) {
   const displayPhotos = useMemo(() => {
     if (photos && photos.length > 0) return photos;
-    return members.map(m => {
-      const mPhotos = m?.photos || [];
-      return mPhotos[0]?.url || DEFAULT_IMAGES.SWIPE_PLACEHOLDER;
-    });
+    return members.map((m) => m.photos?.[0]?.url || DEFAULT_IMAGES.SWIPE_PLACEHOLDER);
   }, [members, photos]);
 
   const photoCount = Math.min(displayPhotos.length, 4);

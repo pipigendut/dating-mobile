@@ -6,6 +6,7 @@ import { useUserStore } from '../../store/useUserStore';
 import { useToastStore } from '../../store/useToastStore';
 import { BASE_URL, API_VERSION, getValidAccessToken } from '../../lib/api';
 import { wsEvents } from '../../utils/wsEvents';
+import { toMessage, WsErrorPayload, WsEvent } from '../../services/ws/events';
 
 interface WebSocketContextType {
   sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif' | 'video', metadata?: any, mediaId?: string) => void;
@@ -95,8 +96,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     socket.onmessage = (e) => {
       if (ws.current !== socket) return;
       try {
-        const event = JSON.parse(e.data);
-        handleWsEvent(event);
+        // The one place the socket's data is trusted to be what the server sends.
+        handleWsEvent(JSON.parse(e.data) as WsEvent);
       } catch (err) {
         console.error('Failed to parse WS message:', err);
       }
@@ -143,12 +144,11 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     }, delay);
   }, [isLoggedIn, connect]);
 
-  const handleWsEvent = (event: any) => {
-    const { type, conversation_id, payload } = event;
-
-    switch (type) {
+  const handleWsEvent = (event: WsEvent) => {
+    switch (event.type) {
       case 'RECEIVE_MESSAGE': {
-        addMessage(conversation_id, payload, userData?.id);
+        const conversation_id = event.conversation_id;
+        addMessage(conversation_id, toMessage(event.payload), userData?.id);
         // Not one of the app's chats: an event chat. Refresh the event
         // match lists (their last message).
         const chat = useChatStore.getState();
@@ -158,25 +158,25 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
         break;
       }
       case 'TYPING_START':
-        setTypingStatus(conversation_id, 'typing');
+        setTypingStatus(event.conversation_id, 'typing');
         break;
       case 'TYPING_STOP':
-        setTypingStatus(conversation_id, 'idle');
+        setTypingStatus(event.conversation_id, 'idle');
         break;
       case 'CONVERSATION_BLOCK':
         // A block was made or lifted on either side: lock or unlock the chat
         // right away, even if it is open.
-        applyBlockChange(payload.conversation_id ?? conversation_id, !!payload.is_blocked, !!payload.blocked_by_me);
+        applyBlockChange(event.payload.conversation_id, event.payload.is_blocked, event.payload.blocked_by_me);
         break;
       case 'PRESENCE': {
         // Someone we chat with came online, went offline, or changed whether
         // they show it. Someone no chat shows yet: fetch the chats for it.
         const chat = useChatStore.getState();
-        if (!chat.applyPresence(payload)) chat.fetchConversations();
+        if (!chat.applyPresence(event.payload)) chat.fetchConversations();
         break;
       }
       case 'ERROR':
-        handleWsError(conversation_id, payload);
+        handleWsError(event.conversation_id, event.payload);
         break;
     }
   };
@@ -195,8 +195,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
 
   // The server refused something sent over the socket. Messages only appear
   // once the server echoes them, so without this a refused one just vanishes.
-  const handleWsError = (conversationId: string | undefined, payload: any) => {
-    if (payload?.request !== 'SEND_MESSAGE') return;
+  const handleWsError = (conversationId: string | undefined, payload: WsErrorPayload) => {
+    if (payload.request !== 'SEND_MESSAGE') return;
     if (payload.reason === 'event_closed') {
       // The event ended (or the sender left it): its chats are read-only.
       useToastStore.getState().showToast('The event is over. This chat is read-only.', 'error');
@@ -210,7 +210,7 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
       useToastStore.getState().showToast("You can't send messages in this conversation.", 'error');
       return;
     }
-    useToastStore.getState().showToast(payload?.message || 'Message could not be sent.', 'error');
+    useToastStore.getState().showToast(payload.message || 'Message could not be sent.', 'error');
   };
 
   // Proactive check logic

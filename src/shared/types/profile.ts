@@ -1,3 +1,5 @@
+import type { PublicProfile } from './entity';
+
 export interface ProfileLocation {
   city: string;
   country: string;
@@ -19,7 +21,8 @@ export interface Profile {
   lookingFor?: string[];
   gender: 'male' | 'female' | 'other';
   type?: 'user' | 'group';
-  members?: any[];
+  /** A group's members. */
+  members?: PublicProfile[];
   mainPhoto?: string;
   relationshipType?: string;
   userId?: string;

@@ -1,21 +1,46 @@
-import { mapEntityToProfile, mapUserResponseToData } from '../userMapper';
+import type { OwnProfile, PublicProfile } from '../../shared/types/entity';
+import { mapEntityToProfile, mapPublicProfile, mapUserResponseToData } from '../userMapper';
+
+const own: OwnProfile = {
+  id: 'u1',
+  entity_id: 'e1',
+  email: 'ayu@example.com',
+  status: 'active',
+  full_name: 'Ayu Lestari',
+  date_of_birth: '1998-01-01T00:00:00Z',
+  age: 28,
+  bio: '',
+  height_cm: 165,
+  relationship_type: { id: 'r1', name: 'Long-term partner', icon: '💞' },
+  interested_genders: [],
+  interests: [],
+  languages: [],
+  photos: [{ id: 'p1', url: 'a.jpg', is_main: true }],
+  created_at: 'c',
+  updated_at: 'u',
+  subscription: { plan_id: 'pl', plan_name: 'Premium', started_at: 's', expired_at: 'x', is_active: true },
+  consumables: [{ item_type: 'crush', amount: 2 }],
+};
+
+const person = (over: Partial<PublicProfile> = {}): PublicProfile => ({
+  id: 'u2',
+  entity_id: 'e2',
+  full_name: 'Bima',
+  age: 30,
+  bio: '',
+  height_cm: 178,
+  is_verified: true,
+  distance_km: 4,
+  ...over,
+});
 
 describe('mapUserResponseToData', () => {
-  it('maps the API user (snake_case)', () => {
-    const user = mapUserResponseToData({
-      id: 'u1',
-      entity_id: 'e1',
-      full_name: 'Ayu Lestari',
-      height_cm: 165,
-      relationship_type: { id: 'r1', name: 'Long-term partner' },
-      photos: [{ id: 'p1', url: 'a.jpg', is_main: true }],
-      subscription: { plan_id: 'pl', plan_name: 'Premium', started_at: 's', expired_at: 'x', is_active: true },
-      consumables: [{ item_type: 'crush', amount: 2 }],
-    });
-    expect(user).toMatchObject({
+  it('maps the own profile (snake_case)', () => {
+    expect(mapUserResponseToData(own)).toMatchObject({
       id: 'u1',
       entityId: 'e1',
       fullName: 'Ayu Lestari',
+      age: 28,
       heightCm: 165,
       relationshipType: { id: 'r1', name: 'Long-term partner' },
       photos: [{ id: 'p1', url: 'a.jpg', isMain: true }],
@@ -24,33 +49,25 @@ describe('mapUserResponseToData', () => {
     });
   });
 
-  it('leaves out fields the response does not carry', () => {
-    expect(mapUserResponseToData({ id: 'u1' })).toEqual({ id: 'u1' });
+  it('has no subscription without a running one', () => {
+    expect(mapUserResponseToData({ ...own, subscription: undefined }).subscription).toBeUndefined();
   });
 });
 
 describe('mapEntityToProfile', () => {
-  it('maps an entity with its user', () => {
+  it('maps an entity with its user, photos in the order sent', () => {
     const profile = mapEntityToProfile({
-      id: 'e1',
-      user: {
-        id: 'u1',
-        full_name: 'Bima',
-        age: 30,
+      id: 'e2',
+      type: 'user',
+      user: person({
         location_city: 'Bandung',
-        height_cm: 178,
-        is_verified: true,
-        distance_km: 4,
-        relationship_type: { name: 'New friends' },
-        photos: [
-          { url: 'b.jpg', sort_order: 1 },
-          { url: 'a.jpg', sort_order: 0 },
-        ],
-      },
+        relationship_type: { id: 'r2', name: 'New friends', icon: '' },
+        photos: [{ id: 'p1', url: 'a.jpg', is_main: true }, { id: 'p2', url: 'b.jpg', is_main: false }],
+      }),
     });
     expect(profile).toMatchObject({
-      id: 'e1',
-      userId: 'u1',
+      id: 'e2',
+      userId: 'u2',
       name: 'Bima',
       age: 30,
       location: { city: 'Bandung', country: '', distance: 4 },
@@ -62,20 +79,34 @@ describe('mapEntityToProfile', () => {
     });
   });
 
-  it('has no distance when the server knows none', () => {
-    expect(mapEntityToProfile({ id: 'e1', user: { id: 'u1', full_name: 'Bima', distance_km: null } })?.location.distance).toBeNull();
+  it('has no distance when the server knows none, and a placeholder photo without photos', () => {
+    const profile = mapEntityToProfile({ id: 'e2', type: 'user', user: person({ distance_km: null }) });
+    expect(profile?.location.distance).toBeNull();
+    expect(profile?.photos).toHaveLength(1);
   });
 
-  it('takes a group\'s distance from its first member', () => {
-    const group = mapEntityToProfile({ id: 'g1', type: 'group', group: { name: 'G', members: [{ id: 'u1', distance_km: 7 }] } });
-    expect(group?.location.distance).toBe(7);
-  });
-
-  it('maps a group member, which is a user object itself', () => {
-    expect(mapEntityToProfile({ id: 'u2', full_name: 'Dewi', photos: [] })).toMatchObject({
-      id: 'u2',
-      name: 'Dewi',
-      verified: false,
+  it("takes a group's distance from its first member", () => {
+    const group = mapEntityToProfile({
+      id: 'g1',
+      type: 'group',
+      group: { id: 'gr', entity_id: 'g1', name: 'G', created_by: 'u2', members: [person({ distance_km: 7 })] },
     });
+    expect(group?.location.distance).toBe(7);
+    expect(group?.members).toHaveLength(1);
+  });
+
+  it('is null for an entity without its user or group', () => {
+    expect(mapEntityToProfile({ id: 'e9', type: 'user' })).toBeNull();
+  });
+});
+
+describe('mapPublicProfile', () => {
+  it("maps a group member, by the member's own entity", () => {
+    expect(mapPublicProfile(person({ full_name: 'Dewi', is_verified: false }))).toMatchObject({ id: 'e2', name: 'Dewi', verified: false });
+  });
+
+  it('reads the gender from its name', () => {
+    expect(mapPublicProfile(person({ gender: { id: 'g', name: 'Female', icon: '' } })).gender).toBe('female');
+    expect(mapPublicProfile(person({ gender: { id: 'g', name: 'Non-binary', icon: '' } })).gender).toBe('other');
   });
 });

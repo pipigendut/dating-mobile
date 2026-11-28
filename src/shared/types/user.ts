@@ -46,7 +46,6 @@ export interface UserData {
   verifiedAt?: string;
   createdAt?: string;
   updatedAt?: string;
-  subscriptionPlan?: 'free' | 'premium' | 'gold' | 'ultimate';
   subscription?: UserSubscription;
   consumables?: UserConsumable[];
 
