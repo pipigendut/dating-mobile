@@ -46,26 +46,27 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
 
       // 1. Try to find by name first if it's one of our known names
       const planByName = plans.find(p =>
-        (p.name || (p as any).Name)?.toLowerCase() === initialPlanId?.toLowerCase()
+        p.name?.toLowerCase() === initialPlanId?.toLowerCase()
       );
 
       if (planByName) {
-        targetId = (planByName.id || (planByName as any).ID);
+        targetId = planByName.id;
       } else if (!initialPlanId || initialPlanId.length < 10) {
         // 2. If no name match and not a UUID-like string, fallback to premium
-        const premium = plans.find(p => (p.name || (p as any).Name)?.toLowerCase() === 'premium');
-        targetId = premium ? (premium.id || (premium as any).ID) : (plans[0].id || (plans[0] as any).ID);
+        const premium = plans.find(p => p.name?.toLowerCase() === 'premium');
+        targetId = premium ? premium.id : plans[0].id;
       }
 
       setSelectedId(targetId);
     }
   }, [plans, initialPlanId]);
 
-  const currentPlan = plans?.find(p => (p.id || (p as any).ID) === selectedId);
+  const currentPlan = plans?.find(p => p.id === selectedId);
+  const firstPrice = currentPlan?.prices[0];
 
   // Group features by category
   const groupedFeatures = currentPlan?.features?.reduce((acc: any, feature: SubscriptionPlanFeature) => {
-    const category = feature.category || (feature as any).Category || 'General';
+    const category = feature.category || 'General';
     if (!acc[category]) acc[category] = [];
     acc[category].push(feature);
     return acc;
@@ -110,12 +111,12 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
             <View style={styles.tabs}>
               {plans.map((plan) => (
                 <TouchableOpacity
-                  key={plan.id || (plan as any).ID}
-                  style={[styles.tab, selectedId === (plan.id || (plan as any).ID) && styles.activeTab]}
-                  onPress={() => setSelectedId(plan.id || (plan as any).ID)}
+                  key={plan.id}
+                  style={[styles.tab, selectedId === plan.id && styles.activeTab]}
+                  onPress={() => setSelectedId(plan.id)}
                 >
-                  <Text style={[styles.tabText, selectedId === (plan.id || (plan as any).ID) && styles.activeTabText]}>
-                    {plan.name || (plan as any).Name}
+                  <Text style={[styles.tabText, selectedId === plan.id && styles.activeTabText]}>
+                    {plan.name}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -132,21 +133,23 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
                   <View style={styles.iconBg}>
                     <PlanIcon size={32} color="white" />
                   </View>
-                  <Text style={styles.planName}>{currentPlan.name || (currentPlan as any).Name}</Text>
+                  <Text style={styles.planName}>{currentPlan.name}</Text>
 
                   {/* Show first price as primary or handle multiple prices */}
-                  <View style={styles.priceRow}>
-                    <Text style={styles.priceValue}>
-                      {(currentPlan.prices || (currentPlan as any).Prices)?.[0]?.currency || (currentPlan.prices || (currentPlan as any).Prices)?.[0]?.Currency} {(currentPlan.prices || (currentPlan as any).Prices)?.[0]?.price.toLocaleString('id-ID')}
-                    </Text>
-                    <Text style={styles.pricePeriod}>/{(currentPlan.prices || (currentPlan as any).Prices)?.[0]?.duration_type || (currentPlan.prices || (currentPlan as any).Prices)?.[0]?.DurationType || 'month'}</Text>
-                  </View>
+                  {firstPrice && (
+                    <View style={styles.priceRow}>
+                      <Text style={styles.priceValue}>
+                        {firstPrice.currency} {firstPrice.price.toLocaleString('id-ID')}
+                      </Text>
+                      <Text style={styles.pricePeriod}>/{firstPrice.duration_type}</Text>
+                    </View>
+                  )}
 
                   <PurchasesComingSoon noteColor="rgba(255,255,255,0.85)" />
                 </LinearGradient>
 
                 <View style={styles.benefitsSection}>
-                  <Text style={styles.benefitsTitle}>What’s included in {currentPlan.name || (currentPlan as any).Name}</Text>
+                  <Text style={styles.benefitsTitle}>What’s included in {currentPlan.name}</Text>
 
                   {Object.entries(groupedFeatures).map(([category, features]: [string, any[]]) => (
                     <View key={category} style={styles.categoryGroup}>
