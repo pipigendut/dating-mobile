@@ -1,4 +1,4 @@
-import { authService } from '../auth';
+import { authService, signInMethodsRefusal } from '../auth';
 
 // jest.mock is hoisted above the import; `mock*` names may be used inside it.
 const mockPost = jest.fn(async (_url: string, _body: unknown) => ({ data: { token: 't', refresh_token: 'r' } }));
@@ -47,10 +47,29 @@ describe('signing in sends the device', () => {
     expect(sentDevice().device_id).toBe('phone-1');
   });
 
-  it('the same way for Google', async () => {
+  it('the same way for Google, with only the ID token for who the user is', async () => {
     mockToken.mockResolvedValue('push-token-2');
-    await authService.googleLogin({ email: 'a@b.co', google_id: 'g1', full_name: 'Ayu' } as any);
+    await authService.providerSignIn('google', 'id-token-1');
     expect(mockPost).toHaveBeenCalledWith('/auth/google', expect.anything());
+    const body = mockPost.mock.calls[mockPost.mock.calls.length - 1][1] as Record<string, unknown>;
+    expect(body.id_token).toBe('id-token-1');
+    expect(body).not.toHaveProperty('email');
     expect(sentDevice().fcm_token).toBe('push-token-2');
+  });
+
+  it('and when finishing a Google sign-up', async () => {
+    await authService.providerRegister('google', 'signup-1', { full_name: 'Ayu', date_of_birth: '1998-01-01' });
+    expect(mockPost).toHaveBeenCalledWith('/auth/google/register', expect.objectContaining({ signup_token: 'signup-1', full_name: 'Ayu' }));
+    expect(sentDevice().device_id).toBe('phone-1');
+  });
+});
+
+describe('signInMethodsRefusal', () => {
+  it('reads the methods of a 409 that names them, and nothing else', () => {
+    const refusal = { code: 'password_not_set', methods: ['google'] };
+    expect(signInMethodsRefusal({ response: { status: 409, data: { errors: refusal } } })).toEqual(refusal);
+    expect(signInMethodsRefusal({ response: { status: 409, data: { errors: { code: 'email_mismatch' } } } })).toBeNull();
+    expect(signInMethodsRefusal({ response: { status: 401, data: { errors: refusal } } })).toBeNull();
+    expect(signInMethodsRefusal(new Error('network'))).toBeNull();
   });
 });

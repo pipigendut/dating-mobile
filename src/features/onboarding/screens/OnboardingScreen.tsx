@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Bac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUserStore } from '../../../store/useUserStore';
 import { mapUserResponseToData } from '../../../utils/userMapper';
-import { authService } from '../../../services/api/auth';
+import { authErrorCode, authService, RegistrationProfile, signInMethodsRefusal } from '../../../services/api/auth';
+import { signInHint } from '../../auth/signInMethods';
 import { uploadMedia, isLocalFile } from '../../../services/mediaUpload';
 import { useToastStore } from '../../../store/useToastStore';
 import { useMasterStore } from '../../../store/useMasterStore';
@@ -123,8 +124,8 @@ export default function OnboardingScreen() {
       let formattedPhotos: { media_id: string; is_main: boolean }[] = [];
 
       for (const p of (updatedData.photos || [])) {
-        // Only files on the device can be uploaded. A social account picture
-        // is sent separately as profile_picture.
+        // Only files on the device can be uploaded. Without one, a Google
+        // sign-up gets the Google account's photo from the server.
         if (!isLocalFile(p.url)) {
           continue;
         }
@@ -139,85 +140,49 @@ export default function OnboardingScreen() {
       }
       console.log('[Onboarding] Photo uploads complete.', formattedPhotos);
 
+      if (!updatedData.fullName || !updatedData.dateOfBirth) {
+        showToast('Missing required registration data', 'error');
+        return;
+      }
+      const profile: RegistrationProfile = {
+        id: updatedData.id,
+        full_name: updatedData.fullName,
+        date_of_birth: updatedData.dateOfBirth,
+        gender: updatedData.gender?.id,
+        height_cm: updatedData.heightCm,
+        bio: updatedData.bio,
+        interested_in: updatedData.interestedGenders?.map(g => g.id).join(','),
+        looking_for: updatedData.relationshipType?.id,
+        location_city: updatedData.locationCity,
+        location_country: updatedData.locationCountry,
+        latitude: updatedData.latitude,
+        longitude: updatedData.longitude,
+        interests: updatedData.interests?.map(i => i.id),
+        languages: finalLanguages,
+        photos: formattedPhotos,
+      };
+
+      let response;
       if (updatedData.authMethod === 'email') {
-        console.log('[Onboarding] Submitting email registration...');
-        if (!updatedData.email || !updatedData.password || !updatedData.fullName || !updatedData.dateOfBirth) {
+        if (!updatedData.email || !updatedData.password) {
           showToast('Missing required registration data', 'error');
           return;
         }
-
-        const response = await authService.register({
-          id: updatedData.id,
-          email: updatedData.email,
-          password: updatedData.password,
-          full_name: updatedData.fullName,
-          date_of_birth: updatedData.dateOfBirth,
-          gender: updatedData.gender?.id,
-          height_cm: updatedData.heightCm,
-          bio: updatedData.bio,
-          interested_in: updatedData.interestedGenders?.map(g => g.id).join(','),
-          looking_for: updatedData.relationshipType?.id,
-          location_city: updatedData.locationCity,
-          location_country: updatedData.locationCountry,
-          latitude: updatedData.latitude,
-          longitude: updatedData.longitude,
-          interests: updatedData.interests?.map(i => i.id),
-          languages: finalLanguages,
-          photos: formattedPhotos,
-        });
-        token = response.token;
-        refreshToken = response.refresh_token;
-
-        if (response.user) {
-          const mappedUser = mapUserResponseToData(response.user);
-          setUserData({
-            ...mappedUser,
-            email: updatedData.email,
-            authMethod: 'email',
-          });
-        }
-      } else if (updatedData.authMethod === 'google') {
-        console.log('[Onboarding] Submitting google registration...');
-        console.log('[Onboarding] Current userData:', updatedData);
-        if (!updatedData.email || !updatedData.googleId || !updatedData.fullName) {
-          showToast('Missing required Google registration data', 'error');
+        response = await authService.register({ ...profile, email: updatedData.email, password: updatedData.password });
+      } else if (updatedData.authMethod === 'google' || updatedData.authMethod === 'apple') {
+        if (!updatedData.signupToken) {
+          showToast('Sign in again to finish signing up', 'error');
           return;
         }
-
-        const response = await authService.googleLogin({
-          id: updatedData.id,
-          email: updatedData.email,
-          google_id: updatedData.googleId,
-          full_name: updatedData.fullName!,
-          profile_picture: (updatedData as any).profileImage,
-          date_of_birth: updatedData.dateOfBirth,
-          gender: updatedData.gender?.id,
-          height_cm: updatedData.heightCm,
-          bio: updatedData.bio,
-          interested_in: updatedData.interestedGenders?.map(g => g.id).join(','),
-          looking_for: updatedData.relationshipType?.id,
-          location_city: updatedData.locationCity,
-          location_country: updatedData.locationCountry,
-          latitude: updatedData.latitude,
-          longitude: updatedData.longitude,
-          interests: updatedData.interests?.map(i => i.id),
-          languages: finalLanguages,
-          photos: formattedPhotos,
-        });
-        token = response.token;
-        refreshToken = response.refresh_token;
-
-        if (response.user) {
-          const mappedUser = mapUserResponseToData(response.user);
-          setUserData({
-            ...mappedUser,
-            authMethod: 'google',
-            fullName: mappedUser.fullName || updatedData.fullName || 'Google User',
-            email: updatedData.email,
-          });
-        }
+        response = await authService.providerRegister(updatedData.authMethod, updatedData.signupToken, profile);
       } else {
         console.warn('[Onboarding] Unknown auth method:', updatedData.authMethod);
+        return;
+      }
+      token = response.token;
+      refreshToken = response.refresh_token;
+      if (response.user) {
+        setUserData({ ...mapUserResponseToData(response.user), authMethod: updatedData.authMethod });
       }
 
       console.log('[Onboarding] Registration response token:', token ? 'Received' : 'Empty');
@@ -241,7 +206,14 @@ export default function OnboardingScreen() {
 
     } catch (error: any) {
       console.error('Registration failed:', error);
-      showToast(error.response?.data?.message || 'Failed to complete registration', 'error');
+      const refusal = signInMethodsRefusal(error);
+      if (refusal) {
+        showToast(`This email already has an account. ${signInHint(refusal.methods)}`, 'error');
+      } else if (authErrorCode(error) === 'signup_expired') {
+        showToast('Your sign-up expired. Sign in with Google again to finish.', 'error');
+      } else {
+        showToast(error.response?.data?.message || 'Failed to complete registration', 'error');
+      }
     } finally {
       setLoading(false);
     }

@@ -107,10 +107,6 @@ export const mapUserResponseToData = (data: any): UserData => {
     mapped.authMethod = data.auth_method;
   }
 
-  if (data.google_id !== undefined) {
-    mapped.googleId = data.google_id;
-  }
-
   return mapped;
 };
 

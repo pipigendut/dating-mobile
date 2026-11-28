@@ -1,13 +1,14 @@
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 
-// Types for Google User
-export interface GoogleUser {
-  id: string;
-  name: string | null;
+/**
+ * A Google account the user picked. The server reads who the user is from
+ * idToken only (it verifies it); the rest prefills the screen.
+ */
+export interface GoogleAccount {
+  idToken: string;
   email: string;
+  name: string | null;
   photo: string | null;
-  givenName: string | null;
-  familyName: string | null;
 }
 
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
@@ -26,23 +27,26 @@ export const initializeGoogleSignIn = () => {
   }
 };
 
-export const signInWithGoogle = async (): Promise<GoogleUser | null> => {
+/**
+ * Asks the user for a Google account. chooseAccount forgets the last one first,
+ * so connecting from Settings always shows the account picker. Resolves null
+ * when the user cancels.
+ */
+export const signInWithGoogle = async ({ chooseAccount = false } = {}): Promise<GoogleAccount | null> => {
   try {
     await GoogleSignin.hasPlayServices();
-    const userInfo = await GoogleSignin.signIn();
-
-    const user = userInfo.data?.user;
-    if (user) {
-      return {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        photo: user.photo,
-        givenName: user.givenName,
-        familyName: user.familyName,
-      };
+    if (chooseAccount) {
+      await GoogleSignin.signOut().catch(() => undefined);
     }
-    return null;
+    const userInfo = await GoogleSignin.signIn();
+    const user = userInfo.data?.user;
+    if (!user) return null;
+    const idToken = userInfo.data?.idToken;
+    if (!idToken) {
+      // Only issued when GoogleSignin is configured with the web client ID.
+      throw new Error('Google did not return an ID token (EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID)');
+    }
+    return { idToken, email: user.email, name: user.name, photo: user.photo };
   } catch (error: any) {
     if (error.code === statusCodes.SIGN_IN_CANCELLED) {
       return null;

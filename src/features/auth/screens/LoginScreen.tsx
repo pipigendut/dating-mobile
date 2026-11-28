@@ -7,7 +7,8 @@ import { Button } from '../../../shared/components/ui/Button';
 import { mapUserResponseToData } from '../../../utils/userMapper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { googleSignInAvailable, initializeGoogleSignIn, signInWithGoogle } from '../services/googleAuth';
-import { authService } from '../../../services/api/auth';
+import { authErrorCode, authService, SignInMethod, signInMethodsRefusal } from '../../../services/api/auth';
+import { methodLabel, signInHint } from '../signInMethods';
 import { useToastStore } from '../../../store/useToastStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
@@ -17,7 +18,8 @@ import Svg, { Path } from 'react-native-svg';
 // The server refuses shorter passwords.
 const MIN_PASSWORD = 8;
 
-type AuthStep = 'LANDING' | 'EMAIL_INPUT' | 'PASSWORD_LOGIN' | 'PASSWORD_SIGNUP';
+// USE_PROVIDER: the email's account has no password; it signs in with Google or Apple.
+type AuthStep = 'LANDING' | 'EMAIL_INPUT' | 'PASSWORD_LOGIN' | 'PASSWORD_SIGNUP' | 'USE_PROVIDER';
 
 /** Stand-in for a photo: warm skin tones into deep red, the same in both themes. */
 const HERO_GRADIENT = ['#D8CFC6', '#CDBFB2', '#8E3A34', '#3A1A1C'] as const;
@@ -34,6 +36,8 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(null);
+  // How the account of the entered email signs in, for USE_PROVIDER.
+  const [providerMethods, setProviderMethods] = useState<SignInMethod[]>([]);
 
   useEffect(() => {
     initializeGoogleSignIn();
@@ -41,34 +45,24 @@ export default function LoginScreen() {
 
   const { showToast } = useToastStore();
 
-  // Function to check if user exists
-  const checkUserExists = async (emailAddr: string): Promise<boolean | undefined> => {
-    try {
-      setLoading(true);
-      const { exists } = await authService.checkEmail(emailAddr);
-      return exists;
-    } catch (error: any) {
-      console.log(error);
-      showToast(error.response?.data?.message || 'Failed to check email', 'error');
-      return undefined; // Indicate error
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleContinueEmail = async () => {
     if (!email) return;
     const normalizedEmail = email.toLowerCase().trim();
-    console.log('[LoginScreen] Checking email:', normalizedEmail);
-    const exists = await checkUserExists(normalizedEmail);
-    console.log('[LoginScreen] Email exists result:', exists);
-
-    if (exists === undefined) return; // Stay on same step if error
-
-    if (exists) {
-      setStep('PASSWORD_LOGIN');
-    } else {
-      setStep('PASSWORD_SIGNUP');
+    try {
+      setLoading(true);
+      const { exists, methods } = await authService.checkEmail(normalizedEmail);
+      if (!exists) {
+        setStep('PASSWORD_SIGNUP');
+      } else if (methods.includes('password')) {
+        setStep('PASSWORD_LOGIN');
+      } else {
+        setProviderMethods(methods);
+        setStep('USE_PROVIDER');
+      }
+    } catch (error: any) {
+      showToast(error.response?.data?.message || 'Failed to check email', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -89,7 +83,13 @@ export default function LoginScreen() {
       setUserStatus(response.user.status);
       setIsLoggedIn(true);
     } catch (error: any) {
-      showToast(error.response?.data?.message || 'Login failed', 'error');
+      const refusal = signInMethodsRefusal(error);
+      if (refusal?.code === 'password_not_set') {
+        setProviderMethods(refusal.methods);
+        setStep('USE_PROVIDER');
+      } else {
+        showToast(error.response?.data?.message || 'Login failed', 'error');
+      }
     } finally {
       setLoading(false);
     }
@@ -111,50 +111,44 @@ export default function LoginScreen() {
   };
 
   const handleGoogleLogin = async () => {
+    let account;
     try {
       setLoading(true);
-      const user = await signInWithGoogle();
+      account = await signInWithGoogle();
+      if (!account) return; // cancelled
 
-      if (user) {
-        // First check if email exists
-        const exists = await checkUserExists(user.email);
-
-        if (exists === undefined) return; // Error case
-
-        if (exists) {
-          // User exists, log them in
-          const response = await authService.googleLogin({
-            email: user.email,
-            google_id: user.id,
-            full_name: user.name || 'Google User',
-            profile_picture: user.photo || undefined,
-          });
-
-          await setTokens(response.token, response.refresh_token);
-
-          const mappedUser = mapUserResponseToData(response.user);
-          setUserData({
-            ...mappedUser,
-            authMethod: 'google',
-            googleId: user.id,
-          });
-          setUserStatus(response.user.status);
-          setIsLoggedIn(true);
-        } else {
-          // New User - go to onboarding mode
-          setUserData({
-            authMethod: 'google',
-            fullName: user.name || 'Google User',
-            email: user.email,
-            googleId: user.id,
-            dateOfBirth: undefined, // Force identity screen to show
-          });
-          setIsRegistering(true);
-        }
+      const res = await authService.providerSignIn('google', account.idToken);
+      if (res.status === 'signed_in') {
+        await setTokens(res.token, res.refresh_token);
+        setUserData({ ...mapUserResponseToData(res.user), authMethod: 'google' });
+        setUserStatus(res.user.status);
+        setIsLoggedIn(true);
+      } else {
+        // No account yet: onboarding finishes the sign-up with the signup token.
+        setUserData({
+          authMethod: 'google',
+          signupToken: res.signup.signup_token,
+          email: res.signup.email,
+          fullName: res.signup.full_name || account.name || undefined,
+          dateOfBirth: undefined, // Force identity screen to show
+        });
+        setIsRegistering(true);
       }
     } catch (error: any) {
-      if (error.message !== 'cancelled') {
-        showToast(error.message || 'Something went wrong with Google Sign-In', 'error');
+      const refusal = signInMethodsRefusal(error);
+      if (refusal?.code === 'provider_not_linked' && account) {
+        // The email has an account that has not connected Google.
+        setEmail(account.email);
+        if (refusal.methods.includes('password')) {
+          setStep('PASSWORD_LOGIN');
+          showToast('This email signs in with a password. Sign in, then connect Google in Settings.', 'info');
+        } else {
+          showToast(`This email has an account. ${signInHint(refusal.methods)}`, 'info');
+        }
+      } else if (authErrorCode(error) === 'invalid_token') {
+        showToast('Google sign-in could not be verified. Try again.', 'error');
+      } else if (error.message !== 'cancelled') {
+        showToast(error.response?.data?.message || error.message || 'Something went wrong with Google Sign-In', 'error');
         console.error('Google Sign-In Error:', error);
       }
     } finally {
@@ -167,13 +161,14 @@ export default function LoginScreen() {
       case 'EMAIL_INPUT': return 'Sign Up';
       case 'PASSWORD_LOGIN': return 'Sign In';
       case 'PASSWORD_SIGNUP': return 'Create Account';
+      case 'USE_PROVIDER': return 'Sign In';
       default: return '';
     }
   };
 
   const handleBack = () => {
     if (step === 'EMAIL_INPUT') setStep('LANDING');
-    else if (step === 'PASSWORD_LOGIN' || step === 'PASSWORD_SIGNUP') setStep('EMAIL_INPUT');
+    else if (step === 'PASSWORD_LOGIN' || step === 'PASSWORD_SIGNUP' || step === 'USE_PROVIDER') setStep('EMAIL_INPUT');
   };
 
   const renderStepHeader = () => (
@@ -294,6 +289,13 @@ export default function LoginScreen() {
           </>
         );
 
+      case 'USE_PROVIDER':
+        return renderIntro(
+          Lock,
+          `Sign in with ${providerMethods.map((m) => methodLabel[m]).join(' or ')}`,
+          `${email} has no password: it signs in with ${providerMethods.map((m) => methodLabel[m]).join(' or ')}.`,
+        );
+
       default:
         return null;
     }
@@ -328,6 +330,10 @@ export default function LoginScreen() {
             disabled={password.length < MIN_PASSWORD}
           />
         );
+      case 'USE_PROVIDER':
+        return providerMethods.includes('google') && googleSignInAvailable ? (
+          <Button title="Continue with Google" onPress={handleGoogleLogin} loading={loading} />
+        ) : null;
       default:
         return null;
     }

@@ -18,6 +18,7 @@ import { pushSupported } from '../../../services/notifications/FCMService';
 import { BlockedUsersModal } from './BlockedUsersModal';
 import { RecentChatsModal } from './RecentChatsModal';
 import { ActiveStatusRow } from './ActiveStatusRow';
+import { SignInMethodsSection } from './SignInMethodsSection';
 import { appVersion } from '../../../utils/device';
 
 
@@ -205,6 +206,12 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     <ChevronRight size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
                 </View>
+              </View>
+
+              {/* Sign-in methods */}
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SIGN-IN METHODS</Text>
+                <SignInMethodsSection />
               </View>
 
               {/* App Settings */}

@@ -50,9 +50,10 @@ export interface UserData {
   subscription?: UserSubscription;
   consumables?: UserConsumable[];
 
-  // Auth fields
-  authMethod?: 'email' | 'google';
+  // Sign-up in progress (onboarding)
+  authMethod?: 'email' | 'google' | 'apple';
   password?: string;
-  googleId?: string;
+  /** From a Google or Apple sign-in with no account yet; finishes the sign-up. */
+  signupToken?: string;
   status?: string;
 }
