@@ -41,8 +41,7 @@ yarn-error.*
 /android
 
 # env
-.env.development
-.env.production
+.env
 
 # Firebase
 google-services*.json
