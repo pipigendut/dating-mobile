@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { X, Check, Star, Zap, Crown, Heart, Eye, Globe, ShieldOff, Coins } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Button } from '../../../shared/components/ui/Button';
+import { PurchasesComingSoon } from '../../../shared/components/ui/PurchasesComingSoon';
 import { useSubscriptionPlans } from '../../../services/api/monetization';
 import { SubscriptionPlanFeature } from '../../../shared/types/monetization';
 
@@ -84,11 +84,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
   const theme = getPlanTheme(currentPlan?.name || '');
   const PlanIcon = theme.icon;
 
-  const handleSubscribe = () => {
-    if (!currentPlan) return;
-    alert(`TBD IMPLEMENTATION.`);
-  };
-
   return (
     <Modal
       visible={isVisible}
@@ -147,13 +142,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
                     <Text style={styles.pricePeriod}>/{(currentPlan.prices || (currentPlan as any).Prices)?.[0]?.duration_type || (currentPlan.prices || (currentPlan as any).Prices)?.[0]?.DurationType || 'month'}</Text>
                   </View>
 
-                  <Button
-                    title={`Subscribe to ${currentPlan.name || (currentPlan as any).Name}`}
-                    variant="outline"
-                    onPress={handleSubscribe}
-                    style={styles.heroBtn}
-                    textStyle={{ color: 'white' }}
-                  />
+                  <PurchasesComingSoon noteColor="rgba(255,255,255,0.85)" />
                 </LinearGradient>
 
                 <View style={styles.benefitsSection}>
@@ -298,11 +287,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: 'rgba(255,255,255,0.8)',
     marginLeft: 4,
-  },
-  heroBtn: {
-    borderColor: 'white',
-    borderWidth: 2,
-    width: '100%',
   },
   benefitsSection: {
     padding: 20,

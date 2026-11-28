@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { X, Zap, Check } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Button } from '../../../shared/components/ui/Button';
-import { useConsumableItems, usePurchaseConsumable } from '../../../services/api/monetization';
+import { useConsumableItems } from '../../../services/api/monetization';
+import { PurchasesComingSoon } from '../../../shared/components/ui/PurchasesComingSoon';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { boostKeys } from '../../../services/api/boost';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
-import { useQueryClient } from '@tanstack/react-query';
 
 interface BoostModalProps {
   isOpen: boolean;
@@ -16,8 +14,6 @@ interface BoostModalProps {
 
 export default function BoostModal({ isOpen, onClose }: BoostModalProps) {
   const { data: items, isLoading } = useConsumableItems();
-  const purchaseMutation = usePurchaseConsumable();
-  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string>();
   const { colors, isDark } = useTheme();
 
@@ -30,17 +26,6 @@ export default function BoostModal({ isOpen, onClose }: BoostModalProps) {
     }
   }, [boosts]);
 
-  const handlePurchase = async () => {
-    if (!selectedId) return;
-
-    try {
-      await purchaseMutation.mutateAsync(selectedId);
-      Alert.alert('Success', 'Boost purchased successfully!');
-      queryClient.invalidateQueries({ queryKey: boostKeys.availability() });
-    } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.message || 'Failed to purchase boost');
-    }
-  };
 
 
   return (
@@ -121,11 +106,7 @@ export default function BoostModal({ isOpen, onClose }: BoostModalProps) {
               )}
             </View>
 
-            <Button
-              title="Get Boost"
-              onPress={handlePurchase}
-              loading={purchaseMutation.isPending}
-            />
+            <PurchasesComingSoon />
           </ScrollView>
         </View>
       </View>

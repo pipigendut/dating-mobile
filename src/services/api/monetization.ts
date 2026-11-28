@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import apiClient, { basicApiV1 } from '../../lib/api';
 import { SubscriptionPlan, ConsumableItem, MonetizationStatus } from '../../shared/types/monetization';
 
@@ -30,40 +30,6 @@ export const useConsumableItems = () => {
       return response.data as ConsumableItem[];
     },
     staleTime: STALE_TIME,
-  });
-};
-
-export const usePurchaseConsumable = () => {
-  const queryClient = useQueryClient();
-  
-  return useMutation({
-    mutationFn: async (itemID: string) => {
-      const response = await apiClient.post('/monetization/purchase/consumable', {
-        item_id: itemID,
-      });
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: monetizationKeys.consumables() });
-    },
-  });
-};
-
-export const usePurchasePlan = () => {
-  const queryClient = useQueryClient();
-  
-  return useMutation({
-    mutationFn: async ({ planID, priceID }: { planID: string; priceID: string }) => {
-      const response = await apiClient.post('/monetization/purchase/plan', {
-        plan_id: planID,
-        price_id: priceID,
-      });
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: monetizationKeys.status() });
-      queryClient.invalidateQueries({ queryKey: ['user-subscription'] });
-    },
   });
 };
 

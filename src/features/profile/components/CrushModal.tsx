@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { X, Star, Check } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Button } from '../../../shared/components/ui/Button';
-import { useConsumableItems, usePurchaseConsumable } from '../../../services/api/monetization';
+import { useConsumableItems } from '../../../services/api/monetization';
+import { PurchasesComingSoon } from '../../../shared/components/ui/PurchasesComingSoon';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 
@@ -14,7 +14,6 @@ interface CrushModalProps {
 
 export default function CrushModal({ isOpen, onClose }: CrushModalProps) {
   const { data: items, isLoading } = useConsumableItems();
-  const purchaseMutation = usePurchaseConsumable();
   const [selectedId, setSelectedId] = useState<string>();
   const { colors, isDark } = useTheme();
 
@@ -26,18 +25,6 @@ export default function CrushModal({ isOpen, onClose }: CrushModalProps) {
       setSelectedId(crushes[middleIndex].id);
     }
   }, [crushes]);
-
-  const handlePurchase = async () => {
-    if (!selectedId) return;
-
-    try {
-      await purchaseMutation.mutateAsync(selectedId);
-      Alert.alert('Success', 'Crush purchased successfully!');
-      onClose();
-    } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.message || 'Failed to purchase crush');
-    }
-  };
 
   return (
     <Modal
@@ -117,12 +104,7 @@ export default function CrushModal({ isOpen, onClose }: CrushModalProps) {
               )}
             </View>
 
-            <Button
-              title="Get Crush"
-              onPress={handlePurchase}
-              loading={purchaseMutation.isPending}
-              style={styles.ctaBtn}
-            />
+            <PurchasesComingSoon />
           </ScrollView>
         </View>
       </View>
@@ -274,8 +256,5 @@ const styles = StyleSheet.create({
   pricePer: {
     fontSize: 10,
     color: '#6b7280',
-  },
-  ctaBtn: {
-    backgroundColor: '#3b82f6',
   },
 });
