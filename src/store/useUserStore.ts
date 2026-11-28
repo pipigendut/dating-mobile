@@ -1,23 +1,20 @@
 import { create } from 'zustand';
-import { storage } from '../lib/storage';
+import { session } from '../lib/session';
 import { userDataFile } from './userDataFile';
 import { UserData } from '../shared/types/user';
 import { mapUserResponseToData } from '../utils/userMapper';
-import { BASE_URL, API_VERSION } from '../lib/api';
-
-const TOKEN_KEY = 'auth_token';
-const REFRESH_TOKEN_KEY = 'auth_refresh_token';
+import { BASE_URL, API_VERSION, restoreSession } from '../lib/api';
 
 interface UserState {
   userData: UserData;
   token: string | null;
-  refreshToken: string | null;
   isLoggedIn: boolean;
   isRegistering: boolean;
   userStatus: string | null;
   setUserData: (data: Partial<UserData> | ((prev: UserData) => UserData)) => void;
   decrementConsumable: (itemType: 'boost' | 'crush', amount?: number) => void;
-  setTokens: (token: string, refreshToken: string) => Promise<void>;
+  /** A new session: refreshToken is what the server returned (none on the web, where it is a cookie). */
+  setTokens: (token: string, refreshToken?: string) => Promise<void>;
   setIsLoggedIn: (isLoggedIn: boolean) => void;
   setIsRegistering: (isRegistering: boolean) => void;
   setUserStatus: (status: string | null) => void;
@@ -34,7 +31,6 @@ const initialUserData: UserData = {
 export const useUserStore = create<UserState>((set, get) => ({
   userData: initialUserData,
   token: null,
-  refreshToken: null,
   isLoggedIn: false,
   isRegistering: false,
   userStatus: null,
@@ -62,9 +58,8 @@ export const useUserStore = create<UserState>((set, get) => ({
     });
   },
   setTokens: async (token, refreshToken) => {
-    await storage.setItem(TOKEN_KEY, token);
-    await storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-    set({ token, refreshToken });
+    await session.save(token, refreshToken);
+    set({ token });
   },
   setIsLoggedIn: (isLoggedIn) => set({ isLoggedIn }),
   setIsRegistering: (isRegistering) => set({ isRegistering }),
@@ -73,19 +68,17 @@ export const useUserStore = create<UserState>((set, get) => ({
     const { useGroupStore } = await import('./useGroupStore');
     useGroupStore.getState().resetGroup();
 
-    await storage.deleteItem(TOKEN_KEY);
-    await storage.deleteItem(REFRESH_TOKEN_KEY);
+    await session.clear();
     try {
       await userDataFile.delete();
     } catch (e) {
       console.error('Failed to delete user data file', e);
     }
-    set({ userData: initialUserData, token: null, refreshToken: null, isLoggedIn: false, isRegistering: false, userStatus: null });
+    set({ userData: initialUserData, token: null, isLoggedIn: false, isRegistering: false, userStatus: null });
   },
   initialize: async () => {
     try {
-      const token = await storage.getItem(TOKEN_KEY);
-      const refreshToken = await storage.getItem(REFRESH_TOKEN_KEY);
+      const token = await restoreSession();
 
       let parsedUserData = initialUserData;
       try {
@@ -95,8 +88,8 @@ export const useUserStore = create<UserState>((set, get) => ({
         console.error('Failed to load user data from storage', e);
       }
 
-      if (token && refreshToken) {
-        set({ token, refreshToken, isLoggedIn: true, userData: parsedUserData, userStatus: parsedUserData.status || 'active' });
+      if (token) {
+        set({ token, isLoggedIn: true, userData: parsedUserData, userStatus: parsedUserData.status || 'active' });
       } else {
         set({ userData: parsedUserData, isLoggedIn: false });
       }

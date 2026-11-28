@@ -106,7 +106,8 @@ export default function OnboardingScreen() {
     try {
       setLoading(true);
       let token = '';
-      let refreshToken = '';
+      // The phones get it; on the web it is a cookie.
+      let refreshToken: string | undefined;
 
       const finalLanguages = updatedData.languages?.map(l => l.id);
 
@@ -190,7 +191,7 @@ export default function OnboardingScreen() {
 
       console.log('[Onboarding] Registration response token:', token ? 'Received' : 'Empty');
 
-      if (token && refreshToken) {
+      if (token) {
         await setTokens(token, refreshToken);
         setIsLoggedIn(true);
         setUserStatus('active');

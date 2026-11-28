@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { storage } from './storage';
+import { session } from './session';
 import { authEvents } from '../utils/authEvents';
 import { wsEvents } from '../utils/wsEvents';
 import { clientHeaders, getDeviceId } from '../utils/device';
@@ -25,33 +25,41 @@ let refreshInFlight: Promise<string> | null = null;
 export const refreshAccessToken = (): Promise<string> => {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
-      const refreshToken = await storage.getItem('auth_refresh_token');
-      const deviceId = await getDeviceId();
-      if (!refreshToken) {
-        throw new Error('No refresh token available');
-      }
-
-      const { data } = await axios.post(
-        `${BASE_URL}/api/${API_VERSION}/auth/refresh`,
-        { refresh_token: refreshToken, device_id: deviceId },
-        { headers: { 'Content-Type': 'application/json', ...(await clientHeaders()) }, timeout: 10000 }
-      );
+      const body = { ...(await session.refreshBody()), device_id: await getDeviceId() };
+      const { data } = await axios.post(`${BASE_URL}/api/${API_VERSION}/auth/refresh`, body, {
+        headers: { 'Content-Type': 'application/json', ...(await clientHeaders()) },
+        timeout: 10000,
+        withCredentials: session.usesCookie,
+      });
 
       // A plain axios call: the response is the API envelope { data: {...} }.
       const newAccessToken = data?.data?.token;
       const newRefreshToken = data?.data?.refresh_token;
-      if (!newAccessToken || !newRefreshToken) {
+      if (!newAccessToken || (!session.usesCookie && !newRefreshToken)) {
         throw new Error('Refresh response missing token fields');
       }
 
-      await storage.setItem('auth_token', newAccessToken);
-      await storage.setItem('auth_refresh_token', newRefreshToken);
+      await session.save(newAccessToken, newRefreshToken);
       return newAccessToken as string;
     })().finally(() => {
       refreshInFlight = null;
     });
   }
   return refreshInFlight;
+};
+
+/**
+ * The session kept from before, as an access token: on the phones the stored
+ * one, on the web a new one from the refresh cookie. Null when signed out.
+ */
+export const restoreSession = async (): Promise<string | null> => {
+  if (await session.stored()) return session.accessToken();
+  if (!session.usesCookie) return null;
+  try {
+    return await refreshAccessToken();
+  } catch {
+    return null;
+  }
 };
 
 /** Expiry time of a JWT in milliseconds, or null when it cannot be read. */
@@ -74,7 +82,7 @@ const tokenExpiresAt = (token: string): number | null => {
  * WebSocket handshake cannot, so the socket asks for a valid token up front.
  */
 export const getValidAccessToken = async (): Promise<string | null> => {
-  const token = await storage.getItem('auth_token');
+  const token = await session.accessToken();
   if (!token) return null;
 
   const expiresAt = tokenExpiresAt(token);
@@ -95,6 +103,8 @@ const createInstance = (version: string) => {
   const instance = axios.create({
     baseURL: `${BASE_URL}/api/${version}`,
     timeout: 10000,
+    // The web app's refresh token is a cookie the API sets and reads.
+    withCredentials: session.usesCookie,
     headers: {
       'Content-Type': 'application/json',
     },
@@ -107,7 +117,7 @@ const createInstance = (version: string) => {
   instance.interceptors.request.use(
     async (config) => {
       Object.assign(config.headers, await clientHeaders());
-      const token = await storage.getItem('auth_token');
+      const token = await session.accessToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -133,8 +143,7 @@ const createInstance = (version: string) => {
   };
 
   const forceLogout = async () => {
-    await storage.deleteItem('auth_token');
-    await storage.deleteItem('auth_refresh_token');
+    await session.clear();
     authEvents.emit('logout');
   };
 
@@ -215,6 +224,8 @@ export const apiV1 = createInstance(API_VERSION);
 export const basicApiV1 = axios.create({
   baseURL: `${BASE_URL}/api/${API_VERSION}`,
   timeout: 10000,
+  // Sign-ins set the web app's refresh cookie.
+  withCredentials: session.usesCookie,
   headers: {
     'Content-Type': 'application/json',
   },

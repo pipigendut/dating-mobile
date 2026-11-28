@@ -42,7 +42,8 @@ export interface AuthUserResponse {
 
 export interface AuthResponse {
   token: string;
-  refresh_token: string;
+  /** The phones'; the web app gets it as an httpOnly cookie. */
+  refresh_token?: string;
   user: AuthUserResponse;
 }
 
@@ -97,7 +98,7 @@ export type SignInProvider = Exclude<SignInMethod, 'password'>;
 
 /** Signed in, or a sign-up to finish after onboarding with signup_token. */
 export type ProviderSignInResponse =
-  | { status: 'signed_in'; token: string; refresh_token: string; user: AuthUserResponse }
+  | { status: 'signed_in'; token: string; refresh_token?: string; user: AuthUserResponse }
   | {
       status: 'sign_up';
       signup: { signup_token: string; expires_at: string; email: string; full_name: string; picture: string };
