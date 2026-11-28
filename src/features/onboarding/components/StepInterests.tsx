@@ -7,6 +7,7 @@ import { UserData } from '../../../shared/types/user';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { MasterItem } from '../../../services/api/master';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 
 interface StepInterestsProps {
   userData: UserData;
@@ -14,7 +15,7 @@ interface StepInterestsProps {
 }
 
 export default function StepInterests({ userData, onNext }: StepInterestsProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [interests, setInterests] = useState<MasterItem[]>(userData.interests || []);
 
   const { interests: availableInterests } = useMasterStore();
@@ -55,14 +56,14 @@ export default function StepInterests({ userData, onNext }: StepInterestsProps) 
                 style={[
                   styles.interestChip,
                   { backgroundColor: colors.surface, borderColor: colors.border },
-                  isSelected && styles.activeChip,
-                  isDisabled && [styles.disabledChip, { backgroundColor: isDark ? colors.surface : '#f9fafb', opacity: 0.5 }]
+                  isSelected && { borderColor: colors.primary, backgroundColor: colors.primary },
+                  isDisabled && styles.disabledChip
                 ]}
               >
                 <Text style={[
                   styles.interestText,
                   { color: colors.textSecondary },
-                  isSelected && styles.activeText
+                  isSelected && { color: colors.white }
                 ]}>
                   {interest.icon} {interest.name}
                 </Text>
@@ -73,15 +74,15 @@ export default function StepInterests({ userData, onNext }: StepInterestsProps) 
 
         <View style={[
           styles.infoBox,
-          { backgroundColor: isDark ? colors.surface : '#f3e8ff', borderColor: isDark ? colors.border : '#e9d5ff' },
-          interests.length < 3 && { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fff1f2', borderColor: isDark ? '#ef4444' : '#fecaca' }
+          { backgroundColor: colors.surface, borderColor: colors.border },
+          interests.length < 3 && { backgroundColor: colors.primarySoft, borderColor: colors.primary }
         ]}>
           <Text style={[
             styles.infoText,
-            { color: isDark ? colors.text : '#6b21a8' },
-            interests.length < 3 && { color: isDark ? '#ef4444' : '#991b1b' }
+            { color: colors.text },
+            interests.length < 3 && { color: colors.primaryText }
           ]}>
-            <Text style={{ fontWeight: 'bold' }}>Selected: {interests.length}/10</Text>
+            <Text style={styles.infoStrong}>Selected: {interests.length}/10</Text>
             {interests.length < 3 && ` - Select at least ${3 - interests.length} more`}
           </Text>
         </View>
@@ -101,10 +102,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
   },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-  },
   interestsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -118,20 +115,11 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     borderWidth: 2,
   },
-  activeChip: {
-    borderColor: '#ef4444',
-    backgroundColor: '#ef4444',
-  },
   disabledChip: {
     opacity: 0.5,
-    backgroundColor: '#f9fafb',
   },
   interestText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  activeText: {
-    color: 'white',
+    ...font('semibold', 14),
   },
   infoBox: {
     padding: 12,
@@ -139,12 +127,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 20,
   },
-  warningBox: {
+  infoStrong: {
+    ...font('bold', 13),
   },
   infoText: {
-    fontSize: 13,
+    ...font('regular', 13),
     textAlign: 'center',
-  },
-  warningText: {
   },
 });

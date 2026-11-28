@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Link2, Mail, Minus, Plus, UserMinus, X } from 'lucide-react-native';
+import { Link2, Mail, Minus, Plus, Play, Square, UserMinus, X } from 'lucide-react-native';
 
+import { font } from '../../../shared/theme/theme';
 import {
   apiMessage,
   eventInsideApi,
@@ -11,7 +12,9 @@ import {
   useOrganizerInvites,
 } from '../../../services/api/event';
 import { useToastStore } from '../../../store/useToastStore';
+import { useEventTabBarSpace } from '../components/EventTabBar';
 import PersonAvatar from '../components/PersonAvatar';
+import StatusPill from '../components/StatusPill';
 import { useEventContext } from '../EventThemeContext';
 
 const toast = (m: string) => useToastStore.getState().showToast(m, 'success');
@@ -24,6 +27,7 @@ function inviteLabel(i: OrganizerInvite): string {
 /** For organizers: run the event. */
 export default function EventManageScreen() {
   const { event, theme } = useEventContext();
+  const bottom = useEventTabBarSpace();
   const [email, setEmail] = useState('');
   const [quota, setQuota] = useState(event.quota);
   useEffect(() => setQuota(event.quota), [event.quota]);
@@ -41,29 +45,49 @@ export default function EventManageScreen() {
   const closed = event.status === 'cancelled';
   const full = event.participant_count >= event.quota;
 
-  const card = (children: React.ReactNode) => (
-    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>{children}</View>
+  const card = (label: string, children: React.ReactNode, list = false) => (
+    <View style={[styles.card, list && styles.listCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <Text style={[styles.label, { color: theme.textSecondary }]} accessibilityRole="header">
+        {label}
+      </Text>
+      {children}
+    </View>
   );
   const button = (label: string, onPress: () => void, opts: { busy?: boolean; disabled?: boolean; ghost?: boolean; icon?: React.ReactNode } = {}) => (
     <TouchableOpacity
       style={[
         styles.button,
-        opts.ghost ? { borderColor: theme.primary, borderWidth: 1 } : { backgroundColor: theme.primary },
-        (opts.disabled || opts.busy) && { opacity: 0.5 },
+        opts.ghost
+          ? { backgroundColor: theme.background, borderColor: theme.border, borderWidth: 1 }
+          : [styles.filled, { backgroundColor: theme.primary }],
+        (opts.disabled || opts.busy) && styles.dimmed,
       ]}
       onPress={onPress}
       disabled={opts.disabled || opts.busy}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!opts.disabled, busy: !!opts.busy }}
     >
       {opts.busy ? (
-        <ActivityIndicator color={opts.ghost ? theme.primary : theme.onPrimary} />
+        <ActivityIndicator color={opts.ghost ? theme.text : theme.onPrimary} />
       ) : (
         <>
           {opts.icon}
-          <Text style={[styles.buttonText, { color: opts.ghost ? theme.primary : theme.onPrimary }]}>{label}</Text>
+          <Text style={[styles.buttonText, { color: opts.ghost ? theme.text : theme.onPrimary }]}>{label}</Text>
         </>
       )}
     </TouchableOpacity>
   );
+  const pill = (i: OrganizerInvite) => {
+    const waiting = i.status === 'pending' && !i.expired;
+    const [bg, fg] = waiting
+      ? [theme.primarySoft, theme.primaryText]
+      : i.status === 'accepted'
+        ? [theme.successSoft, theme.success]
+        : [theme.tint, theme.textSecondary];
+    return <StatusPill label={inviteLabel(i)} color={fg} withDot={false} style={{ backgroundColor: bg }} />;
+  };
+  const fill = event.quota > 0 ? Math.min(1, event.participant_count / event.quota) : 0;
 
   const confirmMove = (to: 'start' | 'end') =>
     Alert.alert(
@@ -90,51 +114,77 @@ export default function EventManageScreen() {
     });
 
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={[styles.content, { paddingBottom: bottom + 12 }]}
+      keyboardShouldPersistTaps="handled"
+    >
       {card(
+        'Event',
         <>
-          <Text style={[styles.heading, { color: theme.textSecondary }]}>EVENT</Text>
-          <Text style={[styles.big, { color: theme.text }]}>
-            {event.participant_count} / {event.quota} people
+          <Text style={[styles.count, { color: theme.text }]}>
+            {event.participant_count} / {event.quota}
+            <Text style={[styles.countUnit, { color: theme.textSecondary }]}> people</Text>
           </Text>
-          {event.status === 'published' && button('Start the event', () => confirmMove('start'), { busy: move.isPending })}
-          {event.status === 'ongoing' && button('End the event', () => confirmMove('end'), { busy: move.isPending })}
-          {event.status === 'ended' && <Text style={{ color: theme.textSecondary }}>The event has ended. The ranking is in Info.</Text>}
-          {closed && <Text style={{ color: theme.textSecondary }}>The event was cancelled.</Text>}
+          <View style={[styles.track, { backgroundColor: theme.background }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={[styles.progress, { width: `${fill * 100}%`, backgroundColor: theme.primary }]} />
+          </View>
+          {event.status === 'published' &&
+            button('Start the event', () => confirmMove('start'), { busy: move.isPending, icon: <Play size={18} color={theme.onPrimary} strokeWidth={2.4} /> })}
+          {event.status === 'ongoing' &&
+            button('End the event', () => confirmMove('end'), { busy: move.isPending, icon: <Square size={18} color={theme.onPrimary} strokeWidth={2.4} /> })}
+          {event.status === 'ended' && <Text style={[styles.hint, { color: theme.textSecondary }]}>The event has ended. The ranking is in Info.</Text>}
+          {closed && <Text style={[styles.hint, { color: theme.textSecondary }]}>The event was cancelled.</Text>}
         </>
       )}
 
       {!closed &&
         card(
+          `Quota (up to ${event.max_quota})`,
           <>
-            <Text style={[styles.heading, { color: theme.textSecondary }]}>QUOTA (UP TO {event.max_quota})</Text>
             <View style={styles.stepper}>
-              <TouchableOpacity onPress={() => setQuota((q) => Math.max(event.participant_count, q - 1, 1))} style={[styles.step, { borderColor: theme.border }]} accessibilityLabel="Fewer places">
-                <Minus size={18} color={theme.text} />
+              <TouchableOpacity
+                onPress={() => setQuota((q) => Math.max(event.participant_count, q - 1, 1))}
+                style={[styles.step, { backgroundColor: theme.background, borderColor: theme.border }]}
+                accessibilityRole="button"
+                accessibilityLabel="Fewer places"
+              >
+                <Minus size={20} color={theme.text} strokeWidth={2.6} />
               </TouchableOpacity>
-              <Text style={[styles.big, { color: theme.text }]}>{quota}</Text>
-              <TouchableOpacity onPress={() => setQuota((q) => Math.min(event.max_quota, q + 1))} style={[styles.step, { borderColor: theme.border }]} accessibilityLabel="More places">
-                <Plus size={18} color={theme.text} />
+              <Text style={[styles.quota, { color: theme.text }]} accessibilityLabel={`Quota ${quota}`}>
+                {quota}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setQuota((q) => Math.min(event.max_quota, q + 1))}
+                style={[styles.step, { backgroundColor: theme.background, borderColor: theme.border }]}
+                accessibilityRole="button"
+                accessibilityLabel="More places"
+              >
+                <Plus size={20} color={theme.text} strokeWidth={2.6} />
               </TouchableOpacity>
             </View>
             {quota !== event.quota &&
-              button('Save quota', () => saveQuota.mutate(quota, { onSuccess: () => toast('Quota updated'), onError: fail('Could not change the quota') }), { busy: saveQuota.isPending })}
+              button('Save quota', () => saveQuota.mutate(quota, { onSuccess: () => toast('Quota updated'), onError: fail('Could not change the quota') }), {
+                busy: saveQuota.isPending,
+                ghost: true,
+              })}
           </>
         )}
 
       {!closed &&
         card(
+          'Invite',
           <>
-            <Text style={[styles.heading, { color: theme.textSecondary }]}>INVITE</Text>
-            {full && <Text style={{ color: theme.textSecondary }}>The event is full. Raise the quota to invite more people.</Text>}
+            {full && <Text style={[styles.hint, { color: theme.textSecondary }]}>The event is full. Raise the quota to invite more people.</Text>}
             <TextInput
-              style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+              style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: theme.border }]}
               placeholder="Their Swipee account email"
               placeholderTextColor={theme.textSecondary}
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
               keyboardType="email-address"
+              accessibilityLabel="Email"
             />
             {button(
               'Send invitation',
@@ -146,10 +196,15 @@ export default function EventManageScreen() {
                   },
                   onError: fail('Could not invite'),
                 }),
-              { busy: invite.isPending, disabled: !email.includes('@') || full, icon: <Mail size={16} color={theme.onPrimary} /> }
+              { busy: invite.isPending, disabled: !email.includes('@') || full, icon: <Mail size={18} color={theme.onPrimary} strokeWidth={2.2} /> }
             )}
-            {button('Share a single-use link', shareLink, { busy: link.isPending, ghost: true, disabled: full, icon: <Link2 size={16} color={theme.primary} /> })}
-            <Text style={[styles.hint, { color: theme.textSecondary }]}>
+            {button('Share a single-use link', shareLink, {
+              busy: link.isPending,
+              ghost: true,
+              disabled: full,
+              icon: <Link2 size={18} color={theme.text} strokeWidth={2.2} />,
+            })}
+            <Text style={[styles.hint, styles.hintPad, { color: theme.textSecondary }]}>
               A link works once, for one person with a Swipee account, for 7 days.
             </Text>
           </>
@@ -157,67 +212,114 @@ export default function EventManageScreen() {
 
       {!!invites?.items.length &&
         card(
-          <>
-            <Text style={[styles.heading, { color: theme.textSecondary }]}>INVITATIONS</Text>
-            {invites.items.map((i) => (
-              <View key={i.id} style={[styles.row, { borderBottomColor: theme.border }]}>
-                <Text style={{ color: theme.text, flex: 1 }} numberOfLines={1}>
-                  {i.kind === 'link' ? (i.used_by ? `Link · ${i.used_by.name}` : 'Link') : i.invitee?.name}
-                </Text>
-                <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{inviteLabel(i)}</Text>
-                {i.status === 'pending' && !i.expired && (
-                  <TouchableOpacity onPress={() => revoke.mutate(i.id, { onError: fail('Could not withdraw') })} accessibilityLabel="Withdraw invitation" hitSlop={8}>
-                    <X size={18} color={theme.textSecondary} />
-                  </TouchableOpacity>
-                )}
-              </View>
-            ))}
-          </>
+          'Invitations',
+          <View>
+            {invites.items.map((i, index) => {
+              const who = i.kind === 'link' ? (i.used_by ? `Link · ${i.used_by.name}` : 'Link') : i.invitee?.name;
+              return (
+                <View key={i.id} style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
+                  <Text style={[styles.who, { color: theme.text }]} numberOfLines={1}>
+                    {who}
+                  </Text>
+                  {pill(i)}
+                  {i.status === 'pending' && !i.expired ? (
+                    <TouchableOpacity
+                      onPress={() => revoke.mutate(i.id, { onError: fail('Could not withdraw') })}
+                      style={styles.x}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Withdraw invitation${who ? ` for ${who}` : ''}`}
+                    >
+                      <X size={18} color={theme.textSecondary} strokeWidth={2.4} />
+                    </TouchableOpacity>
+                  ) : (
+                    <View style={styles.xSpace} />
+                  )}
+                </View>
+              );
+            })}
+          </View>,
+          true
         )}
 
       {!!participants.items.length &&
         card(
+          `Participants (${participants.total})`,
           <>
-            <Text style={[styles.heading, { color: theme.textSecondary }]}>PARTICIPANTS ({participants.total})</Text>
-            {participants.items.map((p) => (
-              <View key={p.entity_id} style={[styles.row, { borderBottomColor: theme.border }]}>
-                <PersonAvatar name={p.name} uri={p.photo_url} size={34} />
-                <Text style={{ color: theme.text, flex: 1 }}>{p.name}</Text>
-                <TouchableOpacity
-                  onPress={() =>
-                    Alert.alert(`Remove ${p.name}?`, 'They leave the event and their likes no longer count. You can invite them again.', [
-                      { text: 'Cancel', style: 'cancel' },
-                      { text: 'Remove', style: 'destructive', onPress: () => removeP.mutate(p.entity_id, { onError: fail('Could not remove') }) },
-                    ])
-                  }
-                  accessibilityLabel={`Remove ${p.name}`}
-                  hitSlop={8}
-                >
-                  <UserMinus size={18} color={theme.textSecondary} />
-                </TouchableOpacity>
-              </View>
-            ))}
-            {participants.hasNextPage &&
-              button(`Show more (${participants.total - participants.items.length} more)`, () => participants.fetchNextPage(), {
-                ghost: true,
-                busy: participants.isFetchingNextPage,
-              })}
-          </>
+            <View>
+              {participants.items.map((p, index) => (
+                <View key={p.entity_id} style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
+                  <PersonAvatar name={p.name} uri={p.photo_url} size={40} />
+                  <Text style={[styles.who, { color: theme.text }]} numberOfLines={1}>
+                    {p.name}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() =>
+                      Alert.alert(`Remove ${p.name}?`, 'They leave the event and their likes no longer count. You can invite them again.', [
+                        { text: 'Cancel', style: 'cancel' },
+                        { text: 'Remove', style: 'destructive', onPress: () => removeP.mutate(p.entity_id, { onError: fail('Could not remove') }) },
+                      ])
+                    }
+                    style={styles.x}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${p.name}`}
+                  >
+                    <UserMinus size={18} color={theme.textSecondary} strokeWidth={2.2} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+            {participants.hasNextPage && (
+              <TouchableOpacity
+                style={[styles.more, { backgroundColor: theme.background }]}
+                onPress={() => participants.fetchNextPage()}
+                disabled={participants.isFetchingNextPage}
+                accessibilityRole="button"
+              >
+                {participants.isFetchingNextPage ? (
+                  <ActivityIndicator color={theme.text} />
+                ) : (
+                  <Text style={[styles.moreText, { color: theme.text }]}>
+                    Show more ({participants.total - participants.items.length} more)
+                  </Text>
+                )}
+              </TouchableOpacity>
+            )}
+          </>,
+          true
         )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, gap: 12 },
-  card: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 10 },
-  heading: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
-  big: { fontSize: 22, fontWeight: '800' },
-  button: { height: 46, borderRadius: 23, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontSize: 15, fontWeight: '700' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  step: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  input: { height: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 15 },
-  hint: { fontSize: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  content: { paddingHorizontal: 10, paddingTop: 12, gap: 10 },
+  card: { borderRadius: 22, borderWidth: 1, padding: 18, gap: 14 },
+  listCard: { paddingTop: 14, paddingRight: 10, paddingBottom: 10, gap: 4 },
+  label: { ...font('bold', 12), letterSpacing: 1, textTransform: 'uppercase' },
+  count: { ...font('extrabold', 34, 38), letterSpacing: -0.6 },
+  countUnit: { ...font('semibold', 16), letterSpacing: 0 },
+  track: { height: 8, borderRadius: 999, overflow: 'hidden' },
+  progress: { height: '100%', borderRadius: 999 },
+  button: { height: 48, borderRadius: 999, paddingHorizontal: 20, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  filled: {
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  dimmed: { opacity: 0.45 },
+  buttonText: { ...font('extrabold', 15) },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  step: { width: 48, height: 48, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  quota: { ...font('extrabold', 28), flex: 1, textAlign: 'center' },
+  input: { ...font('medium', 15), height: 48, borderWidth: 1, borderRadius: 999, paddingHorizontal: 16 },
+  hint: { ...font('medium', 13, 18) },
+  hintPad: { marginTop: -8, marginHorizontal: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  who: { ...font('bold', 15), flex: 1, minWidth: 0 },
+  x: { width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  xSpace: { width: 44 },
+  more: { height: 44, marginTop: 4, marginRight: 8, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  moreText: { ...font('extrabold', 14) },
 });

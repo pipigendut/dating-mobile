@@ -1,6 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle } from 'react-native';
 import { useTheme } from '../../hooks/useTheme';
+import { font, radius } from '../../theme/theme';
 
 interface ButtonProps {
   onPress: () => void;
@@ -23,36 +24,39 @@ export function Button({
   textStyle,
   icon
 }: ButtonProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const isPrimary = variant === 'primary';
-  const isOutline = variant === 'outline';
-  const isGhost = variant === 'ghost';
+
+  const variantStyle: ViewStyle = {
+    primary: { backgroundColor: colors.primary, shadowColor: colors.primary, ...styles.primaryShadow },
+    secondary: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
+    outline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.border },
+    ghost: { backgroundColor: 'transparent' },
+  }[variant];
+
+  const textColor = disabled ? colors.textSecondary : isPrimary ? colors.white : colors.text;
 
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled || loading}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={[
         styles.button,
-        isPrimary && styles.primary,
-        isOutline && [styles.outline, { borderColor: colors.border }],
-        isGhost && styles.ghost,
-        disabled && [styles.disabled, { backgroundColor: isDark ? colors.surface : '#f3f4f6', borderColor: isDark ? colors.surface : '#f3f4f6' }],
+        variantStyle,
+        disabled && [styles.disabled, { backgroundColor: colors.surface2, borderColor: colors.surface2 }],
         style
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? '#fff' : '#ef4444'} />
+        <ActivityIndicator color={isPrimary ? colors.white : colors.primaryText} />
       ) : (
         <>
           {icon}
-          <Text style={[
-            styles.text,
-            isPrimary && styles.primaryText,
-            (isOutline || isGhost) && [styles.outlineText, { color: colors.text }],
-            disabled && styles.disabledText,
-            textStyle
-          ]}>
+          <Text style={[styles.text, { color: textColor }, textStyle]}>
             {title}
           </Text>
         </>
@@ -63,39 +67,23 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    height: 56,
-    borderRadius: 12,
+    height: 52,
+    borderRadius: radius.pill,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
     width: '100%',
   },
-  primary: {
-    backgroundColor: '#ef4444',
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 2,
-    borderColor: '#e5e7eb',
-  },
-  ghost: {
-    backgroundColor: 'transparent',
+  primaryShadow: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 20,
   },
   disabled: {
-    backgroundColor: '#f3f4f6',
-    borderColor: '#f3f4f6',
+    shadowOpacity: 0,
   },
   text: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  primaryText: {
-    color: '#fff',
-  },
-  outlineText: {
-  },
-  disabledText: {
-    color: '#9ca3af',
+    ...font('extrabold', 15),
   },
 });

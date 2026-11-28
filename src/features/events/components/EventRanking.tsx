@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Trophy } from 'lucide-react-native';
 
+import { font } from '../../../shared/theme/theme';
 import { EventResult, useEventResults } from '../../../services/api/event';
 import { useEventContext } from '../EventThemeContext';
 import PersonAvatar from './PersonAvatar';
@@ -12,35 +13,51 @@ export default function EventRanking() {
   const { data, isLoading } = useEventResults(event.id, event.status === 'ended');
   if (event.status !== 'ended') return null;
 
-  const row = (r: EventResult, mine = false) => (
-    <View key={`${r.rank}-${mine}`} style={[styles.row, { borderBottomColor: theme.border }, mine && { backgroundColor: theme.primary, borderRadius: 12 }]}>
-      <Text style={[styles.rank, { color: mine ? theme.onPrimary : theme.text }]}>#{r.rank}</Text>
-      <PersonAvatar name={r.person.name} uri={r.person.photo_url} size={34} />
-      <Text style={[styles.name, { color: mine ? theme.onPrimary : theme.text }]} numberOfLines={1}>
-        {mine ? 'You' : r.person.name}
-      </Text>
-      <Text style={{ color: mine ? theme.onPrimary : theme.textSecondary }}>
-        {r.likes} {r.likes === 1 ? 'like' : 'likes'}
-      </Text>
-    </View>
-  );
+  const row = (r: EventResult, mine = false) => {
+    const fg = mine ? theme.onPrimary : theme.text;
+    return (
+      <View
+        key={`${r.rank}-${mine}`}
+        style={[styles.row, mine && { backgroundColor: theme.primary }]}
+        accessible
+        accessibilityLabel={`Rank ${r.rank}, ${mine ? 'you' : r.person.name}, ${r.likes} ${r.likes === 1 ? 'like' : 'likes'}`}
+      >
+        <Text style={[styles.rank, { color: fg }]}>#{r.rank}</Text>
+        <View style={[styles.avatar, mine && { borderColor: theme.onPrimary }]}>
+          <PersonAvatar name={r.person.name} uri={r.person.photo_url} size={40} />
+        </View>
+        <Text style={[styles.name, mine && styles.mineName, { color: fg }]} numberOfLines={1}>
+          {mine ? 'You' : r.person.name}
+        </Text>
+        <Text style={[styles.likes, mine && styles.mineLikes, { color: mine ? theme.onPrimary : theme.textSecondary }]}>
+          {r.likes} {r.likes === 1 ? 'like' : 'likes'}
+        </Text>
+      </View>
+    );
+  };
 
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.title}>
-        <Trophy size={18} color={theme.primary} />
-        <Text style={[styles.heading, { color: theme.textSecondary }]}>RANKING</Text>
+        <View style={[styles.trophy, { backgroundColor: theme.primarySoft }]}>
+          <Trophy size={21} color={theme.primaryText} strokeWidth={2.2} />
+        </View>
+        <Text style={[styles.heading, { color: theme.textSecondary }]} accessibilityRole="header">
+          Ranking
+        </Text>
       </View>
       {isLoading ? (
-        <ActivityIndicator color={theme.primary} />
+        <ActivityIndicator color={theme.primaryText} style={styles.pad} />
       ) : !data?.items.length ? (
-        <Text style={{ color: theme.textSecondary }}>Nobody was ranked.</Text>
+        <Text style={[styles.muted, styles.pad, { color: theme.textSecondary }]}>Nobody was ranked.</Text>
       ) : (
         <>
           {data.mine && row(data.mine, true)}
           {data.items.map((r) => row(r))}
           {data.mine && data.total > data.items.length && (
-            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Top {data.items.length} of {data.total}.</Text>
+            <Text style={[styles.small, styles.pad, { color: theme.textSecondary }]}>
+              Top {data.items.length} of {data.total}.
+            </Text>
           )}
         </>
       )}
@@ -49,10 +66,18 @@ export default function EventRanking() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 6 },
-  title: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  heading: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 6, borderBottomWidth: StyleSheet.hairlineWidth },
-  rank: { width: 36, fontWeight: '800' },
-  name: { flex: 1, fontSize: 15, fontWeight: '600' },
+  card: { borderRadius: 22, borderWidth: 1, paddingTop: 16, paddingHorizontal: 8, paddingBottom: 10, gap: 2 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingBottom: 8 },
+  trophy: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  heading: { ...font('bold', 12), letterSpacing: 1, textTransform: 'uppercase' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16 },
+  rank: { ...font('extrabold', 15), width: 30 },
+  avatar: { borderRadius: 999, borderWidth: 2, borderColor: 'transparent', margin: -2 },
+  name: { ...font('bold', 15), flex: 1 },
+  mineName: { ...font('extrabold', 15) },
+  likes: { ...font('semibold', 14) },
+  mineLikes: { ...font('bold', 14) },
+  muted: { ...font('medium', 14, 20) },
+  small: { ...font('medium', 12, 16), paddingTop: 6 },
+  pad: { paddingHorizontal: 12, paddingVertical: 6 },
 });

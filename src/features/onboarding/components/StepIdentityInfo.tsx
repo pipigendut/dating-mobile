@@ -6,6 +6,7 @@ import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader
 
 import { UserData } from '../../../shared/types/user';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, radius } from '../../../shared/theme/theme';
 
 interface StepIdentityInfoProps {
   userData: UserData;
@@ -17,6 +18,7 @@ export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoP
   const [fullName, setFullName] = useState(userData.fullName || '');
   const [dateOfBirth, setDateOfBirth] = useState(userData.dateOfBirth || '');
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [nameFocused, setNameFocused] = useState(false);
 
   // Default picker values
   const initialDate = dateOfBirth ? dateOfBirth.split('/') : ['01', '01', '2000'];
@@ -54,7 +56,7 @@ export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoP
 
     return (
       <View style={{ height: ITEM_HEIGHT * 3, width: '100%', overflow: 'hidden' }}>
-        <View style={styles.selectionHighlight} />
+        <View style={[styles.selectionHighlight, { backgroundColor: colors.surface2 }]} />
         <FlatList
           data={paddedData}
           keyExtractor={(_, i) => i.toString()}
@@ -68,17 +70,14 @@ export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoP
             offset: ITEM_HEIGHT * index,
             index,
           })}
-          renderItem={({ item, index }) => {
+          renderItem={({ item }) => {
             const isSelected = item === selectedValue;
             return (
               <View style={[styles.pickerItem, { height: ITEM_HEIGHT }]}>
                 <Text style={[
-                  styles.pickerItemText, 
-                  { 
-                    color: isSelected ? colors.primary : colors.textSecondary,
-                    fontWeight: isSelected ? '700' : '400',
-                    fontSize: isSelected ? 20 : 16
-                  }
+                  styles.pickerItemText,
+                  isSelected ? font('extrabold', 20) : font('medium', 16),
+                  { color: isSelected ? colors.text : colors.textSecondary },
                 ]}>
                   {item}
                 </Text>
@@ -116,58 +115,63 @@ export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoP
   const ageStatus = checkAge(dateOfBirth);
   const isValid = fullName.trim().length > 0 && ageStatus.isValid;
 
+  const birthdayInvalid = ageStatus.isFuture || ageStatus.isUnderage;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <OnboardingHeader 
+        <OnboardingHeader
           Icon={User}
           title="What's your identity?"
           subtitle="Enter your name and birthday to continue"
         />
 
         <View style={styles.inputGroup}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Full Name</Text>
+          <Text style={[styles.label, { color: colors.text }]}>Full Name</Text>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border }]}
+            style={[
+              styles.field,
+              styles.input,
+              { backgroundColor: colors.surface, color: colors.text, borderColor: nameFocused ? colors.primary : colors.border },
+            ]}
             placeholder="Enter your name"
             placeholderTextColor={colors.textSecondary}
             value={fullName}
             onChangeText={setFullName}
+            onFocus={() => setNameFocused(true)}
+            onBlur={() => setNameFocused(false)}
             maxLength={15}
             autoFocus
+            accessibilityLabel="Full Name"
           />
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Birthday (DD/MM/YYYY)</Text>
-          <TouchableOpacity 
+          <Text style={[styles.label, { color: colors.text }]}>Birthday (DD/MM/YYYY)</Text>
+          <TouchableOpacity
             activeOpacity={0.7}
             onPress={() => setShowDatePicker(true)}
-            style={[styles.input, {
+            accessibilityRole="button"
+            accessibilityLabel={`Birthday, ${dateOfBirth || 'not selected'}`}
+            accessibilityHint="Opens the date picker"
+            style={[styles.field, styles.birthdayField, {
               backgroundColor: colors.surface,
-              borderColor: (ageStatus.isFuture || ageStatus.isUnderage) ? '#ef4444' : colors.border,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between'
+              borderColor: birthdayInvalid ? colors.error : colors.border,
             }]}
           >
-            <Text style={{ 
-              fontSize: 18, 
-              color: dateOfBirth ? colors.text : colors.textSecondary 
-            }}>
+            <Text style={[styles.birthdayText, { color: dateOfBirth ? colors.text : colors.textSecondary }]}>
               {dateOfBirth || 'Select your birthday'}
             </Text>
-            <Calendar size={20} color={colors.primary} />
+            <Calendar size={20} color={colors.textSecondary} />
           </TouchableOpacity>
           {ageStatus.isFuture && (
-            <Text style={styles.errorText}>Birth date cannot be in the future</Text>
+            <Text style={[styles.errorText, { color: colors.error }]}>Birth date cannot be in the future</Text>
           )}
           {ageStatus.isUnderage && (
-            <Text style={styles.errorText}>You must be at least 18 years old</Text>
+            <Text style={[styles.errorText, { color: colors.error }]}>You must be at least 18 years old</Text>
           )}
         </View>
 
-        {/* Date Picker Modal */}
         <Modal
           visible={showDatePicker}
           transparent={true}
@@ -175,11 +179,16 @@ export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoP
           onRequestClose={() => setShowDatePicker(false)}
         >
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
+            <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, { color: colors.text }]}>Select Birthday</Text>
-                <TouchableOpacity onPress={() => setShowDatePicker(false)}>
-                  <X size={24} color={colors.text} />
+                <Text style={[styles.modalTitle, { color: colors.text }]} accessibilityRole="header">Select Birthday</Text>
+                <TouchableOpacity
+                  onPress={() => setShowDatePicker(false)}
+                  style={[styles.closeButton, { backgroundColor: colors.surface2 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                >
+                  <X size={20} color={colors.text} strokeWidth={2.6} />
                 </TouchableOpacity>
               </View>
 
@@ -235,58 +244,75 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 20,
+    paddingTop: 18,
+    paddingBottom: 24,
+    gap: 22,
   },
   inputGroup: {
-    marginBottom: 24,
+    gap: 8,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
+    ...font('bold', 13),
+    paddingLeft: 4,
+  },
+  field: {
+    height: 54,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingHorizontal: 18,
   },
   input: {
-    height: 56,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    fontSize: 18,
+    ...font('medium', 15),
+  },
+  birthdayField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  birthdayText: {
+    ...font('medium', 15),
+    flex: 1,
   },
   errorText: {
-    color: '#ef4444',
-    fontSize: 12,
-    marginTop: 4,
-    marginLeft: 4,
+    ...font('medium', 12),
+    paddingLeft: 4,
   },
   footer: {
-    paddingBottom: 20,
+    paddingTop: 12,
+    paddingBottom: 16,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'center',
     paddingHorizontal: 20,
   },
   modalContent: {
-    borderRadius: 24,
-    padding: 24,
-    paddingBottom: 24,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    padding: 20,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    ...font('extrabold', 20),
+  },
+  closeButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   pickerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
     height: 180,
   },
   pickerWrapDayMonth: {
@@ -305,13 +331,9 @@ const styles = StyleSheet.create({
   selectionHighlight: {
     position: 'absolute',
     top: 45, // ITEM_HEIGHT
-    left: 10,
-    right: 10,
+    left: 6,
+    right: 6,
     height: 45, // ITEM_HEIGHT
-    borderRadius: 8,
-    backgroundColor: 'rgba(0,0,0,0.05)',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
+    borderRadius: radius.control,
   },
 });

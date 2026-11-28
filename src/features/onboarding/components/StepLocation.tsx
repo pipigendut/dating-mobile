@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, Platform, Alert, ScrollView } from 'react-native';
 import * as Location from 'expo-location';
 import { MapPin, Navigation, Check } from 'lucide-react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
 import { UserData } from '../../../shared/types/user';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, radius } from '../../../shared/theme/theme';
 
 interface StepLocationProps {
   userData: UserData;
@@ -14,7 +15,7 @@ interface StepLocationProps {
 }
 
 export default function StepLocation({ userData, onNext, isSubmitting }: StepLocationProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [city, setCity] = useState(userData.locationCity || '');
   const [country, setCountry] = useState(userData.locationCountry || '');
   const [latitude, setLatitude] = useState<number | undefined>(userData.latitude);
@@ -150,51 +151,57 @@ export default function StepLocation({ userData, onNext, isSubmitting }: StepLoc
     }
   };
 
+  const place = `${city}${city && country ? ', ' : ''}${country}`;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <OnboardingHeader
-        Icon={MapPin}
-        title="Enable Location"
-        subtitle="We'll use your current location to find matches nearby"
-      />
-
-      <View style={styles.form}>
-        <Button
-          title={loading ? "Getting location..." : "Allow Location"}
-          variant="outline"
-          onPress={handleGetCurrentLocation}
-          loading={loading}
-          icon={!loading && <Navigation size={20} color="#ef4444" style={{ marginRight: 10 }} />}
-          style={styles.locationButton}
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <OnboardingHeader
+          Icon={MapPin}
+          title="Enable Location"
+          subtitle="We'll use your current location to find matches nearby"
         />
 
-        {!!(city || country) && !loading && (
-          <View style={[styles.detectedLocation, { backgroundColor: isDark ? colors.surface : '#ecfdf5', borderColor: isDark ? colors.border : '#a7f3d0' }]}>
-            <Check size={20} color="#10b981" />
-            <Text style={[styles.detectedText, { color: isDark ? colors.text : '#065f46' }]}>
-              Detected: {city}{city && country ? ', ' : ''}{country}
-            </Text>
-          </View>
-        )}
+        <View style={styles.actions}>
+          <Button
+            title={loading ? "Getting location..." : "Allow Location"}
+            variant="secondary"
+            onPress={handleGetCurrentLocation}
+            loading={loading}
+            icon={!loading && <Navigation size={18} color={colors.primaryText} strokeWidth={2.2} style={styles.buttonIcon} />}
+          />
 
-        {!!errorStatus && (
-          <Text style={styles.errorText}>{errorStatus}</Text>
-        )}
+          {!!(city || country) && !loading && (
+            // The success token is a hex color in both themes, so an alpha suffix is safe.
+            <View style={[styles.detected, { backgroundColor: `${colors.success}1F`, borderColor: `${colors.success}59` }]}>
+              <Check size={18} color={colors.success} strokeWidth={2.8} />
+              <Text style={[styles.detectedText, { color: colors.text }]}>
+                Detected: <Text style={{ color: colors.success }}>{place}</Text>
+              </Text>
+            </View>
+          )}
 
-        <View style={[styles.infoBox, { backgroundColor: isDark ? colors.surface : '#eff6ff', borderColor: isDark ? colors.border : '#bfdbfe' }]}>
-          <MapPin size={16} color={isDark ? colors.textSecondary : '#1e40af'} style={{ marginTop: 2 }} />
-          <Text style={[styles.infoText, { color: isDark ? colors.textSecondary : '#1e40af' }]}>
+          {!!errorStatus && (
+            <Text style={[styles.errorText, { color: colors.error }]} accessibilityLiveRegion="polite">{errorStatus}</Text>
+          )}
+        </View>
+
+        <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <MapPin size={18} color={colors.textSecondary} style={styles.infoIcon} />
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Your location will be used to show you people nearby. You can change this anytime in settings.
           </Text>
         </View>
-      </View>
+      </ScrollView>
 
-      <Button
-        title={isSubmitting ? "Completing Setup..." : "Complete Setup"}
-        onPress={handleSubmit}
-        disabled={!city || !country || loading || isSubmitting}
-        loading={isSubmitting}
-      />
+      <View style={styles.footer}>
+        <Button
+          title={isSubmitting ? "Completing Setup..." : "Complete Setup"}
+          onPress={handleSubmit}
+          disabled={!city || !country || loading || isSubmitting}
+          loading={isSubmitting}
+        />
+      </View>
     </View>
   );
 }
@@ -202,51 +209,53 @@ export default function StepLocation({ userData, onNext, isSubmitting }: StepLoc
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
   },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
+  scrollContent: {
+    paddingTop: 18,
+    paddingBottom: 24,
+    gap: 22,
   },
-  form: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: 20,
+  actions: {
+    gap: 12,
   },
-  locationButton: {
-    marginBottom: 10,
+  buttonIcon: {
+    marginRight: 8,
   },
-  detectedLocation: {
+  detected: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
     gap: 10,
-    marginTop: 10,
+    minHeight: 46,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    borderWidth: 1,
   },
   detectedText: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...font('bold', 14),
+    flex: 1,
   },
   errorText: {
-    fontSize: 14,
-    color: '#ef4444',
+    ...font('semibold', 14),
     textAlign: 'center',
-    fontWeight: '500',
-    marginTop: -5,
   },
-  infoBox: {
+  infoCard: {
     flexDirection: 'row',
-    padding: 12,
-    borderRadius: 12,
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: radius.section,
     borderWidth: 1,
-    gap: 10,
-    marginTop: 20,
+  },
+  infoIcon: {
+    marginTop: 1,
   },
   infoText: {
+    ...font('regular', 13, 19),
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+  },
+  footer: {
+    paddingTop: 12,
+    paddingBottom: 16,
   },
 });

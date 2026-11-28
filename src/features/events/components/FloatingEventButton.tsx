@@ -10,6 +10,7 @@ import { useMyEvents } from '../../../services/api/event';
 import { eventNotices } from '../../../services/notifications/FCMService';
 import { useEventModeStore } from '../../../store/useEventModeStore';
 import { useUserStore } from '../../../store/useUserStore';
+import { darkColors, font } from '../../../shared/theme/theme';
 
 const SIZE = 56;
 const MARGIN = 10;
@@ -116,25 +117,32 @@ export default function FloatingEventButton() {
       <Animated.View
         style={[styles.button, style]}
         accessibilityRole="button"
-        accessibilityLabel={inEvents ? 'Back to Swipee' : 'Open events'}
+        accessibilityLabel={
+          inEvents
+            ? 'Back to Swipee'
+            : invitations > 0
+              ? `Open events, ${invitations} ${invitations === 1 ? 'invitation' : 'invitations'}`
+              : 'Open events'
+        }
       >
         {inEvents ? (
           <Image source={require('../../../../assets/icon.png')} style={styles.icon} />
         ) : (
-          <View style={styles.inner}>
-            <CalendarHeart size={26} color="#fff" />
+          <>
+            <CalendarHeart size={24} color={darkColors.text} strokeWidth={2.1} />
             {invitations > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{invitations > 9 ? '9+' : invitations}</Text>
               </View>
             )}
-          </View>
+          </>
         )}
       </Animated.View>
     </GestureDetector>
   );
 }
 
+// Dark in both app themes, like the frosted controls: it floats over photos and any screen.
 const styles = StyleSheet.create({
   button: {
     position: 'absolute',
@@ -146,26 +154,29 @@ const styles = StyleSheet.create({
     zIndex: 1000,
     elevation: 12,
     shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    backgroundColor: 'rgba(17,24,39,0.85)',
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    backgroundColor: darkColors.surface,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inner: { alignItems: 'center', justifyContent: 'center' },
   icon: { width: SIZE - 8, height: SIZE - 8, borderRadius: (SIZE - 8) / 2 },
   badge: {
     position: 'absolute',
-    top: -10,
-    right: -12,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
+    top: -2,
+    right: -2,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 999,
     paddingHorizontal: 5,
-    backgroundColor: '#ef4444',
+    borderWidth: 2,
+    borderColor: darkColors.background,
+    backgroundColor: darkColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  badgeText: { ...font('extrabold', 11), color: darkColors.text },
 });

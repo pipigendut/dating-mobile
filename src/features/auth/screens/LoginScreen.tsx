@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TextInput, TouchableOpacity, StatusBar, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUserStore } from '../../../store/useUserStore';
-import { Mail, ChevronLeft, Eye, EyeOff, Heart, Lock } from 'lucide-react-native';
+import { Mail, ChevronLeft, Eye, EyeOff, Heart, Lock, LucideIcon } from 'lucide-react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { mapUserResponseToData } from '../../../utils/userMapper';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,30 +10,27 @@ import { initializeGoogleSignIn, signInWithGoogle } from '../services/googleAuth
 import { authService } from '../../../services/api/auth';
 import { useToastStore } from '../../../store/useToastStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
-import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, glass, lightColors, radius } from '../../../shared/theme/theme';
+import Svg, { Path } from 'react-native-svg';
 
 type AuthStep = 'LANDING' | 'EMAIL_INPUT' | 'PASSWORD_LOGIN' | 'PASSWORD_SIGNUP';
 
-// Simple Google G component for the icon
-const GoogleIcon = () => (
-  <View style={styles.googleIconContainer}>
-    <View style={[styles.googleSegment, { backgroundColor: '#4285F4', top: 0, left: 10, width: 10, height: 4 }]} />
-    <View style={[styles.googleSegment, { backgroundColor: '#34A853', bottom: 0, left: 4, width: 12, height: 4, transform: [{ rotate: '45deg' }] }]} />
-    <View style={[styles.googleSegment, { backgroundColor: '#FBBC05', left: 0, top: 6, width: 4, height: 8 }]} />
-    <View style={[styles.googleSegment, { backgroundColor: '#EA4335', top: 0, left: 4, width: 8, height: 4 }]} />
-    <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#4285F4', position: 'absolute', top: 1, left: 5 }}>G</Text>
-  </View>
-);
+/** Stand-in for a photo: warm skin tones into deep red, the same in both themes. */
+const HERO_GRADIENT = ['#D8CFC6', '#CDBFB2', '#8E3A34', '#3A1A1C'] as const;
+const HERO_GRADIENT_STOPS = [0, 0.38, 0.78, 1] as const;
 
 export default function LoginScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { setIsLoggedIn, setIsRegistering, setUserData, setTokens, setUserStatus } = useUserStore();
   const [step, setStep] = useState<AuthStep>('LANDING');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(null);
 
   useEffect(() => {
     initializeGoogleSignIn();
@@ -175,68 +173,72 @@ export default function LoginScreen() {
     else if (step === 'PASSWORD_LOGIN' || step === 'PASSWORD_SIGNUP') setStep('EMAIL_INPUT');
   };
 
-  const renderContent = () => {
+  const renderStepHeader = () => (
+    <View style={styles.stepHeader}>
+      <TouchableOpacity
+        onPress={handleBack}
+        style={[styles.backButton, { backgroundColor: colors.surface }]}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+      >
+        <ChevronLeft size={22} color={colors.text} strokeWidth={2.6} />
+      </TouchableOpacity>
+      <Text style={[styles.stepHeaderTitle, { color: colors.text }]} accessibilityRole="header">{getHeaderTitle()}</Text>
+    </View>
+  );
+
+  const renderIntro = (Icon: LucideIcon, title: string, subtitle: string) => (
+    <>
+      <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>
+        <Icon size={28} color={colors.primaryText} strokeWidth={2.2} />
+      </View>
+      <View style={styles.titleBlock}>
+        <Text style={[styles.bigTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.secondaryText, { color: colors.textSecondary }]}>{subtitle}</Text>
+      </View>
+    </>
+  );
+
+  const fieldStyle = (field: 'email' | 'password') => [
+    styles.field,
+    { backgroundColor: colors.surface, borderColor: focusedField === field ? colors.primary : colors.border },
+  ];
+
+  const renderPasswordField = (placeholder: string) => (
+    <View style={[fieldStyle('password'), styles.passwordField]}>
+      <TextInput
+        style={[styles.input, styles.passwordInput, { color: colors.text }]}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textSecondary}
+        secureTextEntry={!showPassword}
+        autoFocus
+        value={password}
+        onChangeText={setPassword}
+        onFocus={() => setFocusedField('password')}
+        onBlur={() => setFocusedField(null)}
+        accessibilityLabel="Password"
+      />
+      <TouchableOpacity
+        onPress={() => setShowPassword(!showPassword)}
+        style={styles.eyeButton}
+        accessibilityRole="button"
+        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+      >
+        {showPassword ? <EyeOff size={20} color={colors.textSecondary} /> : <Eye size={20} color={colors.textSecondary} />}
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderStepBody = () => {
     switch (step) {
-      case 'LANDING':
-        return (
-          <View style={styles.innerContent}>
-            <Text style={[styles.title, { color: colors.text }]}>Hi Swipeer</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Sign in to continue your journey</Text>
-
-            <TouchableOpacity
-              style={[styles.googleButton, { borderColor: colors.border, backgroundColor: isDark ? colors.surface : colors.background }]}
-              onPress={handleGoogleLogin}
-              disabled={loading}
-            >
-              <GoogleIcon />
-              <Text style={[styles.googleButtonText, { color: colors.text }]}>Continue with Google</Text>
-            </TouchableOpacity>
-
-            <View style={styles.divider}>
-              <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-              <Text style={[styles.dividerText, { color: colors.textSecondary }]}>or</Text>
-              <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-            </View>
-
-            <Button
-              title="Sign Up with Email"
-              onPress={() => setStep('EMAIL_INPUT')}
-              style={styles.redButton}
-              icon={<Mail size={20} color="white" style={{ marginRight: 10 }} />}
-            />
-
-            <Text style={[styles.terms, { color: colors.textSecondary }]}>
-              By continuing, you agree to our{' '}
-              <Text style={styles.link}>Terms of Service</Text> and{' '}
-              <Text style={styles.link}>Privacy Policy</Text>
-            </Text>
-          </View>
-        );
-
       case 'EMAIL_INPUT':
         return (
-          <View style={styles.innerContent}>
-            <ScreenWithHeader withBorder={false} style={{ minHeight: 0, backgroundColor: 'transparent' }}>
-              <View style={styles.customHeader}>
-                <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-                  <ChevronLeft size={24} color={colors.text} />
-                </TouchableOpacity>
-                <View style={styles.headerTitleContainer}>
-                  <Text style={[styles.headerTitle, { color: colors.text }]}>{getHeaderTitle()}</Text>
-                </View>
-                <View style={styles.headerRightPlaceholder} />
-              </View>
-            </ScreenWithHeader>
-            <View style={[styles.iconCircle, { backgroundColor: isDark ? colors.surface : '#fee2e2' }]}>
-              <Mail size={32} color="#ef4444" />
-            </View>
-            <Text style={[styles.stepTitle, { color: colors.text }]}>What’s your email?</Text>
-            <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>We’ll check if you have an account</Text>
-
+          <>
+            {renderIntro(Mail, 'What’s your email?', 'We’ll check if you have an account')}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>Email Address</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Email Address</Text>
               <TextInput
-                style={[styles.input, { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border }]}
+                style={[fieldStyle('email'), styles.input, { color: colors.text }]}
                 placeholder="your@email.com"
                 placeholderTextColor={colors.textSecondary}
                 keyboardType="email-address"
@@ -244,153 +246,189 @@ export default function LoginScreen() {
                 autoFocus
                 value={email}
                 onChangeText={setEmail}
+                onFocus={() => setFocusedField('email')}
+                onBlur={() => setFocusedField(null)}
+                accessibilityLabel="Email Address"
               />
             </View>
-
-            <Button
-              title="Continue"
-              onPress={handleContinueEmail}
-              loading={loading}
-              disabled={!email || !email.includes('@')}
-              style={styles.redButton}
-            />
-          </View>
+          </>
         );
 
       case 'PASSWORD_LOGIN':
         return (
-          <View style={styles.innerContent}>
-            <ScreenWithHeader withBorder={false} style={{ minHeight: 0, backgroundColor: 'transparent' }}>
-              <View style={styles.customHeader}>
-                <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-                  <ChevronLeft size={24} color={colors.text} />
-                </TouchableOpacity>
-                <View style={styles.headerTitleContainer}>
-                  <Text style={[styles.headerTitle, { color: colors.text }]}>{getHeaderTitle()}</Text>
-                </View>
-                <View style={styles.headerRightPlaceholder} />
-              </View>
-            </ScreenWithHeader>
-            <View style={[styles.iconCircle, { backgroundColor: isDark ? colors.surface : '#fee2e2' }]}>
-              <Lock size={32} color="#ef4444" />
-            </View>
-            <Text style={[styles.stepTitle, { color: colors.text }]}>Enter your password</Text>
-            <Text style={[styles.emailDisplay, { color: colors.textSecondary }]}>{email}</Text>
-
-            <TouchableOpacity onPress={() => { }}>
-              <Text style={styles.forgotPassword}>Forgot password?</Text>
-            </TouchableOpacity>
-
+          <>
+            {renderIntro(Lock, 'Enter your password', email)}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>Password</Text>
-              <View style={[styles.passwordContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <TextInput
-                  style={[styles.passwordInput, { color: colors.text }]}
-                  placeholder="Enter your password"
-                  placeholderTextColor={colors.textSecondary}
-                  secureTextEntry={!showPassword}
-                  autoFocus
-                  value={password}
-                  onChangeText={setPassword}
-                />
-                <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                  {showPassword ? <EyeOff size={20} color={colors.textSecondary} /> : <Eye size={20} color={colors.textSecondary} />}
-                </TouchableOpacity>
-              </View>
+              <Text style={[styles.label, { color: colors.text }]}>Password</Text>
+              {renderPasswordField('Enter your password')}
+              <TouchableOpacity
+                onPress={() => { }}
+                style={styles.forgotButton}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.forgotPassword, { color: colors.primaryText }]}>Forgot password?</Text>
+              </TouchableOpacity>
             </View>
-
-            <Button
-              title="Sign In"
-              onPress={handleLogin}
-              loading={loading}
-              disabled={!password}
-              style={styles.redButton}
-            />
-          </View>
+          </>
         );
 
       case 'PASSWORD_SIGNUP':
         return (
-          <View style={styles.innerContent}>
-            <ScreenWithHeader withBorder={false} style={{ minHeight: 0, backgroundColor: 'transparent' }}>
-              <View style={styles.customHeader}>
-                <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-                  <ChevronLeft size={24} color={colors.text} />
-                </TouchableOpacity>
-                <View style={styles.headerTitleContainer}>
-                  <Text style={[styles.headerTitle, { color: colors.text }]}>{getHeaderTitle()}</Text>
-                </View>
-                <View style={styles.headerRightPlaceholder} />
-              </View>
-            </ScreenWithHeader>
-            <View style={[styles.iconCircle, { backgroundColor: isDark ? colors.surface : '#fee2e2' }]}>
-              <Lock size={32} color="#ef4444" />
-            </View>
-            <Text style={[styles.stepTitle, { color: colors.text }]}>Create a password</Text>
-            <Text style={[styles.emailDisplay, { color: colors.textSecondary }]}>{email}</Text>
-
+          <>
+            {renderIntro(Lock, 'Create a password', email)}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>Password</Text>
-              <View style={[styles.passwordContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <TextInput
-                  style={[styles.passwordInput, { color: colors.text }]}
-                  placeholder="Create a strong password"
-                  placeholderTextColor={colors.textSecondary}
-                  secureTextEntry={!showPassword}
-                  autoFocus
-                  value={password}
-                  onChangeText={setPassword}
-                />
-                <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                  {showPassword ? <EyeOff size={20} color={colors.textSecondary} /> : <Eye size={20} color={colors.textSecondary} />}
-                </TouchableOpacity>
-              </View>
+              <Text style={[styles.label, { color: colors.text }]}>Password</Text>
+              {renderPasswordField('Create a strong password')}
               <Text style={[styles.inputHint, { color: colors.textSecondary }]}>Must be at least 6 characters</Text>
             </View>
 
-            <Button
-              title="Create Account"
-              onPress={handleRegister}
-              loading={loading}
-              disabled={password.length < 6}
-              style={styles.redButton}
-            />
-
-            <View style={[styles.nextStepsCard, { backgroundColor: isDark ? colors.surface : '#f3f4f6' }]}>
-              <Text style={[styles.nextStepsTitle, { color: colors.text }]}>Next Steps:</Text>
-              <Text style={[styles.nextStepItem, { color: colors.textSecondary }]}>• Complete your profile</Text>
-              <Text style={[styles.nextStepItem, { color: colors.textSecondary }]}>• Add photos</Text>
-              <Text style={[styles.nextStepItem, { color: colors.textSecondary }]}>• Start swiping!</Text>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>Next Steps:</Text>
+              <Text style={[styles.cardItem, { color: colors.textSecondary }]}>• Complete your profile</Text>
+              <Text style={[styles.cardItem, { color: colors.textSecondary }]}>• Add photos</Text>
+              <Text style={[styles.cardItem, { color: colors.textSecondary }]}>• Start swiping!</Text>
             </View>
-          </View>
+          </>
         );
+
+      default:
+        return null;
     }
   };
 
-  return (
-    <ScreenLayout style={styles.container}>
-      {step === 'LANDING' && (
-        <LinearGradient
-          colors={['#ef4444', '#db2777']}
-          style={styles.hero}
-        >
-          <Heart size={80} color="white" fill="white" />
-          <Text style={styles.heroTitle}>Swipee</Text>
-          <Text style={styles.heroSubtitle}>Find Your Perfect Match</Text>
-        </LinearGradient>
-      )}
+  const renderStepButton = () => {
+    switch (step) {
+      case 'EMAIL_INPUT':
+        return (
+          <Button
+            title="Continue"
+            onPress={handleContinueEmail}
+            loading={loading}
+            disabled={!email || !email.includes('@')}
+          />
+        );
+      case 'PASSWORD_LOGIN':
+        return (
+          <Button
+            title="Sign In"
+            onPress={handleLogin}
+            loading={loading}
+            disabled={!password}
+          />
+        );
+      case 'PASSWORD_SIGNUP':
+        return (
+          <Button
+            title="Create Account"
+            onPress={handleRegister}
+            loading={loading}
+            disabled={password.length < 6}
+          />
+        );
+      default:
+        return null;
+    }
+  };
 
+  if (step === 'LANDING') {
+    const heroHeight = Math.min(440, Math.round(windowHeight * 0.52));
+
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle="light-content" />
+        <ScrollView
+          bounces={false}
+          contentContainerStyle={[styles.landingScroll, { paddingBottom: insets.bottom + 16 }]}
+        >
+          <LinearGradient
+            colors={HERO_GRADIENT}
+            locations={HERO_GRADIENT_STOPS}
+            start={{ x: 0.37, y: 0 }}
+            end={{ x: 0.63, y: 1 }}
+            style={[styles.hero, { height: heroHeight }]}
+          >
+            {/* Keeps the status bar readable on the light top of the hero. */}
+            <LinearGradient
+              colors={['rgba(0, 0, 0, 0.45)', 'rgba(0, 0, 0, 0)']}
+              style={[styles.shadeTop, { height: insets.top + 100 }]}
+            />
+            <LinearGradient
+              colors={['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.4)', 'rgba(0, 0, 0, 0.88)']}
+              locations={[0, 0.32, 1]}
+              style={styles.shadeBottom}
+            />
+            <View style={styles.heroContent}>
+              <View style={[styles.brandMark, { backgroundColor: colors.primary, shadowColor: colors.primary }]}>
+                <Heart size={28} color={colors.white} fill={colors.white} strokeWidth={1.5} />
+              </View>
+              <View>
+                <Text style={styles.heroTitle} accessibilityRole="header">Swipee</Text>
+                <Text style={styles.heroSubtitle}>Find Your Perfect Match</Text>
+              </View>
+            </View>
+          </LinearGradient>
+
+          <View style={styles.landingBody}>
+            <View style={styles.greeting}>
+              <Text style={[styles.bigTitle, { color: colors.text }]}>Hi Swipeer</Text>
+              <Text style={[styles.secondaryText, { color: colors.textSecondary }]}>Sign in to continue your journey</Text>
+            </View>
+
+            <View style={styles.landingActions}>
+              <TouchableOpacity
+                style={[styles.googleButton, { backgroundColor: colors.white, borderColor: colors.border }, loading && styles.busy]}
+                onPress={handleGoogleLogin}
+                disabled={loading}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Google"
+                accessibilityState={{ disabled: loading, busy: loading }}
+              >
+                <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={lightColors.text} strokeWidth={2.6} strokeLinecap="round" accessibilityElementsHidden importantForAccessibility="no">
+                  <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
+                  <Path d="M12 12h8" />
+                </Svg>
+                <Text style={styles.googleButtonText}>Continue with Google</Text>
+              </TouchableOpacity>
+
+              <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+                <Text style={[styles.dividerText, { color: colors.textSecondary }]}>or</Text>
+                <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+              </View>
+
+              <Button
+                title="Sign Up with Email"
+                onPress={() => setStep('EMAIL_INPUT')}
+                style={styles.landingButton}
+                icon={<Mail size={20} color={colors.white} strokeWidth={2.2} style={styles.buttonIcon} />}
+              />
+            </View>
+
+            <Text style={[styles.terms, { color: colors.textSecondary }]}>
+              By continuing, you agree to our{' '}
+              <Text style={[styles.link, { color: colors.primaryText }]}>Terms of Service</Text> and{' '}
+              <Text style={[styles.link, { color: colors.primaryText }]}>Privacy Policy</Text>
+            </Text>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <ScreenLayout>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={[
-          styles.formContainer,
-          { backgroundColor: isDark ? colors.background : 'white' },
-          step !== 'LANDING' && styles.formContainerFull
-        ]}
+        style={styles.container}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          {renderContent()}
+        {renderStepHeader()}
+        <ScrollView contentContainerStyle={styles.stepScroll} keyboardShouldPersistTaps="handled">
+          {renderStepBody()}
         </ScrollView>
+        <View style={styles.footer}>
+          {renderStepButton()}
+        </View>
       </KeyboardAvoidingView>
     </ScreenLayout>
   );
@@ -400,213 +438,210 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  hero: {
-    height: '40%',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 20,
-    paddingBottom: 30,
-  },
-  heroTitle: {
-    fontSize: 48,
-    fontWeight: 'bold',
-    color: 'white',
-    marginTop: 10,
-  },
-  heroSubtitle: {
-    fontSize: 18,
-    color: 'rgba(255,255,255,0.9)',
-  },
-  formContainer: {
-    flex: 1,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    marginTop: -30,
-    paddingTop: 10,
-    overflow: 'hidden',
-  },
-  formContainerFull: {
-    marginTop: 0,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-  },
-  scrollContent: {
+  landingScroll: {
     flexGrow: 1,
-    padding: 30,
   },
-  customHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    width: '100%',
+  hero: {
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
   },
-  headerTitleContainer: {
+  shadeTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  shadeBottom: {
     position: 'absolute',
     left: 0,
     right: 0,
-    alignItems: 'center',
-    zIndex: -1,
+    bottom: 0,
+    height: '55%',
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+  heroContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 28,
+    gap: 12,
   },
-  headerRightPlaceholder: {
-    width: 40,
-  },
-  backButton: {
-    padding: 5,
-    width: 40,
-  },
-  innerContent: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 40,
-  },
-  terms: {
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: 30,
-    lineHeight: 20,
-  },
-  stepTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  stepSubtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 30,
-  },
-  emailDisplay: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 10,
-  },
-  forgotPassword: {
-    color: '#ef4444',
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+  brandMark: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
-    alignSelf: 'center',
-    marginBottom: 20,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 20,
   },
-  lockIcon: {
-    width: 20,
-    height: 24,
-    borderWidth: 2,
-    borderRadius: 4,
-    marginTop: 6,
+  heroTitle: {
+    ...font('extrabold', 42, 46),
+    letterSpacing: -1,
+    color: glass.content,
+  },
+  heroSubtitle: {
+    ...font('semibold', 17),
+    color: glass.contentSecondary,
+  },
+  landingBody: {
+    paddingTop: 26,
+    paddingHorizontal: 20,
+    gap: 22,
+  },
+  greeting: {
+    gap: 4,
+  },
+  landingActions: {
+    gap: 14,
   },
   googleButton: {
-    width: '100%',
-    height: 56,
-    borderRadius: 12,
+    height: 54,
+    borderRadius: radius.pill,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 15,
+    gap: 8,
   },
-  googleIconContainer: {
-    width: 24,
-    height: 24,
-    marginRight: 12,
-    position: 'relative',
-    justifyContent: 'center',
-    alignItems: 'center',
+  busy: {
+    opacity: 0.6,
   },
-  googleSegment: {
-    position: 'absolute',
-    borderRadius: 1,
-  },
+  // The Google pill is white in both themes, so its content uses the dark ink.
   googleButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  redButton: {
-    backgroundColor: '#ef4444',
+    ...font('extrabold', 15),
+    color: lightColors.text,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 25,
+    gap: 12,
   },
   dividerLine: {
     flex: 1,
     height: 1,
   },
   dividerText: {
-    marginHorizontal: 15,
-    fontSize: 14,
+    ...font('semibold', 13),
   },
-  inputGroup: {
-    marginBottom: 25,
+  landingButton: {
+    height: 54,
   },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
+  buttonIcon: {
+    marginRight: 8,
   },
-  input: {
-    height: 56,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    fontSize: 16,
+  terms: {
+    ...font('regular', 12, 18),
+    textAlign: 'center',
   },
-  passwordContainer: {
+  link: {
+    ...font('bold', 12, 18),
+  },
+  stepHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 56,
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stepHeaderTitle: {
+    ...font('extrabold', 17),
+    flex: 1,
+    textAlign: 'center',
+    // Balances the back button so the title sits in the middle of the screen.
+    marginRight: 44,
+  },
+  stepScroll: {
+    flexGrow: 1,
+    paddingTop: 18,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+    gap: 22,
+  },
+  iconTile: {
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  titleBlock: {
+    gap: 6,
+  },
+  bigTitle: {
+    ...font('extrabold', 28, 34),
+    letterSpacing: -0.5,
+  },
+  secondaryText: {
+    ...font('regular', 15, 22),
+  },
+  inputGroup: {
+    gap: 8,
+  },
+  label: {
+    ...font('bold', 13),
+    paddingLeft: 4,
+  },
+  field: {
+    height: 54,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    paddingHorizontal: 18,
+  },
+  passwordField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: 6,
+  },
+  input: {
+    ...font('medium', 15),
   },
   passwordInput: {
     flex: 1,
-    fontSize: 16,
+  },
+  eyeButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  forgotButton: {
+    alignSelf: 'flex-end',
+    minHeight: 44,
+    paddingHorizontal: 4,
+    justifyContent: 'center',
+  },
+  forgotPassword: {
+    ...font('bold', 14),
   },
   inputHint: {
-    fontSize: 13,
-    marginTop: 6,
+    ...font('regular', 13),
+    paddingLeft: 4,
   },
-  link: {
-    color: '#ef4444',
-    fontWeight: '600',
+  card: {
+    padding: 18,
+    borderRadius: radius.section,
+    borderWidth: 1,
+    gap: 6,
   },
-  nextStepsCard: {
-    width: '100%',
-    padding: 20,
-    borderRadius: 16,
-    marginTop: 20,
+  cardTitle: {
+    ...font('bold', 16),
+    marginBottom: 2,
   },
-  nextStepsTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 10,
+  cardItem: {
+    ...font('regular', 14, 20),
   },
-  nextStepItem: {
-    fontSize: 15,
-    marginBottom: 6,
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 16,
   },
 });

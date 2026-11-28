@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { Camera, X, Plus } from 'lucide-react-native';
+import { X, Plus, Lightbulb } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
@@ -8,6 +8,8 @@ import { compressImage } from '../../../shared/utils/imageCompressor';
 import { UserData, UserPhoto } from '../../../shared/types/user';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
+import { GlassButton } from '../../../shared/components/ui/Glass';
+import { font, glass, radius } from '../../../shared/theme/theme';
 
 interface StepPhotosProps {
   userData: UserData;
@@ -15,7 +17,7 @@ interface StepPhotosProps {
 }
 
 export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [photos, setPhotos] = useState<UserPhoto[]>(userData.photos || []);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -89,68 +91,91 @@ export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
     onNext({ photos });
   };
 
+  const renderSlot = (index: number) => {
+    const photo = photos[index];
+    if (!photo) {
+      return (
+        <TouchableOpacity
+          key={index}
+          style={[styles.slot, styles.emptySlot, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          onPress={showPhotoOptions}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Add photo"
+        >
+          <Plus size={26} color={colors.textSecondary} strokeWidth={2.4} />
+        </TouchableOpacity>
+      );
+    }
+
+    return (
+      <View key={index} style={[styles.slot, { backgroundColor: colors.surface2 }]}>
+        <Image
+          source={getImageSource(photo.url)}
+          style={styles.image}
+          accessibilityLabel={`Photo ${index + 1}${photo.isMain ? ', main' : ''}`}
+        />
+        <GlassButton
+          size={26}
+          style={styles.removeButton}
+          onPress={() => removePhoto(index)}
+          hitSlop={9}
+          accessibilityLabel={`Remove photo ${index + 1}`}
+        >
+          <X size={13} color={glass.content} strokeWidth={3} />
+        </GlassButton>
+        {photo.isMain ? (
+          <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+            <Text style={styles.badgeText}>Main</Text>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[styles.badge, styles.glassBadge]}
+            onPress={() => setMainPhoto(index)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`Set photo ${index + 1} as main`}
+          >
+            <Text style={styles.badgeText}>Set Main</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <OnboardingHeader 
-          Icon={Camera}
+        <OnboardingHeader
           title="Add Your Photos"
           subtitle="Upload at least 2 photos to continue"
         />
 
         <View style={styles.grid}>
-          {[0, 1, 2, 3, 4, 5].map((index) => (
-            <TouchableOpacity
-              key={index}
-              style={[styles.photoBox, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              onPress={photos[index] ? undefined : showPhotoOptions}
-              activeOpacity={0.7}
-            >
-              {photos[index] ? (
-                <>
-                  <Image source={getImageSource(photos[index].url)} style={styles.image} />
-                  <TouchableOpacity
-                    style={styles.removeButton}
-                    onPress={() => removePhoto(index)}
-                  >
-                    <X size={16} color="white" />
-                  </TouchableOpacity>
-                  {photos[index].isMain ? (
-                    <View style={styles.mainBadge}>
-                      <Text style={styles.mainBadgeText}>Main</Text>
-                    </View>
-                  ) : (
-                    <TouchableOpacity
-                      style={styles.setMainBadge}
-                      onPress={() => setMainPhoto(index)}
-                    >
-                      <Text style={styles.setMainBadgeText}>Set Main</Text>
-                    </TouchableOpacity>
-                  )}
-                </>
-              ) : (
-                <View style={styles.emptyIconContainer}>
-                  <Plus size={32} color={colors.textSecondary} />
-                </View>
-              )}
-            </TouchableOpacity>
+          {[[0, 1, 2], [3, 4, 5]].map((row) => (
+            <View key={row[0]} style={styles.row}>
+              {row.map(renderSlot)}
+            </View>
           ))}
         </View>
 
-        <View style={[styles.tipsContainer, { backgroundColor: isDark ? colors.surface : '#fff1f2', borderColor: isDark ? colors.border : '#fecaca' }]}>
-          <Text style={[styles.tipsTitle, { color: isDark ? colors.text : '#991b1b' }]}>Tips:</Text>
-          <Text style={[styles.tipsText, { color: isDark ? colors.textSecondary : '#991b1b' }]}>
+        <View style={[styles.tipsCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Lightbulb size={20} color={colors.amber} style={styles.tipsIcon} />
+          <Text style={[styles.tipsText, { color: colors.textSecondary }]}>
+            <Text style={[styles.tipsTitle, { color: colors.text }]}>Tips: </Text>
             Use clear, recent photos that show your face. Avoid group photos for your main picture.
           </Text>
         </View>
       </ScrollView>
 
-      <Button
-        title={isUploading ? 'Uploading...' : `Continue (${photos.length}/2)`}
-        onPress={handleSubmit}
-        loading={isUploading}
-        disabled={photos.length < 2 || isUploading}
-      />
+      <View style={styles.footer}>
+        <Button
+          title={isUploading ? 'Uploading...' : `Continue (${photos.length}/2)`}
+          onPress={handleSubmit}
+          loading={isUploading}
+          disabled={photos.length < 2 || isUploading}
+        />
+      </View>
     </View>
   );
 }
@@ -160,33 +185,26 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 20,
-  },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
+    paddingTop: 18,
+    paddingBottom: 24,
+    gap: 22,
   },
   grid: {
+    gap: 10,
+  },
+  row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    justifyContent: 'center',
-    marginBottom: 30,
+    gap: 10,
   },
-  photoBox: {
-    width: '30%',
-    aspectRatio: 1,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderStyle: 'dashed',
-  },
-  emptyIconContainer: {
+  slot: {
     flex: 1,
-    width: '100%',
-    height: '100%',
+    height: 146,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  emptySlot: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -196,55 +214,47 @@ const styles = StyleSheet.create({
   },
   removeButton: {
     position: 'absolute',
-    top: 5,
-    right: 5,
-    backgroundColor: '#ef4444',
-    width: 24,
+    top: 7,
+    right: 7,
+  },
+  badge: {
+    position: 'absolute',
+    left: 7,
+    bottom: 7,
     height: 24,
-    borderRadius: 12,
+    paddingHorizontal: 9,
+    borderRadius: radius.pill,
     justifyContent: 'center',
-    alignItems: 'center',
   },
-  mainBadge: {
-    position: 'absolute',
-    bottom: 5,
-    left: 5,
-    backgroundColor: '#ef4444',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+  glassBadge: {
+    backgroundColor: glass.background,
+    borderWidth: 1,
+    borderColor: glass.border,
   },
-  mainBadgeText: {
-    color: 'white',
-    fontSize: 10,
-    fontWeight: 'bold',
+  badgeText: {
+    ...font('extrabold', 11),
+    color: glass.content,
   },
-  setMainBadge: {
-    position: 'absolute',
-    bottom: 5,
-    left: 5,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  setMainBadgeText: {
-    color: 'white',
-    fontSize: 10,
-    fontWeight: 'normal',
-  },
-  tipsContainer: {
-    padding: 16,
-    borderRadius: 12,
+  tipsCard: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: radius.section,
     borderWidth: 1,
   },
+  tipsIcon: {
+    marginTop: 1,
+  },
   tipsTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 4,
+    ...font('extrabold', 13, 19),
   },
   tipsText: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...font('regular', 13, 19),
+    flex: 1,
+  },
+  footer: {
+    paddingTop: 12,
+    paddingBottom: 16,
   },
 });

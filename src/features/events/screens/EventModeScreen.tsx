@@ -1,14 +1,18 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Alert, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Heart, Info, MessageCircle, Settings2, Users } from 'lucide-react-native';
 
+import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 import { apiMessage, useAcceptEventInvite, useDeclineEventInvite, useEvent } from '../../../services/api/event';
 import { useEventModeStore } from '../../../store/useEventModeStore';
 import EventCard from '../components/EventCard';
+import EventStatusBar from '../components/EventStatusBar';
+import { EventTabBar } from '../components/EventTabBar';
+import StatusPill from '../components/StatusPill';
 import { EventProvider, useEventContext } from '../EventThemeContext';
 import { STATUS_LABEL } from '../format';
 import { eventTheme } from '../theme';
@@ -29,14 +33,16 @@ function EventHeader() {
   const { event, theme } = useEventContext();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.header, { backgroundColor: theme.primary, paddingTop: insets.top + 8 }]}>
-      <StatusBar barStyle={theme.onPrimary === '#FFFFFF' ? 'light-content' : 'dark-content'} backgroundColor={theme.primary} />
-      <Text style={[styles.headerTitle, { color: theme.onPrimary }]} numberOfLines={1}>
+    <View style={[styles.header, { backgroundColor: theme.primary, paddingTop: insets.top + 18 }]}>
+      <EventStatusBar light={theme.onPrimary === '#FFFFFF'} />
+      <Text style={[styles.headerTitle, { color: theme.onPrimary }]} numberOfLines={1} accessibilityRole="header">
         {event.title}
       </Text>
-      <Text style={[styles.headerStatus, { color: theme.onPrimary, borderColor: theme.onPrimary }]}>
-        {STATUS_LABEL[event.status]}
-      </Text>
+      <StatusPill
+        label={STATUS_LABEL[event.status]}
+        color={theme.onPrimary}
+        style={[styles.headerStatus, { borderColor: theme.onPrimaryBorder }]}
+      />
     </View>
   );
 }
@@ -46,35 +52,19 @@ function EventTabs() {
   const organizer = event.my_role === 'organizer';
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <EventHeader />
       <Tab.Navigator
         id="EventTabs"
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          tabBarActiveTintColor: theme.primary === theme.surface ? theme.text : theme.primary,
-          tabBarInactiveTintColor: theme.textSecondary,
-          tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border, height: 60, paddingBottom: 5 },
+        tabBar={(props) => <EventTabBar {...props} />}
+        screenOptions={{
+          header: () => <EventHeader />,
           sceneStyle: { backgroundColor: theme.background },
-          tabBarIcon: ({ color, size, focused }) => {
-            switch (route.name) {
-              case 'EventParticipants':
-                return <Users color={color} size={size} />;
-              case 'EventMatches':
-                return <Heart color={color} size={size} fill={focused ? color : 'none'} />;
-              case 'EventChats':
-                return <MessageCircle color={color} size={size} />;
-              case 'EventManage':
-                return <Settings2 color={color} size={size} />;
-              default:
-                return <Info color={color} size={size} />;
-            }
-          },
-        })}
+        }}
       >
         <Tab.Screen name="EventParticipants" component={EventParticipantsScreen} options={{ title: 'Participants' }} />
         {!organizer && <Tab.Screen name="EventMatches" component={MatchesTab} options={{ title: 'Matches' }} />}
         {!organizer && <Tab.Screen name="EventChats" component={ChatsTab} options={{ title: 'Chats' }} />}
-        <Tab.Screen name="EventInfo" component={EventInfoScreen} options={{ title: 'Info' }} />
+        {/* With a cover, Info opens on it instead of the bar. */}
+        <Tab.Screen name="EventInfo" component={EventInfoScreen} options={{ title: 'Info', headerShown: !event.cover_url }} />
         {organizer && <Tab.Screen name="EventManage" component={EventManageScreen} options={{ title: 'Manage' }} />}
       </Tab.Navigator>
     </View>
@@ -85,31 +75,39 @@ function EventTabs() {
 function InvitedView({ inviteId }: { inviteId: string }) {
   const { event, theme } = useEventContext();
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const accept = useAcceptEventInvite();
   const decline = useDeclineEventInvite();
   return (
-    <View style={[styles.invited, { backgroundColor: theme.background }]}>
-      <EventCard event={event} />
-      <Text style={[styles.invitedText, { color: theme.text }]}>You are invited to this event.</Text>
-      <TouchableOpacity
-        style={[styles.join, { backgroundColor: theme.primary }]}
-        disabled={accept.isPending}
-        onPress={() =>
-          accept.mutate(inviteId, { onError: (err) => Alert.alert('Could not join', apiMessage(err, 'Please try again.')) })
-        }
-      >
-        {accept.isPending ? (
-          <ActivityIndicator color={theme.onPrimary} />
-        ) : (
-          <Text style={[styles.joinText, { color: theme.onPrimary }]}>Join the event</Text>
-        )}
-      </TouchableOpacity>
-      <TouchableOpacity
-        onPress={() => decline.mutate(inviteId, { onSuccess: () => navigation.navigate('Events') })}
-        style={styles.declineButton}
-      >
-        <Text style={{ color: theme.textSecondary, fontWeight: '600' }}>Decline</Text>
-      </TouchableOpacity>
+    <View style={[styles.invited, { backgroundColor: theme.background, paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+      <View style={styles.invitedMain}>
+        <EventCard event={event} large />
+        <Text style={[styles.invitedText, { color: theme.text }]}>You are invited to this event.</Text>
+      </View>
+      <View style={styles.invitedActions}>
+        <TouchableOpacity
+          style={[styles.join, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
+          disabled={accept.isPending}
+          onPress={() =>
+            accept.mutate(inviteId, { onError: (err) => Alert.alert('Could not join', apiMessage(err, 'Please try again.')) })
+          }
+          accessibilityRole="button"
+          accessibilityState={{ busy: accept.isPending }}
+        >
+          {accept.isPending ? (
+            <ActivityIndicator color={theme.onPrimary} />
+          ) : (
+            <Text style={[styles.joinText, { color: theme.onPrimary }]}>Join the event</Text>
+          )}
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => decline.mutate(inviteId, { onSuccess: () => navigation.navigate('Events') })}
+          style={styles.declineButton}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.declineText, { color: theme.textSecondary }]}>Decline</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -124,6 +122,7 @@ export default function EventModeScreen() {
   const eventId: string = route.params?.eventId;
   const { data: event, isLoading, isError, error, refetch } = useEvent(eventId);
   const { enter, exit } = useEventModeStore();
+  const { colors } = useTheme();
 
   useFocusEffect(
     React.useCallback(() => {
@@ -143,13 +142,13 @@ export default function EventModeScreen() {
 
   if (isLoading || !event) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
         {isError ? (
-          <TouchableOpacity onPress={() => refetch()}>
-            <Text style={{ fontWeight: '700' }}>Could not load the event. Try again</Text>
+          <TouchableOpacity onPress={() => refetch()} style={styles.retry} accessibilityRole="button">
+            <Text style={[styles.retryText, { color: colors.text }]}>Could not load the event. Try again</Text>
           </TouchableOpacity>
         ) : (
-          <ActivityIndicator />
+          <ActivityIndicator color={colors.primary} />
         )}
       </View>
     );
@@ -176,13 +175,36 @@ export default function EventModeScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
-  headerTitle: { flex: 1, fontSize: 20, fontWeight: '800' },
-  headerStatus: { fontSize: 11, fontWeight: '700', borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  invited: { flex: 1, padding: 20 },
-  invitedText: { fontSize: 16, textAlign: 'center', marginVertical: 12 },
-  join: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  joinText: { fontSize: 16, fontWeight: '700' },
-  declineButton: { alignItems: 'center', padding: 14 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  retry: { minHeight: 44, justifyContent: 'center' },
+  retryText: { ...font('bold', 15), textAlign: 'center' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
+  headerTitle: { ...font('extrabold', 22, 28), letterSpacing: -0.3, flexShrink: 1 },
+  headerStatus: { borderWidth: 1.5, alignSelf: 'center', flexShrink: 0 },
+  invited: { flex: 1, paddingHorizontal: 16 },
+  invitedMain: { flex: 1, justifyContent: 'center', gap: 18 },
+  invitedText: { ...font('semibold', 16, 22), textAlign: 'center' },
+  invitedActions: { gap: 6 },
+  join: {
+    height: 54,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  joinText: { ...font('extrabold', 16) },
+  declineButton: { height: 48, alignItems: 'center', justifyContent: 'center' },
+  declineText: { ...font('bold', 15) },
 });

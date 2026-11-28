@@ -6,6 +6,7 @@ import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
 import { UserData } from '../../../shared/types/user';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 
 interface StepHeightProps {
   userData: UserData;
@@ -37,7 +38,7 @@ export default function StepHeight({ userData, onNext }: StepHeightProps) {
 
       <View style={styles.sliderSection}>
         <View style={styles.heightDisplay}>
-          <Text style={styles.heightValue}>{heightCm}</Text>
+          <Text style={[styles.heightValue, { color: colors.primaryText }]}>{heightCm}</Text>
           <Text style={[styles.heightUnit, { color: colors.textSecondary }]}>cm</Text>
         </View>
         <Text style={[styles.heightConverted, { color: colors.textSecondary }]}>{formatHeight(heightCm)}</Text>
@@ -49,9 +50,9 @@ export default function StepHeight({ userData, onNext }: StepHeightProps) {
           step={1}
           value={heightCm}
           onValueChange={setHeightCm}
-          minimumTrackTintColor="#ef4444"
+          minimumTrackTintColor={colors.primary}
           maximumTrackTintColor={colors.border}
-          thumbTintColor="#ef4444"
+          thumbTintColor={colors.primary}
         />
 
         <View style={styles.rangeLabels}>
@@ -70,10 +71,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
   },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-  },
   sliderSection: {
     flex: 1,
     justifyContent: 'center',
@@ -86,16 +83,14 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   heightValue: {
-    fontSize: 64,
-    fontWeight: 'bold',
-    color: '#ef4444',
+    ...font('bold', 64),
   },
   heightUnit: {
-    fontSize: 24,
+    ...font('regular', 24),
     marginLeft: 5,
   },
   heightConverted: {
-    fontSize: 16,
+    ...font('regular', 16),
     textAlign: 'center',
     marginBottom: 30,
   },
@@ -109,6 +104,6 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   rangeText: {
-    fontSize: 12,
+    ...font('regular', 12),
   },
 });

@@ -10,8 +10,8 @@ import { useMasterStore } from '../../../store/useMasterStore';
 import { ChevronLeft } from 'lucide-react-native';
 import uuid from 'react-native-uuid';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
-import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, radius } from '../../../shared/theme/theme';
 import { FCMService } from '../../../services/notifications/FCMService';
 
 // Import Steps
@@ -24,7 +24,7 @@ import StepLocation from '../components/StepLocation';
 // import StepInterests from '../components/StepInterests';
 
 export default function OnboardingScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { userData, setUserData, setUserStatus, setIsLoggedIn, setIsRegistering, setTokens, resetUser } = useUserStore();
   const { showToast } = useToastStore();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
@@ -289,31 +289,34 @@ export default function OnboardingScreen() {
 
   if (!isLoaded) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color="#ef4444" />
+      <SafeAreaView style={[styles.container, styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </SafeAreaView>
     );
   }
 
   return (
     <ScreenLayout>
-      <ScreenWithHeader>
-        <View style={[styles.header, { backgroundColor: colors.surface }]}>
-          <TouchableOpacity
-            onPress={handleBack}
-            style={styles.backButton}
-          >
-            <ChevronLeft size={24} color={colors.text} />
-          </TouchableOpacity>
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={handleBack}
+          style={[styles.backButton, { backgroundColor: colors.surface }]}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <ChevronLeft size={22} color={colors.text} strokeWidth={2.6} />
+        </TouchableOpacity>
 
-          <View style={styles.progressHeader}>
-            <View style={[styles.progressContainer, { backgroundColor: isDark ? colors.surface : '#f3f4f6' }]}>
-              <View style={[styles.progressBar, { width: `${progressPercent}%` }]} />
-            </View>
-            <Text style={[styles.stepText, { color: colors.textSecondary }]}>{progressPercent}%</Text>
-          </View>
+        <View
+          style={[styles.progressTrack, { backgroundColor: colors.surface2 }]}
+          accessibilityRole="progressbar"
+          accessibilityLabel="Setup progress"
+          accessibilityValue={{ min: 0, max: 100, now: progressPercent }}
+        >
+          <View style={[styles.progressFill, { width: `${progressPercent}%`, backgroundColor: colors.primary }]} />
         </View>
-      </ScreenWithHeader>
+        <Text style={[styles.percentText, { color: colors.textSecondary }]}>{progressPercent}%</Text>
+      </View>
 
       <View style={styles.content}>
         {needsIdentity || forceShowIdentity ? (
@@ -339,46 +342,43 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    height: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    gap: 15,
-  },
-  progressHeader: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 15,
-    marginRight: 20,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
+  centered: {
     justifyContent: 'center',
     alignItems: 'center',
   },
-  progressContainer: {
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingLeft: 12,
+    paddingRight: 20,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  progressTrack: {
     flex: 1,
     height: 6,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 3,
+    borderRadius: radius.pill,
     overflow: 'hidden',
   },
-  progressBar: {
+  progressFill: {
     height: '100%',
-    backgroundColor: '#ef4444',
+    borderRadius: radius.pill,
   },
-  stepText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#6b7280',
-    width: 35,
+  percentText: {
+    ...font('extrabold', 13),
+    width: 38,
     textAlign: 'right',
   },
   content: {
     flex: 1,
-    padding: 24,
+    paddingHorizontal: 20,
   },
 });

@@ -1,12 +1,14 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { CalendarHeart } from 'lucide-react-native';
 
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 import { apiMessage, useAcceptInviteLink, useInviteLinkPreview } from '../../../services/api/event';
 import EventCard from '../components/EventCard';
-import { textOn } from '../theme';
+import { eventTheme } from '../theme';
 
 /** An invite link (swipee://event-invite/<token>): the event, then Join. */
 export default function EventInviteLinkScreen() {
@@ -30,33 +32,47 @@ export default function EventInviteLinkScreen() {
         ? 'This invitation link was already used, has expired, or was withdrawn. Ask the organizer for a new one.'
         : null;
 
+  const theme = data ? eventTheme(data.event.primary_color, data.event.secondary_color) : null;
+
   return (
     <ScreenLayout withPadding>
-      <Text style={[styles.title, { color: colors.text }]}>Event invitation</Text>
-      {isLoading ? (
-        <ActivityIndicator style={styles.center} color={colors.primary} />
-      ) : (
-        <View>
-          {data && <EventCard event={data.event} />}
-          {problem ? (
-            <Text style={[styles.problem, { color: colors.textSecondary }]}>{problem}</Text>
-          ) : (
-            data && (
-              <TouchableOpacity
-                style={[styles.join, { backgroundColor: data.event.primary_color }]}
-                onPress={join}
-                disabled={accept.isPending}
-              >
-                {accept.isPending ? (
-                  <ActivityIndicator color={textOn(data.event.primary_color)} />
-                ) : (
-                  <Text style={[styles.joinText, { color: textOn(data.event.primary_color) }]}>Join the event</Text>
-                )}
-              </TouchableOpacity>
-            )
+      <View style={styles.main}>
+        <View style={styles.intro}>
+          <View style={[styles.icon, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <CalendarHeart size={28} color={colors.text} strokeWidth={2} />
+          </View>
+          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
+            Event invitation
+          </Text>
+        </View>
+        {isLoading ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <>
+            {data && <EventCard event={data.event} large />}
+            {!!problem && <Text style={[styles.problem, { color: colors.textSecondary }]}>{problem}</Text>}
+          </>
+        )}
+      </View>
+      {!isLoading && (
+        <View style={styles.actions}>
+          {!problem && data && theme && (
+            <TouchableOpacity
+              style={[styles.button, styles.join, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
+              onPress={join}
+              disabled={accept.isPending}
+              accessibilityRole="button"
+              accessibilityState={{ busy: accept.isPending }}
+            >
+              {accept.isPending ? (
+                <ActivityIndicator color={theme.onPrimary} />
+              ) : (
+                <Text style={[styles.joinText, { color: theme.onPrimary }]}>Join the event</Text>
+              )}
+            </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={() => navigation.navigate('Main')} style={styles.later}>
-            <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>Not now</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Main')} style={styles.button} accessibilityRole="button">
+            <Text style={[styles.laterText, { color: colors.textSecondary }]}>Not now</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -65,10 +81,20 @@ export default function EventInviteLinkScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: '800', marginVertical: 16 },
-  center: { marginTop: 40 },
-  problem: { fontSize: 15, textAlign: 'center', marginVertical: 16 },
-  join: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  joinText: { fontSize: 16, fontWeight: '700' },
-  later: { alignItems: 'center', padding: 16 },
+  main: { flex: 1, justifyContent: 'center', gap: 22 },
+  intro: { alignItems: 'center', gap: 14 },
+  icon: { width: 64, height: 64, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  title: { ...font('extrabold', 28, 34), letterSpacing: -0.5, textAlign: 'center' },
+  problem: { ...font('medium', 15, 22), textAlign: 'center' },
+  actions: { gap: 6, paddingBottom: 28 },
+  button: { height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  join: {
+    height: 54,
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  joinText: { ...font('extrabold', 16) },
+  laterText: { ...font('bold', 15) },
 });

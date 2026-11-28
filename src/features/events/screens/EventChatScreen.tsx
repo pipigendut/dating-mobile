@@ -15,7 +15,7 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { ChevronLeft, Image as ImageIcon, Lock, Send, Smile } from 'lucide-react-native';
+import { ChevronLeft, Image as ImageIcon, Lock, Send } from 'lucide-react-native';
 
 import { useWebSocket } from '../../../app/providers/WebSocketProvider';
 import type { Message } from '../../../services/api/chat';
@@ -23,10 +23,12 @@ import type { Gif } from '../../../services/api/gif/types';
 import { useEventMatches } from '../../../services/api/event';
 import { uploadMedia } from '../../../services/mediaUpload';
 import { compressImage } from '../../../shared/utils/imageCompressor';
+import { font } from '../../../shared/theme/theme';
 import { ChatVideo } from '../../chat/components/ChatVideo';
 import { GifPicker } from '../../chat/components/GifPicker';
 import { useChatStore } from '../../../store/useChatStore';
 import { useUserStore } from '../../../store/useUserStore';
+import EventStatusBar from '../components/EventStatusBar';
 import PersonAvatar from '../components/PersonAvatar';
 import { useEventContext } from '../EventThemeContext';
 
@@ -117,12 +119,15 @@ export default function EventChatScreen() {
     const mine = item.sender_id === myId;
     const media = item.type === 'gif' ? item.content : item.media?.url;
     const ratio = item.media?.width && item.media?.height ? item.media.width / item.media.height : undefined;
+    const isMedia = !!media && (item.type === 'image' || item.type === 'gif' || item.type === 'video');
     return (
       <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
         <View
           style={[
             styles.bubble,
-            mine ? { backgroundColor: theme.primary } : { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: StyleSheet.hairlineWidth },
+            mine ? styles.mine : styles.theirs,
+            isMedia && styles.mediaBubble,
+            mine ? { backgroundColor: theme.primary } : { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 },
           ]}
         >
           {(item.type === 'image' || item.type === 'gif') && media ? (
@@ -130,13 +135,14 @@ export default function EventChatScreen() {
               source={{ uri: media }}
               style={[styles.image, ratio ? { aspectRatio: ratio, height: undefined } : null]}
               onError={item.type === 'image' ? mediaFailed : undefined}
+              accessibilityLabel={mine ? 'Photo you sent' : `Photo from ${name}`}
             />
           ) : item.type === 'video' && media ? (
-            <ChatVideo key={media} uri={media} aspectRatio={ratio} durationMs={item.media?.duration_ms} onError={mediaFailed} />
+            <ChatVideo key={media} uri={media} aspectRatio={ratio} durationMs={item.media?.duration_ms} onError={mediaFailed} style={styles.video} />
           ) : item.type === 'image' || item.type === 'video' ? (
-            <Text style={{ color: mine ? theme.onPrimary : theme.text, fontStyle: 'italic' }}>Attachment unavailable</Text>
+            <Text style={[styles.missing, { color: mine ? theme.onPrimary : theme.text }]}>Attachment unavailable</Text>
           ) : (
-            <Text style={{ color: mine ? theme.onPrimary : theme.text, fontSize: 15 }}>{item.content}</Text>
+            <Text style={[styles.text, { color: mine ? theme.onPrimary : theme.text }]}>{item.content}</Text>
           )}
         </View>
       </View>
@@ -145,18 +151,24 @@ export default function EventChatScreen() {
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.header, { borderBottomColor: theme.border }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
-          <ChevronLeft size={26} color={theme.text} />
+      <EventStatusBar light={theme.isDark} />
+      <View style={[styles.header, { borderBottomColor: theme.border, paddingTop: insets.top + 14 }]}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={[styles.round, styles.headerButton, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <ChevronLeft size={22} color={theme.text} strokeWidth={2.6} />
         </TouchableOpacity>
-        <PersonAvatar name={name} uri={photo} size={36} />
-        <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+        <PersonAvatar name={name} uri={photo} size={44} />
+        <Text style={[styles.title, { color: theme.text }]} numberOfLines={1} accessibilityRole="header">
           {name}
         </Text>
       </View>
 
       {isLoading && !messages.length ? (
-        <ActivityIndicator style={styles.fill} color={theme.primary} />
+        <ActivityIndicator style={styles.fill} color={theme.primaryText} />
       ) : (
         <FlatList
           inverted
@@ -164,6 +176,7 @@ export default function EventChatScreen() {
           keyExtractor={(m) => m.id}
           renderItem={bubble}
           contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
             <Text style={[styles.empty, { color: theme.textSecondary }]}>You matched at {event.title}. Say hi!</Text>
           }
@@ -172,35 +185,63 @@ export default function EventChatScreen() {
 
       {open && showGifs && <GifPicker onGifSelect={sendGif} onClose={() => setShowGifs(false)} />}
       {open ? (
-        <View style={[styles.composer, { backgroundColor: theme.surface, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 8) }]}>
-          <TouchableOpacity onPress={attach} disabled={attaching || !isConnected} style={styles.tool} accessibilityLabel="Send a photo or video">
-            {attaching ? <ActivityIndicator color={theme.text} /> : <ImageIcon size={22} color={theme.text} />}
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => setShowGifs((v) => !v)} disabled={!isConnected} style={styles.tool} accessibilityLabel="Send a GIF">
-            <Smile size={22} color={theme.text} />
-          </TouchableOpacity>
-          <TextInput
-            style={[styles.input, { color: theme.text, borderColor: theme.border }]}
-            placeholder={isConnected ? 'Message' : 'Connecting…'}
-            placeholderTextColor={theme.textSecondary}
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            maxLength={2000}
-          />
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 16) + 10 }]}>
           <TouchableOpacity
-            style={[styles.send, { backgroundColor: theme.primary, opacity: draft.trim() && isConnected ? 1 : 0.5 }]}
+            onPress={attach}
+            disabled={attaching || !isConnected}
+            style={[styles.round, styles.tool, { backgroundColor: theme.surface, borderColor: theme.border }]}
+            accessibilityRole="button"
+            accessibilityLabel="Send a photo or video"
+            accessibilityState={{ disabled: attaching || !isConnected, busy: attaching }}
+          >
+            {attaching ? <ActivityIndicator color={theme.text} /> : <ImageIcon size={20} color={theme.text} strokeWidth={2} />}
+          </TouchableOpacity>
+          <View style={[styles.inputPill, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <TextInput
+              style={[styles.input, { color: theme.text }]}
+              placeholder={isConnected ? 'Message' : 'Connecting…'}
+              placeholderTextColor={theme.textSecondary}
+              value={draft}
+              onChangeText={setDraft}
+              multiline
+              maxLength={2000}
+              accessibilityLabel="Message"
+            />
+            <TouchableOpacity
+              onPress={() => setShowGifs((v) => !v)}
+              disabled={!isConnected}
+              style={[styles.gif, { borderColor: theme.textSecondary }]}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              accessibilityRole="button"
+              accessibilityLabel="Send a GIF"
+            >
+              <Text style={[styles.gifText, { color: theme.textSecondary }]}>GIF</Text>
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity
+            style={[
+              styles.round,
+              styles.send,
+              { backgroundColor: theme.primary, shadowColor: theme.primary },
+              !(draft.trim() && isConnected) && styles.dimmed,
+            ]}
             disabled={!draft.trim() || !isConnected}
             onPress={send}
+            accessibilityRole="button"
             accessibilityLabel="Send"
+            accessibilityState={{ disabled: !draft.trim() || !isConnected }}
           >
-            <Send size={18} color={theme.onPrimary} />
+            <Send size={20} color={theme.onPrimary} strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={[styles.closed, { backgroundColor: theme.surface, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <Lock size={16} color={theme.textSecondary} />
-          <Text style={{ color: theme.textSecondary, flex: 1 }}>
+        <View
+          style={[styles.closed, { backgroundColor: theme.surface, borderColor: theme.border, marginBottom: Math.max(insets.bottom, 16) + 10 }]}
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+        >
+          <Lock size={18} color={theme.textSecondary} strokeWidth={2.2} />
+          <Text style={[styles.closedText, { color: theme.textSecondary }]}>
             {event.status === 'published' ? 'The chat opens when the event starts.' : 'The event is over. This chat is read-only.'}
           </Text>
         </View>
@@ -211,18 +252,58 @@ export default function EventChatScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { flex: 1, fontSize: 17, fontWeight: '700' },
-  list: { padding: 12, gap: 6, flexGrow: 1 },
+  round: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingBottom: 12, borderBottomWidth: 1 },
+  headerButton: { width: 44, height: 44, borderWidth: 1, marginRight: -2 },
+  title: { ...font('extrabold', 17), flex: 1 },
+  list: { paddingHorizontal: 12, paddingVertical: 16, gap: 8, flexGrow: 1 },
   bubbleRow: { flexDirection: 'row' },
   right: { justifyContent: 'flex-end' },
   left: { justifyContent: 'flex-start' },
-  bubble: { maxWidth: '78%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
-  image: { width: 200, height: 160, borderRadius: 12 },
-  empty: { textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, minHeight: 40, maxHeight: 120, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15 },
-  send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  tool: { width: 34, height: 40, alignItems: 'center', justifyContent: 'center' },
-  closed: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  bubble: { maxWidth: '76%', paddingHorizontal: 14, paddingVertical: 10 },
+  mine: { borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: 22, borderBottomRightRadius: 6 },
+  theirs: { borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: 6, borderBottomRightRadius: 22 },
+  mediaBubble: { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' },
+  image: { width: 200, height: 160 },
+  video: { borderRadius: 0, marginBottom: 0 },
+  text: { ...font('medium', 15, 21) },
+  missing: { ...font('medium', 13), fontStyle: 'italic', opacity: 0.75 },
+  empty: { ...font('medium', 13), textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 10 },
+  tool: { width: 46, height: 46, borderWidth: 1 },
+  inputPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 46,
+    paddingLeft: 16,
+    paddingRight: 8,
+    borderRadius: 23,
+    borderWidth: 1,
+  },
+  input: { ...font('medium', 15, 20), flex: 1, minWidth: 0, paddingTop: 12, paddingBottom: 12, maxHeight: 120 },
+  gif: { height: 30, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  gifText: { ...font('extrabold', 11) },
+  send: {
+    width: 46,
+    height: 46,
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  dimmed: { opacity: 0.5 },
+  closed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    marginHorizontal: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 22,
+    borderWidth: 1,
+  },
+  closedText: { ...font('semibold', 14, 19), flex: 1 },
 });

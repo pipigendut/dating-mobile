@@ -7,6 +7,7 @@ import { UserData } from '../../../shared/types/user';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { MasterItem } from '../../../services/api/master';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 
 interface StepLanguageProps {
   userData: UserData;
@@ -15,7 +16,7 @@ interface StepLanguageProps {
 }
 
 export default function StepLanguage({ userData, onNext, isSubmitting }: StepLanguageProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [language, setLanguage] = useState<MasterItem | undefined>(userData.languages?.[0]);
 
   const { languages } = useMasterStore();
@@ -43,7 +44,7 @@ export default function StepLanguage({ userData, onNext, isSubmitting }: StepLan
               style={[
                 styles.option,
                 { backgroundColor: colors.surface, borderColor: colors.border },
-                language?.id === lang.id && { borderColor: '#ef4444', backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fef2f2' }
+                language?.id === lang.id && { borderColor: colors.primary, backgroundColor: colors.primarySoft }
               ]}
             >
               <View style={styles.optionContent}>
@@ -57,8 +58,8 @@ export default function StepLanguage({ userData, onNext, isSubmitting }: StepLan
                 </Text>
               </View>
               {language?.id === lang.id && (
-                <View style={styles.checkCircle}>
-                  <Check size={16} color="white" strokeWidth={3} />
+                <View style={[styles.checkCircle, { backgroundColor: colors.primary }]}>
+                  <Check size={16} color={colors.white} strokeWidth={3} />
                 </View>
               )}
             </TouchableOpacity>
@@ -82,10 +83,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
   },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-  },
   optionsContainer: {
     gap: 12,
     marginBottom: 20,
@@ -98,10 +95,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 2,
   },
-  activeOption: {
-    borderColor: '#ef4444',
-    backgroundColor: '#fef2f2',
-  },
   optionContent: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -111,13 +104,11 @@ const styles = StyleSheet.create({
     fontSize: 28,
   },
   optionLabel: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...font('semibold', 16),
   },
   checkCircle: {
     width: 24,
     height: 24,
-    backgroundColor: '#ef4444',
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
@@ -129,7 +120,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   infoText: {
-    fontSize: 13,
+    ...font('regular', 13),
     textAlign: 'center',
   },
 });

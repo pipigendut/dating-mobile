@@ -1,4 +1,4 @@
-import { contrast, eventTheme, shade, textOn } from '../theme';
+import { alpha, contrast, eventTheme, shade, textOn } from '../theme';
 
 describe('contrast', () => {
   it('is 21 for black on white and 1 for a color on itself, in either order', () => {
@@ -41,6 +41,17 @@ describe('shade', () => {
   });
 });
 
+describe('alpha', () => {
+  it('turns a hex color into rgba at the given opacity', () => {
+    expect(alpha('#F59E0B', 0.16)).toBe('rgba(245,158,11,0.16)');
+    expect(alpha('111827', 0.6)).toBe('rgba(17,24,39,0.6)');
+  });
+
+  it('leaves something that is not a color alone', () => {
+    expect(alpha('red', 0.5)).toBe('red');
+  });
+});
+
 describe('eventTheme', () => {
   it('builds a light theme on a light secondary color', () => {
     const t = eventTheme('#E11D48', '#FDF2F8');
@@ -52,5 +63,17 @@ describe('eventTheme', () => {
     const t = eventTheme('#FACC15', '#0F172A');
     expect(t).toMatchObject({ onPrimary: '#111827', text: '#FFFFFF', isDark: true });
     expect(contrast(t.surface, '#FFFFFF')).toBeLessThan(contrast(t.background, '#FFFFFF'));
+  });
+
+  it('tints with the primary color and outlines in the onPrimary color', () => {
+    const t = eventTheme('#F59E0B', '#1E1B4B');
+    expect(t.primarySoft).toBe('rgba(245,158,11,0.16)');
+    expect(t.onPrimaryBorder).toBe('rgba(17,24,39,0.6)');
+  });
+
+  it('uses primary as text only where it reads, else the text color', () => {
+    expect(eventTheme('#F59E0B', '#1E1B4B').primaryText).toBe('#F59E0B');
+    expect(eventTheme('#FACC15', '#FFFFFF').primaryText).toBe('#111827');
+    expect(eventTheme('#2563EB', '#FFFFFF').primaryText).toBe('#2563EB');
   });
 });

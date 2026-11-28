@@ -7,6 +7,7 @@ import { UserData } from '../../../shared/types/user';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { MasterItem } from '../../../services/api/master';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 
 interface StepLookingForProps {
   userData: UserData;
@@ -14,7 +15,7 @@ interface StepLookingForProps {
 }
 
 export default function StepLookingFor({ userData, onNext }: StepLookingForProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [selected, setSelected] = useState<MasterItem | undefined>(userData.relationshipType);
 
   const { relationshipTypes: lookingForOptions } = useMasterStore();
@@ -42,7 +43,7 @@ export default function StepLookingFor({ userData, onNext }: StepLookingForProps
               style={[
                 styles.option,
                 { backgroundColor: colors.surface, borderColor: colors.border },
-                selected?.id === option.id && { borderColor: '#ef4444', backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fef2f2' }
+                selected?.id === option.id && { borderColor: colors.primary, backgroundColor: colors.primarySoft }
               ]}
             >
               <View style={styles.optionContent}>
@@ -56,17 +57,17 @@ export default function StepLookingFor({ userData, onNext }: StepLookingForProps
                 </Text>
               </View>
               {selected?.id === option.id && (
-                <View style={styles.checkCircle}>
-                  <Check size={16} color="white" strokeWidth={3} />
+                <View style={[styles.checkCircle, { backgroundColor: colors.primary }]}>
+                  <Check size={16} color={colors.white} strokeWidth={3} />
                 </View>
               )}
             </TouchableOpacity>
           ))}
         </View>
 
-        <View style={[styles.infoBox, { backgroundColor: isDark ? colors.surface : '#eff6ff', borderColor: isDark ? colors.border : '#bfdbfe' }]}>
-          <Text style={[styles.infoText, { color: isDark ? colors.textSecondary : '#1e40af' }]}>
-            <Text style={{ fontWeight: 'bold', color: isDark ? colors.text : '#1e40af' }}>Note:</Text> This will be shown on your profile and help you match with people who want the same things.
+        <View style={[styles.infoBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+            <Text style={[styles.infoStrong, { color: colors.text }]}>Note:</Text> This will be shown on your profile and help you match with people who want the same things.
           </Text>
         </View>
       </ScrollView>
@@ -85,11 +86,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
   },
-  subtitle: {
-    fontSize: 16,
-    color: '#6b7280',
-    textAlign: 'center',
-  },
   optionsContainer: {
     gap: 12,
     marginBottom: 20,
@@ -99,14 +95,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 18,
-    backgroundColor: 'white',
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#f3f4f6',
-  },
-  activeOption: {
-    borderColor: '#ef4444',
-    backgroundColor: '#fef2f2',
   },
   optionContent: {
     flexDirection: 'row',
@@ -117,32 +107,25 @@ const styles = StyleSheet.create({
     fontSize: 28,
   },
   optionLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
-  },
-  activeOptionLabel: {
-    color: '#111827',
+    ...font('semibold', 16),
   },
   checkCircle: {
     width: 24,
     height: 24,
-    backgroundColor: '#ef4444',
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   infoBox: {
-    backgroundColor: '#eff6ff',
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#bfdbfe',
     marginBottom: 20,
   },
+  infoStrong: {
+    ...font('bold', 13, 18),
+  },
   infoText: {
-    fontSize: 13,
-    color: '#1e40af',
-    lineHeight: 18,
+    ...font('regular', 13, 18),
   },
 });

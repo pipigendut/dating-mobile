@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, X, Star, ChevronLeft } from 'lucide-react-native';
+import { Camera, X, Star, ChevronLeft, Lock, Check } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Slider from '@react-native-community/slider';
@@ -15,15 +15,16 @@ import { useToastStore } from '../../../store/useToastStore';
 import { mapUserResponseToData } from '../../../utils/userMapper';
 import { compressImage } from '../../../shared/utils/imageCompressor';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
-import { ScreenWithHeader } from '../../../shared/components/layout/ScreenWithHeader';
+import { GlassButton } from '../../../shared/components/ui/Glass';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
+import { Colors, font, glass, radius } from '../../../shared/theme/theme';
 
 
 export default function EditProfileScreen() {
   const navigation = useNavigation();
   const queryClient = useQueryClient();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { userData, setUserData } = useUserStore();
   const { showToast } = useToastStore();
   const {
@@ -56,6 +57,7 @@ export default function EditProfileScreen() {
   const [photos, setPhotos] = useState<UserPhoto[]>(userData.photos || []);
   const [mainPhotoIndex, setMainPhotoIndex] = useState(userData.photos?.findIndex(p => p.isMain) || 0);
   const [uploading, setUploading] = useState(false);
+  const [gridWidth, setGridWidth] = useState(0);
 
   // Sync state if userData changes
   useEffect(() => {
@@ -235,166 +237,203 @@ export default function EditProfileScreen() {
     }
   };
 
+  const isSaving = updateProfileMutation.isPending || uploading;
+  const photoSize = gridWidth > 0 ? (gridWidth - PHOTO_GAP * 2) / 3 : 0;
+
   return (
     <ScreenLayout>
-      <ScreenWithHeader>
-        <View style={[styles.header]}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <ChevronLeft size={28} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Edit Profile</Text>
-          <TouchableOpacity onPress={handleSave} disabled={updateProfileMutation.isPending || uploading}>
-            {updateProfileMutation.isPending || uploading ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <Text style={[styles.saveText, { color: colors.primary }]}>Save</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      </ScreenWithHeader>
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={[styles.roundButton, { backgroundColor: colors.surface }]}
+          accessibilityRole="button"
+          accessibilityLabel="Back to profile"
+        >
+          <ChevronLeft size={24} color={colors.text} strokeWidth={2.6} />
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: colors.text }]} accessibilityRole="header">Edit Profile</Text>
+        <TouchableOpacity
+          onPress={handleSave}
+          disabled={isSaving}
+          style={styles.saveButton}
+          accessibilityRole="button"
+          accessibilityLabel="Save profile"
+          accessibilityState={{ disabled: isSaving, busy: isSaving }}
+        >
+          {isSaving ? (
+            <ActivityIndicator size="small" color={colors.primaryText} />
+          ) : (
+            <Text style={[styles.saveText, { color: colors.primaryText }]}>Save</Text>
+          )}
+        </TouchableOpacity>
+      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { backgroundColor: colors.background }]}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.scrollContent}
       >
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Photos</Text>
-          <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>Add at least 2 photos. Tap to set main.</Text>
-          <View style={styles.photoGrid}>
-            {photos.map((photo, index) => (
-              <TouchableOpacity
-                key={index}
-                style={[styles.photoBox, { backgroundColor: colors.surface }]}
-                onPress={() => setMainPhotoIndex(index)}
-              >
-                <Image source={getImageSource(photo.url)} style={styles.image} />
-                {mainPhotoIndex === index && (
-                  <View style={styles.mainBadge}>
-                    <Star size={10} color="white" fill="white" />
-                    <Text style={styles.mainBadgeText}>Main</Text>
-                  </View>
-                )}
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.titleBlock}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Photos</Text>
+            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>Add at least 2 photos. Tap to set main.</Text>
+          </View>
+          <View style={styles.photoGrid} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
+            {photoSize > 0 && photos.map((photo, index) => {
+              const isMain = mainPhotoIndex === index;
+              return (
                 <TouchableOpacity
-                  style={styles.removeBtn}
-                  onPress={() => removePhoto(index)}
+                  key={index}
+                  style={[styles.photoBox, { width: photoSize, backgroundColor: colors.surface2 }]}
+                  onPress={() => setMainPhotoIndex(index)}
+                  accessibilityRole="button"
+                  accessibilityLabel={isMain ? `Photo ${index + 1}, main` : `Photo ${index + 1}, tap to set as main`}
+                  accessibilityState={{ selected: isMain }}
                 >
-                  <X size={14} color="white" />
+                  <Image source={getImageSource(photo.url)} style={styles.image} />
+                  {isMain && (
+                    <>
+                      <View pointerEvents="none" style={[styles.mainOutline, { borderColor: colors.primary }]} />
+                      <View style={[styles.mainBadge, { backgroundColor: colors.primary }]}>
+                        <Star size={11} color={colors.white} fill={colors.white} />
+                        <Text style={[styles.mainBadgeText, { color: colors.white }]}>Main</Text>
+                      </View>
+                    </>
+                  )}
+                  <GlassButton
+                    size={26}
+                    style={styles.removeBtn}
+                    hitSlop={9}
+                    onPress={() => removePhoto(index)}
+                    accessibilityLabel={`Remove photo ${index + 1}`}
+                  >
+                    <X size={13} color={glass.content} strokeWidth={3} />
+                  </GlassButton>
                 </TouchableOpacity>
-              </TouchableOpacity>
-            ))}
-            {photos.length < 6 && (
-              <TouchableOpacity style={[styles.addPhotoBox, { borderColor: colors.border }]} onPress={showPhotoOptions}>
-                <Camera size={32} color={colors.textSecondary} />
+              );
+            })}
+            {photoSize > 0 && photos.length < 6 && (
+              <TouchableOpacity
+                style={[
+                  styles.photoBox,
+                  styles.addPhotoBox,
+                  { width: photoSize, borderColor: colors.textSecondary + '55', backgroundColor: colors.background },
+                ]}
+                onPress={showPhotoOptions}
+                accessibilityRole="button"
+                accessibilityLabel="Add photo"
+              >
+                <Camera size={24} color={colors.textSecondary} />
                 <Text style={[styles.addPhotoText, { color: colors.textSecondary }]}>Add Photo</Text>
               </TouchableOpacity>
             )}
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={[styles.label, { color: colors.text }]}>Gender</Text>
-          <View style={[styles.input, { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 15 }]}>
-            <Text style={{ color: colors.textSecondary, fontSize: 15 }}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Gender</Text>
+          <View style={styles.genderRow}>
+            <Text style={[styles.genderText, { color: colors.text }]}>
               {userData.gender?.name || 'Not specified'}
             </Text>
+            <Lock size={16} color={colors.textSecondary} accessibilityLabel="Can't be changed" />
           </View>
+        </View>
 
-          <Text style={[styles.label, { color: colors.text }]}>Name</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Name</Text>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.surface, color: colors.text }]}
+            style={[styles.input, inputColors(colors)]}
             value={name}
             onChangeText={setName}
             maxLength={15}
             placeholder="Your name"
             placeholderTextColor={colors.textSecondary}
+            accessibilityLabel="Name"
           />
+        </View>
 
-          <Text style={[styles.label, { color: colors.text }]}>About yourself</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>About yourself</Text>
           <TextInput
-            style={[styles.input, styles.textArea, { backgroundColor: colors.surface, color: colors.text }]}
+            style={[styles.input, styles.textArea, inputColors(colors)]}
             value={bio}
             onChangeText={setBio}
+            maxLength={500}
             placeholder="Tell us about yourself..."
             placeholderTextColor={colors.textSecondary}
             multiline
             numberOfLines={4}
+            accessibilityLabel="About yourself"
           />
           <Text style={[styles.counter, { color: colors.textSecondary }]}>{bio.length}/500</Text>
+        </View>
 
-          <Text style={[styles.label, { color: colors.text }]}>Looking for</Text>
-          <View style={styles.selectionList}>
-            {relationshipTypeOptions.map((option: MasterItem) => (
-              <TouchableOpacity
-                key={option.id}
-                onPress={() => toggleRelationshipType(option.id)}
-                style={[
-                  styles.selectionButton,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                  relationshipType.includes(option.id) && { borderColor: colors.primary, backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fff1f2' }
-                ]}
-              >
-                <Text style={[
-                  styles.selectionButtonText,
-                  { color: colors.text },
-                  relationshipType.includes(option.id) && { color: colors.primary }
-                ]}>
-                  {option.icon ? `${option.icon} ` : ''}{option.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <Text style={[styles.label, { color: colors.text }]}>Interested in</Text>
-          <View style={styles.selectionList}>
-            {interestedInOptions.map((option: MasterItem) => (
-              <TouchableOpacity
-                key={option.id}
-                onPress={() => toggleInterestedIn(option.id)}
-                style={[
-                  styles.selectionButton,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                  interestedIn.includes(option.id) && { borderColor: colors.primary, backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fff1f2' }
-                ]}
-              >
-                <Text style={[
-                  styles.selectionButtonText,
-                  { color: colors.text },
-                  interestedIn.includes(option.id) && { color: colors.primary }
-                ]}>
-                  {option.icon ? `${option.icon} ` : ''}{option.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <Text style={[styles.label, { color: colors.text }]}>Languages I speak</Text>
-          <View style={styles.selectionList}>
-            {languagesOptions.map((option: MasterItem) => (
-              <TouchableOpacity
-                key={option.id}
-                onPress={() => toggleLanguage(option.id)}
-                style={[
-                  styles.selectionButton,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                  languages.includes(option.id) && { borderColor: colors.primary, backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fff1f2' }
-                ]}
-              >
-                <View style={styles.languageRow}>
-                  <Text style={styles.flagEmoji}>{option.icon}</Text>
-                  <Text style={[
-                    styles.selectionButtonText,
-                    { color: colors.text },
-                    languages.includes(option.id) && { color: colors.primary }
-                  ]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Looking for</Text>
+          <View style={styles.selectionList} accessibilityRole="radiogroup">
+            {relationshipTypeOptions.map((option: MasterItem) => {
+              const selected = relationshipType.includes(option.id);
+              return (
+                <TouchableOpacity
+                  key={option.id}
+                  onPress={() => toggleRelationshipType(option.id)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  style={[
+                    styles.selectionRow,
+                    { backgroundColor: colors.surface2, borderColor: colors.border },
+                    selected && { borderColor: colors.primary, backgroundColor: colors.primarySoft, borderWidth: 1.5 },
+                  ]}
+                >
+                  {!!option.icon && <Text style={styles.rowEmoji}>{option.icon}</Text>}
+                  <Text style={[styles.rowText, { color: colors.text }, selected && styles.selectedText]}>
                     {option.name}
                   </Text>
-                </View>
-              </TouchableOpacity>
+                  {selected && (
+                    <View style={[styles.checkDot, { backgroundColor: colors.primary }]}>
+                      <Check size={13} color={colors.white} strokeWidth={3.4} />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Interested in</Text>
+          <View style={styles.chips}>
+            {interestedInOptions.map((option: MasterItem) => (
+              <Chip
+                key={option.id}
+                option={option}
+                selected={interestedIn.includes(option.id)}
+                onPress={() => toggleInterestedIn(option.id)}
+                colors={colors}
+              />
             ))}
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={[styles.label, { color: colors.text }]}>Height: {height} cm</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Languages I speak</Text>
+          <View style={styles.chips}>
+            {languagesOptions.map((option: MasterItem) => (
+              <Chip
+                key={option.id}
+                option={option}
+                selected={languages.includes(option.id)}
+                onPress={() => toggleLanguage(option.id)}
+                colors={colors}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Height: <Text style={{ color: colors.text }}>{height} cm</Text>
+          </Text>
           <Slider
             style={styles.slider}
             minimumValue={0}
@@ -403,8 +442,9 @@ export default function EditProfileScreen() {
             value={height}
             onValueChange={setHeight}
             minimumTrackTintColor={colors.primary}
-            maximumTrackTintColor={colors.border}
+            maximumTrackTintColor={colors.surface2}
             thumbTintColor={colors.primary}
+            accessibilityLabel="Height"
           />
           <View style={styles.rangeLabels}>
             <Text style={[styles.rangeText, { color: colors.textSecondary }]}>0 cm</Text>
@@ -412,27 +452,19 @@ export default function EditProfileScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={[styles.label, { color: colors.text }]}>Your interests (Select up to 5)</Text>
-          <View style={styles.interestsGrid}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Your interests <Text style={styles.labelNote}>(Select up to 5)</Text>
+          </Text>
+          <View style={styles.chips}>
             {interestsOptions.map((option: MasterItem) => (
-              <TouchableOpacity
+              <Chip
                 key={option.id}
+                option={option}
+                selected={interests.includes(option.id)}
                 onPress={() => toggleInterest(option.id)}
-                style={[
-                  styles.interestChip,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                  interests.includes(option.id) && { borderColor: colors.primary, backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fef2f2' }
-                ]}
-              >
-                <Text style={[
-                  styles.interestText,
-                  { color: colors.text },
-                  interests.includes(option.id) && { color: colors.primary, fontWeight: 'bold' }
-                ]}>
-                  {option.icon ? `${option.icon} ` : ''}{option.name}
-                </Text>
-              </TouchableOpacity>
+                colors={colors}
+              />
             ))}
           </View>
         </View>
@@ -441,163 +473,238 @@ export default function EditProfileScreen() {
   );
 }
 
+const PHOTO_GAP = 8;
+
+const inputColors = (colors: Colors) => ({
+  backgroundColor: colors.surface2,
+  borderColor: colors.border,
+  color: colors.text,
+});
+
+function Chip({ option, selected, onPress, colors }: {
+  option: MasterItem;
+  selected: boolean;
+  onPress: () => void;
+  colors: Colors;
+}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      hitSlop={{ top: 3, bottom: 3 }}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={[
+        styles.chip,
+        { backgroundColor: colors.surface2, borderColor: colors.border },
+        selected && { borderColor: colors.primary, backgroundColor: colors.primarySoft, borderWidth: 1.5 },
+      ]}
+    >
+      {!!option.icon && <Text style={styles.chipEmoji}>{option.icon}</Text>}
+      <Text style={[styles.chipText, { color: selected ? colors.primaryText : colors.text }, selected && styles.selectedChipText]}>
+        {option.name}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
   header: {
-    height: 56,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    gap: 10,
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+  },
+  roundButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    ...font('extrabold', 17),
+    flex: 1,
+    textAlign: 'center',
+  },
+  saveButton: {
+    width: 56,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   saveText: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    ...font('extrabold', 16),
   },
   scrollContent: {
-    padding: 20,
+    paddingTop: 16,
+    paddingHorizontal: 10,
+    paddingBottom: 40,
+    gap: 10,
   },
-  section: {
-    marginBottom: 30,
+  card: {
+    borderWidth: 1,
+    borderRadius: radius.section,
+    padding: 16,
+    gap: 12,
+  },
+  titleBlock: {
+    gap: 2,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 4,
+    ...font('extrabold', 18),
   },
   sectionSubtitle: {
-    fontSize: 13,
-    marginBottom: 16,
+    ...font('regular', 13),
+  },
+  label: {
+    ...font('bold', 12),
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  labelNote: {
+    ...font('semibold', 12),
+    letterSpacing: 0,
+    textTransform: 'none',
   },
   photoGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: PHOTO_GAP,
   },
   photoBox: {
-    width: '31%',
-    aspectRatio: 3 / 4,
-    borderRadius: 12,
+    height: 146,
+    borderRadius: 18,
     overflow: 'hidden',
   },
   addPhotoBox: {
-    width: '31%',
-    height: 140,
-    aspectRatio: 3 / 4,
-    borderRadius: 12,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 6,
   },
   addPhotoText: {
-    fontSize: 10,
-    marginTop: 4,
-    fontWeight: 'bold',
+    ...font('bold', 12),
   },
   image: {
     width: '100%',
     height: '100%',
   },
+  mainOutline: {
+    ...StyleSheet.absoluteFillObject,
+    borderWidth: 2,
+    borderRadius: 18,
+  },
   mainBadge: {
     position: 'absolute',
-    top: 6,
-    left: 6,
+    left: 7,
+    bottom: 7,
+    height: 24,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ef4444',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 10,
-    gap: 2,
+    gap: 4,
+    borderRadius: radius.pill,
   },
   mainBadgeText: {
-    color: 'white',
-    fontSize: 8,
-    fontWeight: 'bold',
+    ...font('extrabold', 11),
   },
   removeBtn: {
     position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 20,
-    height: 20,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    top: 7,
+    right: 7,
   },
-  label: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 8,
+  genderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  genderText: {
+    ...font('bold', 16),
   },
   input: {
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 15,
-    marginBottom: 5,
+    ...font('semibold', 15),
+    height: 48,
+    borderWidth: 1,
+    borderRadius: radius.control,
+    paddingHorizontal: 14,
   },
   textArea: {
-    height: 120,
+    height: 108,
+    paddingTop: 12,
+    paddingBottom: 12,
+    lineHeight: 22,
     textAlignVertical: 'top',
   },
   counter: {
-    fontSize: 11,
-    textAlign: 'right',
-    marginBottom: 10,
+    ...font('semibold', 12),
+    alignSelf: 'flex-end',
+    marginTop: -4,
+  },
+  selectionList: {
+    gap: 8,
+  },
+  selectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    height: 50,
+    paddingHorizontal: 14,
+    borderRadius: radius.control,
+    borderWidth: 1,
+  },
+  rowEmoji: {
+    fontSize: 20,
+  },
+  rowText: {
+    ...font('semibold', 15),
+    flex: 1,
+  },
+  selectedText: {
+    ...font('extrabold', 15),
+  },
+  checkDot: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    height: 38,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
+  chipEmoji: {
+    fontSize: 14,
+  },
+  chipText: {
+    ...font('semibold', 14),
+  },
+  selectedChipText: {
+    ...font('extrabold', 14),
   },
   slider: {
     width: '100%',
-    height: 40,
+    height: 28,
   },
   rangeLabels: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   rangeText: {
-    fontSize: 11,
-  },
-  interestsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  interestChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  interestText: {
-    fontSize: 13,
-  },
-  selectionList: {
-    gap: 12,
-    marginBottom: 20,
-  },
-  selectionButton: {
-    width: '100%',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectionButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  languageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  flagEmoji: {
-    fontSize: 20,
+    ...font('semibold', 12),
   },
 });

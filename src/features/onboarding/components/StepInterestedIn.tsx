@@ -7,6 +7,7 @@ import { UserData } from '../../../shared/types/user';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { MasterItem } from '../../../services/api/master';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 
 interface StepInterestedInProps {
   userData: UserData;
@@ -14,7 +15,7 @@ interface StepInterestedInProps {
 }
 
 export default function StepInterestedIn({ userData, onNext }: StepInterestedInProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [interestedIn, setInterestedIn] = useState<MasterItem[]>(
     userData.interestedGenders || []
   );
@@ -56,7 +57,7 @@ export default function StepInterestedIn({ userData, onNext }: StepInterestedInP
               style={[
                 styles.option,
                 { backgroundColor: colors.surface, borderColor: colors.border },
-                isSelected && { borderColor: '#ef4444', backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fef2f2' }
+                isSelected && { borderColor: colors.primary, backgroundColor: colors.primarySoft }
               ]}
             >
               <View style={styles.optionContent}>
@@ -70,8 +71,8 @@ export default function StepInterestedIn({ userData, onNext }: StepInterestedInP
                 </Text>
               </View>
               {isSelected && (
-                <View style={styles.checkCircle}>
-                  <Check size={16} color="white" strokeWidth={3} />
+                <View style={[styles.checkCircle, { backgroundColor: colors.primary }]}>
+                  <Check size={16} color={colors.white} strokeWidth={3} />
                 </View>
               )}
             </TouchableOpacity>
@@ -94,11 +95,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
   },
-  subtitle: {
-    fontSize: 16,
-    color: '#6b7280',
-    textAlign: 'center',
-  },
   optionsContainer: {
     flex: 1,
     marginTop: 20,
@@ -112,14 +108,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 2,
   },
-  activeOption: {
-    borderColor: '#ef4444',
-    backgroundColor: '#fef2f2',
-  },
-  disabledOption: {
-    opacity: 0.5,
-    backgroundColor: '#f9fafb',
-  },
   optionContent: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -129,13 +117,11 @@ const styles = StyleSheet.create({
     fontSize: 32,
   },
   optionLabel: {
-    fontSize: 18,
-    fontWeight: '600',
+    ...font('semibold', 18),
   },
   checkCircle: {
     width: 24,
     height: 24,
-    backgroundColor: '#ef4444',
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',

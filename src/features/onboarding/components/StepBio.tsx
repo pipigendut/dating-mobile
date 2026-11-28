@@ -5,6 +5,7 @@ import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
 import { UserData } from '../../../shared/types/user';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font } from '../../../shared/theme/theme';
 
 interface StepBioProps {
   userData: UserData;
@@ -12,7 +13,7 @@ interface StepBioProps {
 }
 
 export default function StepBio({ userData, onNext }: StepBioProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [bio, setBio] = useState(userData.bio || '');
   const maxLength = 500;
 
@@ -45,14 +46,14 @@ export default function StepBio({ userData, onNext }: StepBioProps) {
             onChangeText={(text) => setBio(text.slice(0, maxLength))}
           />
           <View style={styles.counterRow}>
-            <Text style={styles.hint}>Make it interesting and authentic!</Text>
-            <Text style={styles.counter}>{bio.length}/{maxLength}</Text>
+            <Text style={[styles.hint, { color: colors.textSecondary }]}>Make it interesting and authentic!</Text>
+            <Text style={[styles.counter, { color: colors.textSecondary }]}>{bio.length}/{maxLength}</Text>
           </View>
         </View>
 
-        <View style={[styles.tipBox, { backgroundColor: isDark ? colors.surface : '#fffbeb', borderColor: isDark ? colors.border : '#fde68a' }]}>
-          <Text style={[styles.tipText, { color: isDark ? colors.textSecondary : '#92400e' }]}>
-            <Text style={{ fontWeight: 'bold', color: isDark ? colors.text : '#92400e' }}>Tip:</Text> Mention your hobbies, favorite activities, or what makes you unique. Be yourself!
+        <View style={[styles.tipBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.tipText, { color: colors.textSecondary }]}>
+            <Text style={[styles.tipTitle, { color: colors.text }]}>Tip:</Text> Mention your hobbies, favorite activities, or what makes you unique. Be yourself!
           </Text>
         </View>
       </ScrollView>
@@ -67,18 +68,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
   },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-  },
   inputContainer: {
     flex: 1,
     marginTop: 30,
     marginBottom: 20,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...font('semibold', 14),
     marginBottom: 8,
   },
   input: {
@@ -86,7 +82,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     padding: 16,
-    fontSize: 16,
+    ...font('regular', 16),
   },
   counterRow: {
     flexDirection: 'row',
@@ -94,12 +90,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   hint: {
-    fontSize: 12,
-    color: '#9ca3af',
+    ...font('regular', 12),
   },
   counter: {
-    fontSize: 12,
-    color: '#9ca3af',
+    ...font('regular', 12),
   },
   tipBox: {
     padding: 12,
@@ -108,7 +102,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   tipText: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...font('regular', 13, 18),
+  },
+  tipTitle: {
+    ...font('bold', 13, 18),
   },
 });

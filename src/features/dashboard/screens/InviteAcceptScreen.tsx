@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
-import { Users, CheckCircle2, XCircle, ChevronLeft } from 'lucide-react-native';
+import { Users, Check, XCircle, ChevronLeft } from 'lucide-react-native';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { font, radius } from '../../../shared/theme/theme';
 import { useUserStore } from '../../../store/useUserStore';
 import { useGroupStore } from '../../../store/useGroupStore';
 import { groupService, ValidateInviteResponse } from '../../../services/api/group';
@@ -74,6 +75,19 @@ export default function InviteAcceptScreen() {
     }
   };
 
+  const backButton = (
+    <View style={styles.header}>
+      <TouchableOpacity
+        style={[styles.roundButton, { backgroundColor: colors.surface }]}
+        onPress={() => navigation.goBack()}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+      >
+        <ChevronLeft color={colors.text} size={24} strokeWidth={2.6} />
+      </TouchableOpacity>
+    </View>
+  );
+
   if (isLoading) {
     return (
       <ScreenLayout>
@@ -88,21 +102,24 @@ export default function InviteAcceptScreen() {
   if (error) {
     return (
       <ScreenLayout>
-        <View style={styles.container}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <ChevronLeft color={colors.text} size={28} />
-          </TouchableOpacity>
-          <View style={styles.content}>
-            <XCircle size={80} color="#ef4444" strokeWidth={1.5} />
-            <Text style={[styles.title, { color: colors.text }]}>Oops!</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{error}</Text>
-            <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: colors.primary }]}
-              onPress={() => navigation.navigate('Main')}
-            >
-              <Text style={styles.actionBtnText}>Go to Home</Text>
-            </TouchableOpacity>
+        {backButton}
+        <View style={styles.content}>
+          <View style={[styles.iconHalo, { backgroundColor: colors.primarySoft }]}>
+            <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+              <XCircle size={54} color={colors.primaryText} strokeWidth={1.9} />
+            </View>
           </View>
+          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Oops!</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{error}</Text>
+        </View>
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={[styles.primaryButton, styles.redShadow, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
+            onPress={() => navigation.navigate('Main')}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.primaryButtonText, { color: colors.white }]}>Go to Home</Text>
+          </TouchableOpacity>
         </View>
       </ScreenLayout>
     );
@@ -110,172 +127,182 @@ export default function InviteAcceptScreen() {
 
   return (
     <ScreenLayout>
-      <View style={styles.container}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <ChevronLeft color={colors.text} size={28} />
+      {backButton}
+
+      <View style={styles.content}>
+        <View style={[styles.iconHalo, { backgroundColor: colors.primarySoft }]}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+            <Users size={54} color={colors.primaryText} strokeWidth={1.9} />
+          </View>
+        </View>
+
+        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Double Date Invite!</Text>
+
+        <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+            You have been invited to join the group:
+          </Text>
+          <Text style={[styles.groupName, { color: colors.primaryText }]}>{inviteData?.group_name}</Text>
+        </View>
+
+        <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>
+          By joining this group, you will be able to swipe together with your friend. You can only be in one group at a time.
+        </Text>
+      </View>
+
+      <View style={styles.actions}>
+        {isAlreadyInThisGroup && (
+          <Text style={[styles.ownerMessage, { color: colors.textSecondary }]}>
+            You are already a member of this group.
+          </Text>
+        )}
+
+        <TouchableOpacity
+          style={[
+            styles.primaryButton,
+            isAlreadyInThisGroup
+              ? { backgroundColor: colors.surface2, borderColor: colors.border, borderWidth: 1 }
+              : [styles.redShadow, { backgroundColor: colors.primary, shadowColor: colors.primary }],
+          ]}
+          onPress={handleAccept}
+          disabled={isAccepting || isAlreadyInThisGroup}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isAccepting || isAlreadyInThisGroup, busy: isAccepting }}
+        >
+          {isAccepting ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <>
+              <Check color={isAlreadyInThisGroup ? colors.textSecondary : colors.white} size={20} strokeWidth={2.8} />
+              <Text style={[styles.primaryButtonText, { color: isAlreadyInThisGroup ? colors.textSecondary : colors.white }]}>
+                {isAlreadyInThisGroup ? 'Your Group' : 'Accept & Join Group'}
+              </Text>
+            </>
+          )}
         </TouchableOpacity>
 
-        <View style={styles.content}>
-          <View style={[styles.iconContainer, { backgroundColor: colors.primary + '15' }]}>
-            <Users size={60} color={colors.primary} strokeWidth={1.5} />
-          </View>
-
-          <Text style={[styles.title, { color: colors.text }]}>Double Date Invite!</Text>
-
-          <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-              You have been invited to join the group:
-            </Text>
-            <Text style={[styles.groupName, { color: colors.primary }]}>{inviteData?.group_name}</Text>
-          </View>
-
-          <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>
-            By joining this group, you will be able to swipe together with your friend. You can only be in one group at a time.
-          </Text>
-
-          <TouchableOpacity
-            style={[
-              styles.actionBtn,
-              { backgroundColor: isAlreadyInThisGroup ? colors.textSecondary : colors.primary }
-            ]}
-            onPress={handleAccept}
-            disabled={isAccepting || isAlreadyInThisGroup}
-          >
-            {isAccepting ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <>
-                <CheckCircle2 color="white" size={20} />
-                <Text style={styles.actionBtnText}>
-                  {isAlreadyInThisGroup ? 'Your Group' : 'Accept & Join Group'}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-
-          {isAlreadyInThisGroup && (
-            <Text style={[styles.ownerMessage, { color: colors.textSecondary }]}>
-              You are already a member of this group.
-            </Text>
-          )}
-
-          <TouchableOpacity
-            style={styles.secondaryBtn}
-            onPress={() => navigation.navigate('Main')}
-            disabled={isAccepting}
-          >
-            <Text style={[styles.secondaryBtnText, { color: colors.textSecondary }]}>Maybe later</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => navigation.navigate('Main')}
+          disabled={isAccepting}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.secondaryButtonText, { color: colors.textSecondary }]}>Maybe later</Text>
+        </TouchableOpacity>
       </View>
     </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-  },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   loadingText: {
+    ...font('semibold', 15),
     marginTop: 16,
-    fontSize: 16,
   },
-  backBtn: {
-    marginTop: 10,
-    marginLeft: -10,
+  header: {
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
+  },
+  roundButton: {
     width: 44,
     height: 44,
-    justifyContent: 'center',
+    borderRadius: radius.pill,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 40,
+    gap: 24,
+    paddingTop: 70,
+    paddingHorizontal: 20,
   },
-  iconContainer: {
+  iconHalo: {
+    width: 148,
+    height: 148,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconCircle: {
     width: 120,
     height: 120,
-    borderRadius: 60,
-    justifyContent: 'center',
+    borderRadius: radius.pill,
     alignItems: 'center',
-    marginBottom: 32,
+    justifyContent: 'center',
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 12,
+    ...font('extrabold', 28, 34),
+    letterSpacing: -0.5,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 16,
+    ...font('regular', 15, 22),
     textAlign: 'center',
-    marginBottom: 32,
-    lineHeight: 24,
   },
   infoCard: {
-    width: '100%',
-    padding: 20,
-    borderRadius: 20,
+    alignSelf: 'stretch',
+    paddingVertical: 20,
+    paddingHorizontal: 18,
+    borderRadius: radius.section,
     borderWidth: 1,
     alignItems: 'center',
-    marginBottom: 24,
+    gap: 8,
   },
   infoText: {
-    fontSize: 16,
+    ...font('regular', 14),
     textAlign: 'center',
-    marginBottom: 8,
   },
   groupName: {
-    fontSize: 22,
-    fontWeight: 'bold',
+    ...font('extrabold', 22, 28),
+    letterSpacing: -0.3,
     textAlign: 'center',
   },
   disclaimer: {
-    fontSize: 14,
+    ...font('regular', 13, 20),
     textAlign: 'center',
-    marginBottom: 40,
+    paddingHorizontal: 6,
+  },
+  actions: {
     paddingHorizontal: 20,
-    lineHeight: 20,
+    paddingBottom: 22,
+    gap: 6,
   },
   ownerMessage: {
-    marginTop: 12,
-    fontSize: 14,
+    ...font('semibold', 13),
     textAlign: 'center',
-    fontStyle: 'italic',
+    marginBottom: 6,
   },
-  actionBtn: {
-    width: '100%',
-    height: 56,
-    borderRadius: 28,
+  primaryButton: {
+    height: 54,
+    borderRadius: radius.pill,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 10,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    gap: 8,
+    paddingHorizontal: 20,
   },
-  actionBtnText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: '700',
+  redShadow: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 20,
+    elevation: 6,
   },
-  secondaryBtn: {
-    marginTop: 20,
-    padding: 10,
+  primaryButtonText: {
+    ...font('extrabold', 15),
   },
-  secondaryBtnText: {
-    fontSize: 16,
-    fontWeight: '600',
+  secondaryButton: {
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryButtonText: {
+    ...font('bold', 15),
   },
 });
