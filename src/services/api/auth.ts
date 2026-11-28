@@ -1,5 +1,22 @@
 import apiClient from '../../lib/api';
 import { getDeviceId, getDeviceInfo } from '../../utils/device';
+import { currentPushToken } from '../notifications/pushToken';
+
+/**
+ * The device a sign-in or registration happens on, with its push token when
+ * notifications are allowed, so push works from the first moment.
+ */
+async function signInDevice() {
+  const [device, fcmToken] = await Promise.all([getDeviceInfo(), currentPushToken()]);
+  return {
+    device_id: device.deviceId,
+    device_name: device.deviceName,
+    device_model: device.deviceModel,
+    os_version: device.osVersion,
+    app_version: device.appVersion,
+    ...(fcmToken ? { fcm_token: fcmToken } : {}),
+  };
+}
 import { MasterItem } from '../../shared/types/user';
 
 export interface AuthUserResponse {
@@ -94,15 +111,8 @@ export const authService = {
    * Login via Email
    */
   login: async (data: LoginData): Promise<AuthResponse> => {
-    const device = await getDeviceInfo();
     const response = await apiClient.post('/auth/login', {
-      ...data, device: {
-        device_id: device.deviceId,
-        device_name: device.deviceName,
-        device_model: device.deviceModel,
-        os_version: device.osVersion,
-        app_version: device.appVersion,
-      }
+      ...data, device: await signInDevice()
     });
     return response.data;
   },
@@ -111,15 +121,8 @@ export const authService = {
    * Register via Email
    */
   register: async (data: RegisterData): Promise<AuthResponse> => {
-    const device = await getDeviceInfo();
     const response = await apiClient.post('/auth/register', {
-      ...data, device: {
-        device_id: device.deviceId,
-        device_name: device.deviceName,
-        device_model: device.deviceModel,
-        os_version: device.osVersion,
-        app_version: device.appVersion,
-      }
+      ...data, device: await signInDevice()
     });
     return response.data;
   },
@@ -128,15 +131,8 @@ export const authService = {
    * Google OAuth Login
    */
   googleLogin: async (data: GoogleLoginData): Promise<AuthResponse> => {
-    const device = await getDeviceInfo();
     const response = await apiClient.post('/auth/google', {
-      ...data, device: {
-        device_id: device.deviceId,
-        device_name: device.deviceName,
-        device_model: device.deviceModel,
-        os_version: device.osVersion,
-        app_version: device.appVersion,
-      }
+      ...data, device: await signInDevice()
     });
     return response.data;
   },
