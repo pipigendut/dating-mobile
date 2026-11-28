@@ -8,7 +8,10 @@ import { useEventContext } from '../EventThemeContext';
 import PersonAvatar from './PersonAvatar';
 import { rankingRows } from '../ranking';
 
-/** The frozen ranking of an ended event: the top 10, with your own place highlighted. */
+/**
+ * The frozen ranking of an ended event: the top 10, with your own place
+ * highlighted. Participants see the like counts of the first two places only.
+ */
 export default function EventRanking() {
   const { event, theme } = useEventContext();
   const { data, isLoading } = useEventResults(event.id, event.status === 'ended');
@@ -16,11 +19,12 @@ export default function EventRanking() {
 
   const row = (r: EventResult, mine: boolean) => {
     const fg = mine ? theme.onPrimary : theme.text;
+    const likes = r.likes === null ? null : `${r.likes} ${r.likes === 1 ? 'like' : 'likes'}`;
     return (
       <View
         style={[styles.row, mine && { backgroundColor: theme.primary }]}
         accessible
-        accessibilityLabel={`Rank ${r.rank}, ${mine ? 'you' : r.person.name}, ${r.likes} ${r.likes === 1 ? 'like' : 'likes'}`}
+        accessibilityLabel={[`Rank ${r.rank}`, mine ? 'you' : r.person.name, likes].filter(Boolean).join(', ')}
       >
         <Text style={[styles.rank, { color: fg }]}>#{r.rank}</Text>
         <View style={[styles.avatar, mine && { borderColor: theme.onPrimary }]}>
@@ -29,9 +33,11 @@ export default function EventRanking() {
         <Text style={[styles.name, mine && styles.mineName, { color: fg }]} numberOfLines={1}>
           {mine ? 'You' : r.person.name}
         </Text>
-        <Text style={[styles.likes, mine && styles.mineLikes, { color: mine ? theme.onPrimary : theme.textSecondary }]}>
-          {r.likes} {r.likes === 1 ? 'like' : 'likes'}
-        </Text>
+        {likes && (
+          <Text style={[styles.likes, mine && styles.mineLikes, { color: mine ? theme.onPrimary : theme.textSecondary }]}>
+            {likes}
+          </Text>
+        )}
       </View>
     );
   };

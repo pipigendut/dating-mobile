@@ -159,7 +159,8 @@ export interface EventComment {
 
 export interface EventResult {
   rank: number;
-  likes: number;
+  /** Null for a place whose count the viewer does not see (participants see the first two). */
+  likes: number | null;
   person: EventPersonCard;
 }
 
