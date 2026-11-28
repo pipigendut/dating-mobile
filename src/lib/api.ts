@@ -3,18 +3,9 @@ import { storage } from './storage';
 import { authEvents } from '../utils/authEvents';
 import { wsEvents } from '../utils/wsEvents';
 import { clientHeaders, getDeviceId } from '../utils/device';
+import { required } from './env';
 
 export const API_VERSION = 'v1';
-/**
- * A value from .env. The build must set it: a missing one stops
- * the app at start with its name, rather than talking to the wrong server.
- * (Expo inlines process.env.EXPO_PUBLIC_* only when written out in full, so
- * each is read by name below.)
- */
-function required(name: string, value: string | undefined): string {
-  if (!value) throw new Error(`${name} is not set: add it to .env (see .env.example)`);
-  return value;
-}
 
 export const BASE_URL = required('EXPO_PUBLIC_API_URL', process.env.EXPO_PUBLIC_API_URL);
 const BASIC_AUTH_USER = required('EXPO_PUBLIC_BASIC_AUTH_USER', process.env.EXPO_PUBLIC_BASIC_AUTH_USER);

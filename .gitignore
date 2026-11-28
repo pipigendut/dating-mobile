@@ -46,3 +46,6 @@ yarn-error.*
 # Firebase
 google-services*.json
 GoogleService-Info*.plist
+
+# written by scripts/write-well-known.js
+/public/.well-known/

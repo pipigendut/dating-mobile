@@ -13,7 +13,7 @@ import { useTheme } from '../shared/hooks/useTheme';
 import NotificationHandler from '../shared/components/NotificationHandler';
 import ReportSheet from '../shared/components/ReportSheet';
 import FloatingEventButton from '../features/events/components/FloatingEventButton';
-import EventLinkHandler from '../features/events/components/EventLinkHandler';
+import LinkHandler from './LinkHandler';
 import {
   useFonts,
   PlusJakartaSans_400Regular,
@@ -34,31 +34,6 @@ const queryClient = new QueryClient({
   },
 });
 
-// Deep linking configuration
-const linking: any = {
-  prefixes: [
-    'swipee://',
-  ],
-  config: {
-    screens: {
-      Auth: {
-        screens: {
-          // Allow deeplinks to be queued even if not logged in
-        },
-      },
-      Main: {
-        path: 'main',
-        screens: {
-          Swipe: 'swipe',
-        },
-      },
-      // Maps swipee://invite/XYZ to InviteAccept screen with {token: 'XYZ'}
-      InviteAccept: 'invite/:token',
-      GroupManagement: 'group-management',
-    },
-  },
-};
-
 // Inner component so useTheme() can access the theme store (must be inside SafeAreaProvider)
 function ThemedNavigationContainer() {
   const { colors, isDark } = useTheme();
@@ -75,11 +50,11 @@ function ThemedNavigationContainer() {
   };
 
   return (
-    <NavigationContainer theme={navTheme} linking={linking}>
+    <NavigationContainer theme={navTheme}>
       <AppNavigator />
       <NotificationHandler />
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <EventLinkHandler />
+      <LinkHandler />
       <FloatingEventButton />
       <ReportSheet />
       <ToastContainer />

@@ -1,7 +1,14 @@
 import 'dotenv/config';
 import fs from 'fs';
 
+const { APP_IDS, APP_LINK_PATHS } = require('./app-identity');
+
 const APP_ENV = process.env.APP_ENV || 'development';
+
+if (!process.env.EXPO_PUBLIC_WEB_URL) {
+  throw new Error('EXPO_PUBLIC_WEB_URL is not set: add it to .env (see .env.example)');
+}
+const WEB_HOST = new URL(process.env.EXPO_PUBLIC_WEB_URL).host;
 
 export default ({ config }) => ({
   ...config,
@@ -24,7 +31,8 @@ export default ({ config }) => ({
     backgroundColor: "#df2c2c"
   },
   ios: {
-    bundleIdentifier: APP_ENV === 'production' ? "com.swipee.app" : "com.swipee.app.dev",
+    bundleIdentifier: APP_IDS.ios[APP_ENV],
+    associatedDomains: [`applinks:${WEB_HOST}`],
     googleServicesFile: fs.existsSync(APP_ENV === 'production' ? "./GoogleService-Info-prod.plist" : "./GoogleService-Info-dev.plist")
       ? (APP_ENV === 'production' ? "./GoogleService-Info-prod.plist" : "./GoogleService-Info-dev.plist")
       : undefined,
@@ -34,7 +42,7 @@ export default ({ config }) => ({
     }
   },
   android: {
-    package: APP_ENV === 'production' ? "com.swipee" : "com.swipee.dev",
+    package: APP_IDS.android[APP_ENV],
     googleServicesFile: fs.existsSync(APP_ENV === 'production' ? "./google-services-prod.json" : "./google-services-dev.json")
       ? (APP_ENV === 'production' ? "./google-services-prod.json" : "./google-services-dev.json")
       : undefined,
@@ -51,13 +59,19 @@ export default ({ config }) => ({
     ],
     intentFilters: [
       {
+        // https links on the web app's domain open the app (App Links).
         action: "VIEW",
         autoVerify: true,
-        data: [
-          {
-            scheme: "swipee"
-          }
-        ],
+        data: APP_LINK_PATHS.map((p) =>
+          p.endsWith('/*')
+            ? { scheme: "https", host: WEB_HOST, pathPrefix: p.slice(0, -1) }
+            : { scheme: "https", host: WEB_HOST, path: p }
+        ),
+        category: ["BROWSABLE", "DEFAULT"]
+      },
+      {
+        action: "VIEW",
+        data: [{ scheme: "swipee" }],
         category: ["BROWSABLE", "DEFAULT"]
       }
     ]

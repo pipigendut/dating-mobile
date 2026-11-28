@@ -10,7 +10,7 @@ import { apiMessage, useAcceptInviteLink, useInviteLinkPreview } from '../../../
 import EventCard from '../components/EventCard';
 import { eventTheme } from '../theme';
 
-/** An invite link (swipee://event-invite/<token>): the event, then Join. */
+/** An event invite link: the event, then Join. */
 export default function EventInviteLinkScreen() {
   const route = useRoute<any>();
   const navigation = useNavigation<any>();

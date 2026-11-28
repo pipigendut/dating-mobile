@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,9 +12,11 @@ import { RedeemCodeResponse, RewardLine, redeemErrorMessage, rewardLines, useRed
 interface RedeemCodeModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Filled in when opening, e.g. from a redeem link. */
+  initialCode?: string;
 }
 
-export default function RedeemCodeModal({ isOpen, onClose }: RedeemCodeModalProps) {
+export default function RedeemCodeModal({ isOpen, onClose, initialCode }: RedeemCodeModalProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const redeem = useRedeemCode();
@@ -22,6 +24,10 @@ export default function RedeemCodeModal({ isOpen, onClose }: RedeemCodeModalProp
   const [focused, setFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<RedeemCodeResponse | null>(null);
+
+  useEffect(() => {
+    if (isOpen && initialCode) setCode(initialCode);
+  }, [isOpen, initialCode]);
 
   const canSubmit = code.trim().length > 0 && !redeem.isPending;
 
