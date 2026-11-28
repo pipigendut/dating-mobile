@@ -6,6 +6,8 @@ import { useUserStore } from '../../store/useUserStore';
 import { useToastStore } from '../../store/useToastStore';
 import { BASE_URL, API_VERSION, getValidAccessToken } from '../../lib/api';
 import { wsEvents } from '../../utils/wsEvents';
+import { useUpdateRequired } from '../../utils/updateRequired';
+import { clientHeaders } from '../../utils/device';
 import { toMessage, WsErrorPayload, WsEvent } from '../../services/ws/events';
 
 interface WebSocketContextType {
@@ -32,7 +34,10 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
   const ws = useRef<WebSocket | null>(null);
   const reconnectAttempts = useRef(0);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const { userData, token, isLoggedIn } = useUserStore();
+  const { userData, token, isLoggedIn: signedIn } = useUserStore();
+  const updateUrl = useUpdateRequired();
+  // A build that must update stays disconnected, like a signed-out one.
+  const isLoggedIn = signedIn && updateUrl === null;
   const { addMessage, setTypingStatus } = useChatStore();
   const queryClient = useQueryClient();
   
@@ -58,8 +63,11 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     if (isPreparing.current) return;
     isPreparing.current = true;
     let accessToken: string | null = null;
+    let headers: Record<string, string> = {};
     try {
       accessToken = await getValidAccessToken();
+      // Sent too, so the server can turn away an outdated build.
+      headers = await clientHeaders();
     } finally {
       isPreparing.current = false;
     }
@@ -83,7 +91,7 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     const socket = isWeb
       ? new WebSocket(wsUrl)
       : // React Native's WebSocket takes request headers as a third argument.
-        new (WebSocket as any)(wsUrl, null, { headers: { Authorization: `Bearer ${accessToken}` } }) as WebSocket;
+        new (WebSocket as any)(wsUrl, null, { headers: { ...headers, Authorization: `Bearer ${accessToken}` } }) as WebSocket;
     ws.current = socket;
 
     socket.onopen = () => {

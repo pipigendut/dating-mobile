@@ -2,6 +2,7 @@ import axios from 'axios';
 import { session } from './session';
 import { authEvents } from '../utils/authEvents';
 import { wsEvents } from '../utils/wsEvents';
+import { updateRequired } from '../utils/updateRequired';
 import { clientHeaders, getDeviceId } from '../utils/device';
 import { required } from './env';
 import { reportApiError } from './sentry';
@@ -164,6 +165,8 @@ const createInstance = (version: string) => {
       return response;
     },
     async (error) => {
+      // An outdated build: the app shows the update screen; nothing to retry.
+      if (updateRequired.noteError(error)) return Promise.reject(error);
       reportApiError(error);
       const originalRequest = error.config;
 
@@ -195,9 +198,10 @@ const createInstance = (version: string) => {
         try {
           newAccessToken = await refreshAccessToken();
         } catch (err) {
-          // Only a failed refresh ends the session.
           processQueue(err, null);
-          await forceLogout();
+          // Only a failed refresh ends the session; an outdated build keeps it
+          // for after the update.
+          if (!updateRequired.noteError(err)) await forceLogout();
           return Promise.reject(err);
         } finally {
           isRefreshing = false;
@@ -252,7 +256,7 @@ basicApiV1.interceptors.response.use((response) => {
   }
   return response;
 }, (error) => {
-  reportApiError(error);
+  if (!updateRequired.noteError(error)) reportApiError(error);
   return Promise.reject(error);
 });
 

@@ -18,6 +18,8 @@ import FloatingEventButton from '../features/events/components/FloatingEventButt
 import LinkHandler from './LinkHandler';
 import StoreIdentity from '../services/purchases/StoreIdentity';
 import ErrorFallback from '../shared/components/ErrorFallback';
+import UpdateRequiredScreen from '../shared/components/UpdateRequiredScreen';
+import { useUpdateRequired } from '../utils/updateRequired';
 import { Sentry } from '../lib/sentry';
 import {
   useFonts,
@@ -78,6 +80,7 @@ function App() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
+  const updateUrl = useUpdateRequired();
   // A moment on the splash screen rather than text jumping to another font.
   if (!fontsLoaded) return null;
 
@@ -88,8 +91,10 @@ function App() {
         <SafeAreaProvider>
           <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
             <QueryClientProvider client={queryClient}>
+              {/* The socket provider stays mounted: it closes the socket while an update is required. */}
               <WebSocketProvider>
-                <ThemedNavigationContainer />
+                {/* A build the server turns away shows only the update screen. */}
+                {updateUrl !== null ? <UpdateRequiredScreen updateUrl={updateUrl} /> : <ThemedNavigationContainer />}
               </WebSocketProvider>
             </QueryClientProvider>
           </KeyboardProvider>
