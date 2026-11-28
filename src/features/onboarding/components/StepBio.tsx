@@ -5,60 +5,62 @@ import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
 import { UserData } from '../../../shared/types/user';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { font } from '../../../shared/theme/theme';
+import { font, radius } from '../../../shared/theme/theme';
 
 interface StepBioProps {
   userData: UserData;
   onNext: (data: Partial<UserData>) => void;
 }
 
+const MAX_LENGTH = 500;
+
 export default function StepBio({ userData, onNext }: StepBioProps) {
   const { colors } = useTheme();
   const [bio, setBio] = useState(userData.bio || '');
-  const maxLength = 500;
-
-  const handleSubmit = () => {
-    onNext({ bio: bio.trim() || undefined });
-  };
 
   return (
+    // The footer sits inside the avoiding view so Continue rides above the keyboard.
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <OnboardingHeader 
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <OnboardingHeader
           Icon={FileText}
           title="Tell us about yourself"
           subtitle="Write a short bio (optional)"
         />
 
-        <View style={styles.inputContainer}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Your Bio</Text>
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.text }]} nativeID="bioLabel">Your Bio</Text>
           <TextInput
             style={[styles.input, { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border }]}
             placeholder="Tell potential matches about your interests, hobbies, what you're looking for..."
             placeholderTextColor={colors.textSecondary}
             multiline
-            numberOfLines={10}
             textAlignVertical="top"
+            maxLength={MAX_LENGTH}
             value={bio}
-            onChangeText={(text) => setBio(text.slice(0, maxLength))}
+            onChangeText={setBio}
+            accessibilityLabel="Your Bio"
+            accessibilityLabelledBy="bioLabel"
           />
           <View style={styles.counterRow}>
             <Text style={[styles.hint, { color: colors.textSecondary }]}>Make it interesting and authentic!</Text>
-            <Text style={[styles.counter, { color: colors.textSecondary }]}>{bio.length}/{maxLength}</Text>
+            <Text style={[styles.hint, { color: colors.textSecondary }]}>{bio.length}/{MAX_LENGTH}</Text>
           </View>
         </View>
 
-        <View style={[styles.tipBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.tipText, { color: colors.textSecondary }]}>
-            <Text style={[styles.tipTitle, { color: colors.text }]}>Tip:</Text> Mention your hobbies, favorite activities, or what makes you unique. Be yourself!
+        <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+            <Text style={[styles.infoStrong, { color: colors.text }]}>Tip:</Text> Mention your hobbies, favorite activities, or what makes you unique. Be yourself!
           </Text>
         </View>
       </ScrollView>
 
-      <Button title="Continue" onPress={handleSubmit} />
+      <View style={styles.footer}>
+        <Button title="Continue" onPress={() => onNext({ bio: bio.trim() || undefined })} />
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -66,45 +68,50 @@ export default function StepBio({ userData, onNext }: StepBioProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
   },
-  inputContainer: {
-    flex: 1,
-    marginTop: 30,
-    marginBottom: 20,
+  scrollContent: {
+    paddingTop: 18,
+    paddingBottom: 24,
+    gap: 22,
+  },
+  field: {
+    gap: 8,
   },
   label: {
-    ...font('semibold', 14),
-    marginBottom: 8,
+    ...font('bold', 13),
+    paddingLeft: 4,
   },
   input: {
-    minHeight: 180,
+    ...font('medium', 15, 22),
+    height: 168,
+    paddingTop: 16,
+    paddingBottom: 16,
+    paddingHorizontal: 18,
+    borderRadius: radius.section,
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    ...font('regular', 16),
   },
   counterRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 8,
+    paddingHorizontal: 4,
   },
   hint: {
-    ...font('regular', 12),
+    ...font('semibold', 12),
   },
-  counter: {
-    ...font('regular', 12),
-  },
-  tipBox: {
-    padding: 12,
-    borderRadius: 12,
+  infoCard: {
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: radius.section,
     borderWidth: 1,
-    marginBottom: 20,
   },
-  tipText: {
-    ...font('regular', 13, 18),
+  infoStrong: {
+    ...font('extrabold', 13, 19),
   },
-  tipTitle: {
-    ...font('bold', 13, 18),
+  infoText: {
+    ...font('regular', 13, 19),
+  },
+  footer: {
+    paddingTop: 12,
+    paddingBottom: 16,
   },
 });

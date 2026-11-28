@@ -28,6 +28,12 @@ body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-se
 .opt { display: flex; align-items: center; gap: 14px; height: 62px; padding: 0 16px; border-radius: 20px; background: #1C1D22; border: 1px solid rgba(255,255,255,0.08); color: #FFFFFF; font-size: 16px; font-weight: 700; text-align: left; box-sizing: border-box; width: 100%; }
 .opt[aria-checked="true"] { border: 1.5px solid #DC2626; background: rgba(220,38,38,0.12); }
 .emoji { font-size: 24px; width: 30px; text-align: center; }
+.picks { display: flex; flex-wrap: wrap; gap: 10px; }
+.pick { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; background: #1C1D22; border: 1px solid rgba(255,255,255,0.08); color: #FFFFFF; font-size: 14px; font-weight: 700; box-sizing: border-box; }
+.pick[aria-checked="true"] { border: 1.5px solid #DC2626; background: rgba(220,38,38,0.12); }
+.area { display: block; width: 100%; height: 168px; padding: 16px 18px; box-sizing: border-box; border-radius: 22px; background: #1C1D22; border: 1px solid rgba(255,255,255,0.08); color: #FFFFFF; font: 500 15px/22px 'Plus Jakarta Sans', sans-serif; resize: none; outline: 0; }
+.area::placeholder { color: #6E717A; }
+.btn-off { background: #26272D; color: #A3A6AE; }
 </style>
 </head>
 <body>
@@ -67,8 +73,8 @@ body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-se
     <div class="screen">
       <header class="head">
         <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
-        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"><span style="width: 33%"></span></div>
-        <span class="pct">33%</span>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="11" aria-valuemin="0" aria-valuemax="100"><span style="width: 11%"></span></div>
+        <span class="pct">11%</span>
       </header>
       <div class="body">
         <div style="display: flex; flex-direction: column; gap: 6px">
@@ -106,8 +112,8 @@ body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-se
     <div class="screen">
       <header class="head">
         <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
-        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="67" aria-valuemin="0" aria-valuemax="100"><span style="width: 67%"></span></div>
-        <span class="pct">67%</span>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="22" aria-valuemin="0" aria-valuemax="100"><span style="width: 22%"></span></div>
+        <span class="pct">22%</span>
       </header>
       <div class="body">
         <div style="display: flex; flex-direction: column; gap: 6px">
@@ -123,7 +129,173 @@ body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-se
     </div>
   </figure>
 
-  <!-- 4. Location -->
+  <!-- 4. Interested in -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Interested in</figcaption>
+    <div class="screen">
+      <header class="head">
+        <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"><span style="width: 33%"></span></div>
+        <span class="pct">33%</span>
+      </header>
+      <div class="body">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="title">Who are you interested in?</h1>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Select all that apply</p>
+        </div>
+        <div role="group" aria-label="Interested in" style="display: flex; flex-direction: column; gap: 10px">
+          <button type="button" role="checkbox" aria-checked="false" class="opt"><span class="emoji" aria-hidden="true">👨</span><span style="flex: 1">Men</span></button>
+          <button type="button" role="checkbox" aria-checked="true" class="opt"><span class="emoji" aria-hidden="true">👩</span><span style="flex: 1">Women</span><span class="round" style="width: 26px; height: 26px; background: #DC2626"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+        </div>
+      </div>
+      <div class="foot"><button type="button" class="btn btn-red">Continue</button></div>
+    </div>
+  </figure>
+  <!-- 5. Looking for -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Looking for</figcaption>
+    <div class="screen">
+      <header class="head">
+        <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="44" aria-valuemin="0" aria-valuemax="100"><span style="width: 44%"></span></div>
+        <span class="pct">44%</span>
+      </header>
+      <div class="body">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="title">What are you looking for?</h1>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Choose one that best describes you</p>
+        </div>
+        <div role="radiogroup" aria-label="Looking for" style="display: flex; flex-direction: column; gap: 10px">
+          <button type="button" role="radio" aria-checked="true" class="opt"><span class="emoji" aria-hidden="true">💍</span><span style="flex: 1">Long-term partner</span><span class="round" style="width: 26px; height: 26px; background: #DC2626"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+          <button type="button" role="radio" aria-checked="false" class="opt"><span class="emoji" aria-hidden="true">🥂</span><span style="flex: 1">Short-term</span></button>
+          <button type="button" role="radio" aria-checked="false" class="opt"><span class="emoji" aria-hidden="true">🎉</span><span style="flex: 1">Short-term fun</span></button>
+          <button type="button" role="radio" aria-checked="false" class="opt"><span class="emoji" aria-hidden="true">👋</span><span style="flex: 1">New friends</span></button>
+          <button type="button" role="radio" aria-checked="false" class="opt"><span class="emoji" aria-hidden="true">🤔</span><span style="flex: 1">Still figuring it out</span></button>
+        </div>
+        <section class="card" style="padding: 14px 16px">
+          <p style="margin: 0; font-size: 13px; line-height: 19px"><strong style="font-weight: 800">Note:</strong> <span class="muted">This will be shown on your profile and help you match with people who want the same things.</span></p>
+        </section>
+      </div>
+      <div class="foot"><button type="button" class="btn btn-red">Continue</button></div>
+    </div>
+  </figure>
+  <!-- 6. Height -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Height</figcaption>
+    <div class="screen">
+      <header class="head">
+        <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="56" aria-valuemin="0" aria-valuemax="100"><span style="width: 56%"></span></div>
+        <span class="pct">56%</span>
+      </header>
+      <div class="body">
+        <span class="round tile"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg></span>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="title">How tall are you?</h1>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">This helps us show you better matches</p>
+        </div>
+        <section class="card" style="padding: 28px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <p style="margin: 0; display: flex; align-items: baseline; gap: 6px"><span style="font-size: 64px; line-height: 70px; font-weight: 800; letter-spacing: -1.5px; color: #F87171">165</span><span class="muted" style="font-size: 22px; font-weight: 700">cm</span></p>
+          <p class="muted" style="margin: 0 0 22px; font-size: 15px; font-weight: 600">5'5"</p>
+          <div role="slider" aria-label="Height" aria-valuemin="140" aria-valuemax="220" aria-valuenow="165" aria-valuetext="165 cm" style="position: relative; width: 100%; height: 28px">
+            <span style="position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 999px; background: #26272D"></span>
+            <span style="position: absolute; left: 0; width: 31.25%; top: 12px; height: 4px; border-radius: 999px; background: #DC2626"></span>
+            <span style="position: absolute; left: calc(31.25% - 12px); top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #DC2626"></span>
+          </div>
+          <div style="display: flex; justify-content: space-between; width: 100%; font-size: 12px; font-weight: 600" class="muted"><span>140 cm</span><span>220 cm</span></div>
+        </section>
+      </div>
+      <div class="foot"><button type="button" class="btn btn-red">Continue</button></div>
+    </div>
+  </figure>
+  <!-- 7. Languages -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Languages</figcaption>
+    <div class="screen">
+      <header class="head">
+        <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="67" aria-valuemin="0" aria-valuemax="100"><span style="width: 67%"></span></div>
+        <span class="pct">67%</span>
+      </header>
+      <div class="body">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="title">Select your language</h1>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Pick the languages you speak</p>
+        </div>
+        <div role="group" aria-label="Languages" class="picks">
+          <button type="button" role="checkbox" aria-checked="true" class="pick"><span aria-hidden="true">🇺🇸</span>English<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" role="checkbox" aria-checked="true" class="pick"><span aria-hidden="true">🇮🇩</span>Indonesian<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🇨🇳</span>Chinese</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🇯🇵</span>Japanese</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🇰🇷</span>Korean</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🇪🇸</span>Spanish</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🇫🇷</span>French</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🇩🇪</span>German</button>
+        </div>
+      </div>
+      <div class="foot"><button type="button" class="btn btn-red">Continue</button></div>
+    </div>
+  </figure>
+  <!-- 8. Interests -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Interests</figcaption>
+    <div class="screen">
+      <header class="head">
+        <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100"><span style="width: 78%"></span></div>
+        <span class="pct">78%</span>
+      </header>
+      <div class="body">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="title">What are your interests?</h1>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Select 3 to 5 interests</p>
+        </div>
+        <div role="group" aria-label="Interests" class="picks">
+          <button type="button" role="checkbox" aria-checked="true" class="pick"><span aria-hidden="true">✈️</span>Travel<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" role="checkbox" aria-checked="true" class="pick"><span aria-hidden="true">🎵</span>Music<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🍕</span>Food</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">⚽</span>Sports</button>
+          <button type="button" role="checkbox" aria-checked="true" class="pick"><span aria-hidden="true">📸</span>Photography<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🎨</span>Art</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🎮</span>Gaming</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">📚</span>Reading</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">🎬</span>Movies</button>
+          <button type="button" role="checkbox" aria-checked="false" class="pick"><span aria-hidden="true">💪</span>Fitness</button>
+        </div>
+        <p class="muted" style="margin: 0; font-size: 13px; font-weight: 700; text-align: center">Selected: <span style="color: #FFFFFF">3/5</span></p>
+      </div>
+      <div class="foot"><button type="button" class="btn btn-red">Continue</button></div>
+    </div>
+  </figure>
+  <!-- 9. Bio -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Bio</figcaption>
+    <div class="screen">
+      <header class="head">
+        <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="89" aria-valuemin="0" aria-valuemax="100"><span style="width: 89%"></span></div>
+        <span class="pct">89%</span>
+      </header>
+      <div class="body">
+        <span class="round tile"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg></span>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="title">Tell us about yourself</h1>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Write a short bio (optional)</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="bio" class="lbl">Your Bio</label>
+          <textarea id="bio" class="area" placeholder="Tell potential matches about your interests, hobbies, what you're looking for...">Coffee first, then mountains. Weekend hiker, weekday designer, always up for trying a new noodle place.</textarea>
+          <div class="muted" style="display: flex; justify-content: space-between; padding: 0 4px; font-size: 12px; font-weight: 600"><span>Make it interesting and authentic!</span><span>103/500</span></div>
+        </div>
+        <section class="card" style="padding: 14px 16px">
+          <p style="margin: 0; font-size: 13px; line-height: 19px"><strong style="font-weight: 800">Tip:</strong> <span class="muted">Mention your hobbies, favorite activities, or what makes you unique. Be yourself!</span></p>
+        </section>
+      </div>
+      <div class="foot"><button type="button" class="btn btn-red">Continue</button></div>
+    </div>
+  </figure>
+
+  <!-- 10. Location -->
   <figure style="margin: 0">
     <figcaption class="cap">Location</figcaption>
     <div class="screen">

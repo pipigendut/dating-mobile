@@ -13,15 +13,38 @@ import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
 import { FCMService } from '../../../services/notifications/FCMService';
+import { UserData } from '../../../shared/types/user';
 
-// Import Steps
 import StepIdentityInfo from '../components/StepIdentityInfo';
 import StepPhotos from '../components/StepPhotos';
 import StepGender from '../components/StepGender';
-// import StepInterestedIn from '../components/StepInterestedIn';
+import StepInterestedIn from '../components/StepInterestedIn';
+import StepLookingFor from '../components/StepLookingFor';
+import StepHeight from '../components/StepHeight';
+import StepLanguage from '../components/StepLanguage';
+import StepInterests from '../components/StepInterests';
+import StepBio from '../components/StepBio';
 import StepLocation from '../components/StepLocation';
-// import StepBio from '../components/StepBio';
-// import StepInterests from '../components/StepInterests';
+
+interface StepProps {
+  userData: UserData;
+  onNext: (data: Partial<UserData>) => void;
+  isSubmitting?: boolean;
+}
+
+// Identity comes before these and is not counted in the progress percentage.
+// Location stays last: its Continue submits the registration.
+const steps: React.ComponentType<StepProps>[] = [
+  StepPhotos,
+  StepGender,
+  StepInterestedIn,
+  StepLookingFor,
+  StepHeight,
+  StepLanguage,
+  StepInterests,
+  StepBio,
+  StepLocation,
+];
 
 export default function OnboardingScreen() {
   const { colors } = useTheme();
@@ -37,28 +60,15 @@ export default function OnboardingScreen() {
   }, []);
 
 
-  // Core onboarding steps (percentage starts here)
-  const steps = [
-    // { component: StepHeight, title: 'How tall are you?' },
-    { component: StepPhotos, title: 'Add your photos' },
-    { component: StepGender, title: 'What is your gender?' },
-    // { component: StepLanguage, title: 'Languages you speak' },
-    // { component: StepInterestedIn, title: 'Who are you interested in?' },
-    // { component: StepLookingFor, title: 'What are you looking for?' },
-    // { component: StepBio, title: 'About you' },
-    // { component: StepInterests, title: 'Your interests' },
-    { component: StepLocation, title: 'Where are you from?' },
-  ];
-
   // If user info is missing, show Identity Form first (not counted in percentage)
   const needsIdentity = !userData.fullName || !userData.dateOfBirth;
 
-  const handleNext = async (stepData: any) => {
+  const handleNext = async (stepData: Partial<UserData>) => {
     const { genders } = useMasterStore.getState();
     const updatedData = { ...userData, ...stepData };
 
-    // Auto-match interest based on gender if gender was just selected
-    if (stepData.gender) {
+    // Pre-fill "interested in" with the opposite gender; the next step lets the user change it.
+    if (stepData.gender && !updatedData.interestedGenders?.length) {
       const selectedGenderName = stepData.gender.name.toLowerCase();
       let interestedInGender: any = null;
 
@@ -98,10 +108,7 @@ export default function OnboardingScreen() {
       let token = '';
       let refreshToken = '';
 
-      // Fix: languages is already an array of MasterItems from StepLanguage
-      const finalLanguages = (updatedData.languages || []).map((l: any) =>
-        typeof l === 'string' ? l : l.id
-      );
+      const finalLanguages = updatedData.languages?.map(l => l.id);
 
       // Generate a temporary DB-like UUID so S3 images land inside users/UUID/ instead of anonymous paths.
       // This ID will be transferred directly to the Go API downstream.
@@ -326,10 +333,10 @@ export default function OnboardingScreen() {
           />
         ) : (
           <React.Fragment>
-            {React.createElement(steps[currentStepIndex].component as any, {
-              userData: userData,
+            {React.createElement(steps[currentStepIndex], {
+              userData,
               onNext: handleNext,
-              isSubmitting: loading
+              isSubmitting: loading,
             })}
           </React.Fragment>
         )}

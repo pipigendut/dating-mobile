@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Heart, Check } from 'lucide-react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
 import { UserData } from '../../../shared/types/user';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { MasterItem } from '../../../services/api/master';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { font } from '../../../shared/theme/theme';
+import OptionRow from './OptionRow';
 
 interface StepInterestedInProps {
   userData: UserData;
@@ -16,19 +15,17 @@ interface StepInterestedInProps {
 
 export default function StepInterestedIn({ userData, onNext }: StepInterestedInProps) {
   const { colors } = useTheme();
-  const [interestedIn, setInterestedIn] = useState<MasterItem[]>(
-    userData.interestedGenders || []
-  );
+  const [interestedIn, setInterestedIn] = useState<MasterItem[]>(userData.interestedGenders || []);
 
-  const toggleInterest = (value: MasterItem) => {
-    const current = interestedIn || [];
-    if (current.some(g => g.id === value.id)) {
-      setInterestedIn(current.filter(g => g.id !== value.id));
-    } else {
-      setInterestedIn([...current, value]);
-    }
+  const { genders: options } = useMasterStore();
+
+  const toggle = (value: MasterItem) => {
+    setInterestedIn(current =>
+      current.some(g => g.id === value.id)
+        ? current.filter(g => g.id !== value.id)
+        : [...current, value]
+    );
   };
-
 
   const handleSubmit = () => {
     if (interestedIn.length > 0) {
@@ -36,56 +33,35 @@ export default function StepInterestedIn({ userData, onNext }: StepInterestedInP
     }
   };
 
-  const { genders: options } = useMasterStore();
-
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <OnboardingHeader 
-        Icon={Heart}
-        title="Who are you interested in?"
-        subtitle="Select all that apply"
-      />
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <OnboardingHeader
+          title="Who are you interested in?"
+          subtitle="Select all that apply"
+        />
 
-      <View style={styles.optionsContainer}>
-        {options.map((option: MasterItem) => {
-          const isSelected = interestedIn.some(g => g.id === option.id);
-
-          return (
-            <TouchableOpacity
+        <View style={styles.options} accessibilityLabel="Interested in">
+          {options.map((option: MasterItem) => (
+            <OptionRow
               key={option.id}
-              onPress={() => toggleInterest(option)}
-              style={[
-                styles.option,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-                isSelected && { borderColor: colors.primary, backgroundColor: colors.primarySoft }
-              ]}
-            >
-              <View style={styles.optionContent}>
-                <Text style={styles.optionEmoji}>{option.icon}</Text>
-                <Text style={[
-                  styles.optionLabel,
-                  { color: colors.textSecondary },
-                  isSelected && { color: colors.text }
-                ]}>
-                  {option.name}
-                </Text>
-              </View>
-              {isSelected && (
-                <View style={[styles.checkCircle, { backgroundColor: colors.primary }]}>
-                  <Check size={16} color={colors.white} strokeWidth={3} />
-                </View>
-              )}
-            </TouchableOpacity>
-          );
-        })}
+              role="checkbox"
+              emoji={option.icon}
+              label={option.name}
+              selected={interestedIn.some(g => g.id === option.id)}
+              onPress={() => toggle(option)}
+            />
+          ))}
+        </View>
+      </ScrollView>
 
+      <View style={styles.footer}>
+        <Button
+          title="Continue"
+          onPress={handleSubmit}
+          disabled={interestedIn.length === 0}
+        />
       </View>
-
-      <Button
-        title="Continue"
-        onPress={handleSubmit}
-        disabled={interestedIn.length === 0}
-      />
     </View>
   );
 }
@@ -93,37 +69,17 @@ export default function StepInterestedIn({ userData, onNext }: StepInterestedInP
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
   },
-  optionsContainer: {
-    flex: 1,
-    marginTop: 20,
-    gap: 15,
+  scrollContent: {
+    paddingTop: 18,
+    paddingBottom: 24,
+    gap: 22,
   },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 20,
-    borderRadius: 16,
-    borderWidth: 2,
+  options: {
+    gap: 10,
   },
-  optionContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 15,
-  },
-  optionEmoji: {
-    fontSize: 32,
-  },
-  optionLabel: {
-    ...font('semibold', 18),
-  },
-  checkCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
+  footer: {
+    paddingTop: 12,
+    paddingBottom: 16,
   },
 });

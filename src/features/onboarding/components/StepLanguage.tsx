@@ -1,79 +1,66 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Globe, Check } from 'lucide-react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
 import { UserData } from '../../../shared/types/user';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { MasterItem } from '../../../services/api/master';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { font } from '../../../shared/theme/theme';
+import SelectChip from './SelectChip';
 
 interface StepLanguageProps {
   userData: UserData;
   onNext: (data: Partial<UserData>) => void;
-  isSubmitting?: boolean;
 }
 
-export default function StepLanguage({ userData, onNext, isSubmitting }: StepLanguageProps) {
+export default function StepLanguage({ userData, onNext }: StepLanguageProps) {
   const { colors } = useTheme();
-  const [language, setLanguage] = useState<MasterItem | undefined>(userData.languages?.[0]);
+  const [selected, setSelected] = useState<MasterItem[]>(userData.languages || []);
 
   const { languages } = useMasterStore();
 
+  const toggle = (lang: MasterItem) => {
+    setSelected(current =>
+      current.some(l => l.id === lang.id)
+        ? current.filter(l => l.id !== lang.id)
+        : [...current, lang]
+    );
+  };
+
   const handleSubmit = () => {
-    if (language) {
-      onNext({ languages: [language] });
+    if (selected.length > 0) {
+      onNext({ languages: selected });
     }
   };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <OnboardingHeader 
-          Icon={Globe}
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <OnboardingHeader
           title="Select your language"
-          subtitle="Your preferred language on Swipee"
+          subtitle="Pick the languages you speak"
         />
 
-        <View style={styles.optionsContainer}>
+        <View style={styles.chips} accessibilityLabel="Languages">
           {languages.map((lang: MasterItem) => (
-            <TouchableOpacity
+            <SelectChip
               key={lang.id}
-              onPress={() => setLanguage(lang)}
-              style={[
-                styles.option,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-                language?.id === lang.id && { borderColor: colors.primary, backgroundColor: colors.primarySoft }
-              ]}
-            >
-              <View style={styles.optionContent}>
-                <Text style={styles.optionEmoji}>{lang.icon}</Text>
-                <Text style={[
-                  styles.optionLabel,
-                  { color: colors.textSecondary },
-                  language?.id === lang.id && { color: colors.text }
-                ]}>
-                  {lang.name}
-                </Text>
-              </View>
-              {language?.id === lang.id && (
-                <View style={[styles.checkCircle, { backgroundColor: colors.primary }]}>
-                  <Check size={16} color={colors.white} strokeWidth={3} />
-                </View>
-              )}
-            </TouchableOpacity>
+              emoji={lang.icon}
+              label={lang.name}
+              selected={selected.some(l => l.id === lang.id)}
+              onPress={() => toggle(lang)}
+            />
           ))}
         </View>
-
-        {/* Info box removed as this is no longer the final step */}
       </ScrollView>
 
-      <Button
-        title="Continue"
-        onPress={handleSubmit}
-        disabled={!language}
-      />
+      <View style={styles.footer}>
+        <Button
+          title="Continue"
+          onPress={handleSubmit}
+          disabled={selected.length === 0}
+        />
+      </View>
     </View>
   );
 }
@@ -81,46 +68,19 @@ export default function StepLanguage({ userData, onNext, isSubmitting }: StepLan
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
   },
-  optionsContainer: {
-    gap: 12,
-    marginBottom: 20,
+  scrollContent: {
+    paddingTop: 18,
+    paddingBottom: 24,
+    gap: 22,
   },
-  option: {
+  chips: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 2,
+    flexWrap: 'wrap',
+    gap: 10,
   },
-  optionContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 15,
-  },
-  optionEmoji: {
-    fontSize: 28,
-  },
-  optionLabel: {
-    ...font('semibold', 16),
-  },
-  checkCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  infoBox: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginBottom: 20,
-  },
-  infoText: {
-    ...font('regular', 13),
-    textAlign: 'center',
+  footer: {
+    paddingTop: 12,
+    paddingBottom: 16,
   },
 });

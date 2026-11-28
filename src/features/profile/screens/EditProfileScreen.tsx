@@ -92,6 +92,10 @@ export default function EditProfileScreen() {
   });
 
   const handleSave = async () => {
+    if (interests.length < 3) {
+      showToast('Pick at least 3 interests', 'info');
+      return;
+    }
     try {
       setUploading(true);
       // Existing photos are referenced by id; new ones by the media id returned
@@ -454,7 +458,7 @@ export default function EditProfileScreen() {
 
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>
-            Your interests <Text style={styles.labelNote}>(Select up to 5)</Text>
+            Your interests <Text style={styles.labelNote}>(3 to 5)</Text>
           </Text>
           <View style={styles.chips}>
             {interestsOptions.map((option: MasterItem) => (
