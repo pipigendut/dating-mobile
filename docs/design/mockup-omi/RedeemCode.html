@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Redeem a code · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<style>
+body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+.cap { margin: 0 0 10px; height: 20px; font-size: 14px; line-height: 20px; font-weight: 700; color: #FFFFFF; }
+.item { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 14px; }
+.icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* The page behind a sheet */
+.scrim { position: absolute; inset: 0; background: rgba(8, 9, 11, 0.62); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box;
+  padding: 10px 20px 34px; border-radius: 30px 30px 0 0;
+  background: var(--surface); border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex; flex-direction: column; gap: 18px;
+}
+.grabber { width: 38px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); align-self: center; }
+
+.code {
+  width: 100%; height: 66px; box-sizing: border-box; padding: 0 18px; border-radius: 20px;
+  background: var(--bg); border: 1.5px solid rgba(255, 255, 255, 0.12); outline: 0; color: #FFFFFF;
+  font: 800 24px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 3px; text-transform: uppercase; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.code::placeholder { color: #5E616A; font-weight: 600; font-size: 18px; letter-spacing: 0.5px; text-transform: none; }
+.code-focus { border-color: rgba(255, 255, 255, 0.45); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06); }
+.code[aria-invalid="true"] { border-color: #EF4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.14); color: #FECACA; }
+.btn-off { background: var(--surface-2); color: #6E717A; box-shadow: none; cursor: default; }
+.fine { margin: 0; font-size: 12px; line-height: 17px; text-align: center; color: #7C7F88; }
+
+.reward { display: flex; align-items: center; gap: 14px; padding: 12px; }
+.reward + .reward { border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div style="display:flex;gap:24px;align-items:flex-start">
+
+  <!-- 1. Where it is found -->
+  <figure style="margin: 0">
+    <figcaption class="cap">My profile: new "Redeem a code" row</figcaption>
+    <div class="screen">
+      <div style="padding: 8px 10px 0; display: flex; flex-direction: column; gap: 10px">
+        <section class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6">
+          <div class="person"><svg role="img" aria-label="Your main photo" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.1"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+          <div class="shade-top"></div>
+          <div style="position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between">
+            <span class="chip glass" style="height: 34px; font-weight: 800"><span style="width: 8px; height: 8px; border-radius: 999px; background: #F87171"></span>80% complete</span>
+            <button type="button" aria-label="Settings" class="glass round" style="width: 42px; height: 42px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg></button>
+          </div>
+          <div class="shade-bottom" style="height: 60%"></div>
+          <div style="position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 12px">
+            <div>
+              <div style="font-size: 28px; font-weight: 800; letter-spacing: -0.5px">Raka, 29</div>
+              <div style="font-size: 13px; color: rgba(255,255,255,0.85)">Add a prompt and two more photos to finish your profile.</div>
+            </div>
+            <div style="display: flex; gap: 8px">
+              <a href="#" class="btn btn-red" style="flex: 1; height: 46px">Edit profile</a>
+              <a href="ProfileDetail.html" class="btn glass" style="flex: 1; height: 46px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Preview</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" style="display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; background: linear-gradient(135deg, #3A2A0C 0%, #1C1D22 70%)">
+          <span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FCD34D" stroke="#FCD34D" stroke-width="1.5" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/></svg></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 800">Swipee Premium</span><span class="muted" style="font-size: 13px; line-height: 18px">Unlimited likes, rewind a pass, see who likes you.</span></span>
+          <a href="#" class="btn" style="height: 38px; padding: 0 14px; font-size: 13px; background: #FFFFFF; color: #17181C">See plans</a>
+        </section>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <a href="#" class="card item" style="padding: 12px">
+            <span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FDE68A" stroke="#FDE68A" stroke-width="1.6" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+            <span style="display: flex; flex-direction: column"><span style="font-size: 18px; font-weight: 800">2</span><span class="muted" style="font-size: 12px">Boosts</span></span>
+          </a>
+          <a href="#" class="card item" style="padding: 12px">
+            <span class="icon" style="background: rgba(37,99,235,0.2)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#60A5FA"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+            <span style="display: flex; flex-direction: column"><span style="font-size: 18px; font-weight: 800">3</span><span class="muted" style="font-size: 12px">Crushes</span></span>
+          </a>
+        </div>
+
+        <div class="card" style="display: flex; flex-direction: column; padding: 6px">
+          <a href="#" class="item">
+            <span class="icon" style="background: rgba(37,99,235,0.2)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">Verify your profile</span><span class="muted" style="font-size: 13px">Get the blue badge with a selfie</span></span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A6AE" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+          <a href="#" class="item">
+            <span class="icon" style="background: rgba(220,38,38,0.16)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">Double-date group</span><span class="muted" style="font-size: 13px">Swipe together with a friend</span></span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A6AE" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+          <!-- New -->
+          <a href="#redeem" class="item">
+            <span class="icon" style="background: rgba(34,197,94,0.16)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">Redeem a code</span><span class="muted" style="font-size: 13px">Got a promo code? Use it here</span></span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A6AE" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <nav aria-label="Main" class="nav">
+        <a href="Home.html" aria-label="Discover"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="16" x="8" y="3" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h8"/></svg></a>
+        <a href="Likes.html" aria-label="Likes, 12 new"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><span class="count">12</span></a>
+        <a href="Chats.html" aria-label="Chats, unread messages"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span class="dot"></span></a>
+        <a href="#" aria-current="page" aria-label="Profile"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></a>
+      </nav>
+    </div>
+  </figure>
+
+  <!-- 2. The sheet, empty -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Redeem sheet</figcaption>
+    <div class="screen">
+      <div aria-hidden="true" style="padding: 8px 10px 0">
+        <div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"><div class="shade-bottom" style="height: 60%"></div></div>
+        <div class="card" style="height: 72px; margin-top: 10px; background: linear-gradient(135deg, #3A2A0C 0%, #1C1D22 70%)"></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px"><div class="card" style="height: 66px"></div><div class="card" style="height: 66px"></div></div>
+      </div>
+      <div class="scrim"></div>
+
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="rd-title" aria-describedby="rd-help">
+        <span class="grabber" aria-hidden="true"></span>
+        <div style="display: flex; align-items: flex-start; gap: 14px">
+          <span class="icon" style="width: 48px; height: 48px; border-radius: 15px; background: rgba(34,197,94,0.16)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; padding-top: 2px">
+            <h2 id="rd-title" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -0.3px">Redeem a code</h2>
+            <p id="rd-help" class="muted" style="margin: 0; font-size: 14px; line-height: 20px">Enter your code to get subscription days, Boosts or Crushes.</p>
+          </div>
+          <button type="button" aria-label="Close" class="round" style="width: 36px; height: 36px; flex-shrink: 0; border: 1px solid var(--line); background: var(--surface-2)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="code-1" class="label">Code</label>
+          <input id="code-1" class="code code-focus" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. SWIPEE2026">
+        </div>
+
+        <button type="button" class="btn btn-off" disabled style="height: 56px; font-size: 17px">Redeem</button>
+        <p class="fine">Codes come from Swipee promotions and partners.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 3. Error -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Code not accepted</figcaption>
+    <div class="screen">
+      <div aria-hidden="true" style="padding: 8px 10px 0">
+        <div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"><div class="shade-bottom" style="height: 60%"></div></div>
+        <div class="card" style="height: 72px; margin-top: 10px; background: linear-gradient(135deg, #3A2A0C 0%, #1C1D22 70%)"></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px"><div class="card" style="height: 66px"></div><div class="card" style="height: 66px"></div></div>
+      </div>
+      <div class="scrim"></div>
+
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="rd-title-2" aria-describedby="rd-help-2">
+        <span class="grabber" aria-hidden="true"></span>
+        <div style="display: flex; align-items: flex-start; gap: 14px">
+          <span class="icon" style="width: 48px; height: 48px; border-radius: 15px; background: rgba(34,197,94,0.16)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; padding-top: 2px">
+            <h2 id="rd-title-2" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -0.3px">Redeem a code</h2>
+            <p id="rd-help-2" class="muted" style="margin: 0; font-size: 14px; line-height: 20px">Enter your code to get subscription days, Boosts or Crushes.</p>
+          </div>
+          <button type="button" aria-label="Close" class="round" style="width: 36px; height: 36px; flex-shrink: 0; border: 1px solid var(--line); background: var(--surface-2)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="code-2" class="label">Code</label>
+          <input id="code-2" class="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. SWIPEE2026" value="SWIPE2026" aria-invalid="true" aria-describedby="code-2-error">
+          <p id="code-2-error" role="alert" style="margin: 2px 0 0; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--red-text)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>This code isn't valid or has expired</p>
+        </div>
+
+        <button type="button" class="btn btn-red" style="height: 56px; font-size: 17px">Redeem</button>
+        <p class="fine">Codes come from Swipee promotions and partners.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 4. Success -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Code redeemed</figcaption>
+    <div class="screen" style="background: radial-gradient(120% 70% at 50% 18%, #4A1416 0%, #1A1113 45%, #0F1013 75%)">
+      <!-- A little confetti, nothing more -->
+      <svg aria-hidden="true" width="390" height="360" viewBox="0 0 390 360" style="position: absolute; top: 0; left: 0">
+        <rect x="62" y="96" width="10" height="4" rx="2" fill="#F87171" transform="rotate(-24 67 98)"/>
+        <rect x="312" y="84" width="12" height="4" rx="2" fill="#FCD34D" transform="rotate(32 318 86)"/>
+        <rect x="96" y="226" width="9" height="4" rx="2" fill="#60A5FA" transform="rotate(40 100 228)"/>
+        <rect x="284" y="232" width="10" height="4" rx="2" fill="#F87171" transform="rotate(-38 289 234)"/>
+        <circle cx="122" cy="62" r="3" fill="#FCD34D"/>
+        <circle cx="270" cy="148" r="3" fill="#60A5FA"/>
+        <circle cx="52" cy="176" r="2.5" fill="#FFFFFF" opacity="0.5"/>
+        <circle cx="338" cy="190" r="2.5" fill="#FFFFFF" opacity="0.5"/>
+        <path d="M254 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FCD34D"/>
+        <path d="M140 270l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#FCA5A5"/>
+      </svg>
+
+      <a href="MyProfile.html" aria-label="Close" class="glass round" style="position: absolute; top: 16px; right: 16px; width: 42px; height: 42px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+
+      <div style="position: absolute; left: 20px; right: 20px; top: 104px; bottom: 36px; display: flex; flex-direction: column; align-items: center">
+        <span class="round" style="width: 96px; height: 96px; background: #DC2626; border: 4px solid rgba(255,255,255,0.9); box-shadow: 0 0 0 10px rgba(220,38,38,0.18), 0 16px 40px rgba(220,38,38,0.45)"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg></span>
+        <div style="margin-top: 26px; font-size: 13px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #FCA5A5">Code redeemed</div>
+        <h1 style="margin: 8px 0 0; font-size: 32px; line-height: 38px; font-weight: 800; letter-spacing: -0.8px; text-align: center">Swipee Holiday Gift</h1>
+        <p style="margin: 8px 0 0; font-size: 15px; line-height: 21px; text-align: center; color: rgba(255,255,255,0.78)">A month of everything, on us. Happy holidays.</p>
+
+        <div class="card" style="width: 100%; margin-top: 26px; padding: 4px 4px; box-sizing: border-box">
+          <h2 class="label" style="padding: 12px 12px 4px">You got</h2>
+          <ul style="list-style: none; margin: 0; padding: 0">
+            <li class="reward">
+              <span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FCD34D" stroke="#FCD34D" stroke-width="1.5" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/></svg></span>
+              <span style="flex: 1; font-size: 16px; font-weight: 800">Ultimate · 30 days</span>
+              <span class="muted" style="font-size: 13px; font-weight: 600">until 28 Dec</span>
+            </li>
+            <li class="reward">
+              <span class="icon" style="background: rgba(37,99,235,0.2)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#60A5FA"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+              <span style="flex: 1; font-size: 16px; font-weight: 800">10 Crushes</span>
+            </li>
+            <li class="reward">
+              <span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FDE68A" stroke="#FDE68A" stroke-width="1.6" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+              <span style="flex: 1; font-size: 16px; font-weight: 800">3 Boosts</span>
+            </li>
+          </ul>
+        </div>
+
+        <a href="MyProfile.html" class="btn btn-red" style="width: 100%; height: 56px; font-size: 17px; margin-top: auto">Done</a>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 5. Success, days added to a higher plan -->
+  <figure style="margin: 0">
+    <figcaption class="cap">Code redeemed: days added to your plan</figcaption>
+    <div class="screen" style="background: radial-gradient(120% 70% at 50% 18%, #4A1416 0%, #1A1113 45%, #0F1013 75%)">
+      <a href="MyProfile.html" aria-label="Close" class="glass round" style="position: absolute; top: 16px; right: 16px; width: 42px; height: 42px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+
+      <div style="position: absolute; left: 20px; right: 20px; top: 104px; bottom: 36px; display: flex; flex-direction: column; align-items: center">
+        <span class="round" style="width: 96px; height: 96px; background: #DC2626; border: 4px solid rgba(255,255,255,0.9); box-shadow: 0 0 0 10px rgba(220,38,38,0.18), 0 16px 40px rgba(220,38,38,0.45)"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></span>
+        <div style="margin-top: 26px; font-size: 13px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #FCA5A5">Code redeemed</div>
+        <h1 style="margin: 8px 0 0; font-size: 32px; line-height: 38px; font-weight: 800; letter-spacing: -0.8px; text-align: center">Coffee Date Week</h1>
+        <p style="margin: 8px 0 0; font-size: 15px; line-height: 21px; text-align: center; color: rgba(255,255,255,0.78)">A week of Premium from our cafe partners.</p>
+
+        <div class="card" style="width: 100%; margin-top: 26px; padding: 4px 4px; box-sizing: border-box">
+          <h2 class="label" style="padding: 12px 12px 4px">You got</h2>
+          <ul style="list-style: none; margin: 0; padding: 0">
+            <li class="reward">
+              <span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FCD34D" stroke="#FCD34D" stroke-width="1.5" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/></svg></span>
+              <span style="flex: 1; font-size: 16px; font-weight: 800">Ultimate · +7 days</span>
+              <span class="muted" style="font-size: 13px; font-weight: 600">until 4 Jan</span>
+            </li>
+          </ul>
+        </div>
+
+        <p style="margin: 12px 0 0; width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); display: flex; gap: 10px; font-size: 13px; line-height: 19px; color: var(--text-2)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A6AE" stroke-width="2" stroke-linecap="round" style="flex-shrink: 0; margin-top: 1px"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>You're already on Ultimate, so the code's 7 Premium days were added to your Ultimate plan.</span></p>
+
+        <a href="MyProfile.html" class="btn btn-red" style="width: 100%; height: 56px; font-size: 17px; margin-top: auto">Done</a>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>
