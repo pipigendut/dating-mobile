@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plans · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+.feat { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
+.feat .icon { width: 32px; height: 32px; border-radius: 10px; background: rgba(220,38,38,0.14); }
+.dur { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.dur b { font-size: 16px; font-weight: 800; }
+.price { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+.price b { font-size: 16px; font-weight: 800; }
+.hero { display: flex; align-items: center; gap: 14px; }
+.hero .icon { width: 48px; height: 48px; border-radius: 15px; background: linear-gradient(135deg, #9333EA, #EC4899); }
+</style>
+</head>
+<body>
+<div class="frames">
+
+  <!-- 1. Web -->
+  <figure>
+    <figcaption class="cap">Web: buy goes to checkout</figcaption>
+    <div class="screen">
+      <div class="behind" aria-hidden="true">
+        <div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"><div class="shade-bottom" style="height: 60%"></div></div>
+      </div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="p1">
+        <span class="grabber" aria-hidden="true"></span>
+        <div class="hero">
+          <span class="icon"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div style="flex: 1"><h2 id="p1" class="h2">Swipee Premium</h2><p class="muted" style="margin: 2px 0 0; font-size: 14px">More likes, more matches.</p></div>
+          <button type="button" class="close" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+
+        <div class="seg" role="tablist" aria-label="Plan">
+          <button type="button" role="tab" aria-selected="false">Plus</button>
+          <button type="button" role="tab" aria-selected="true">Premium</button>
+          <button type="button" role="tab" aria-selected="false">Ultimate</button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#F87171"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>Unlimited likes</div>
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></span>See who likes you</div>
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>Rewind a pass</div>
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#60A5FA"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>5 Crushes every month</div>
+        </div>
+
+        <div role="radiogroup" aria-label="How long" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+          <button type="button" role="radio" aria-checked="false" class="opt">
+            <span class="radio"></span>
+            <span class="dur"><b>1 month</b><span class="sub">30 days</span></span>
+            <span class="price money"><b>Rp 59.000</b></span>
+          </button>
+          <button type="button" role="radio" aria-checked="true" class="opt">
+            <span class="badge">SAVE 30%</span>
+            <span class="radio"></span>
+            <span class="dur"><b>1 year</b><span class="sub">365 days</span></span>
+            <span class="price money"><b>Rp 499.000</b><span class="sub">Rp 41.583 / month</span></span>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-red btn-full">Continue · Rp 499.000</button>
+        <p class="fine">Paid once, for 1 year. It doesn't renew on its own.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 2. iOS -->
+  <figure>
+    <figcaption class="cap">iOS app: prices from the App Store</figcaption>
+    <div class="screen">
+      <div class="behind" aria-hidden="true">
+        <div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"><div class="shade-bottom" style="height: 60%"></div></div>
+      </div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="p2">
+        <span class="grabber" aria-hidden="true"></span>
+        <div class="hero">
+          <span class="icon"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div style="flex: 1"><h2 id="p2" class="h2">Swipee Premium</h2><p class="muted" style="margin: 2px 0 0; font-size: 14px">More likes, more matches.</p></div>
+          <button type="button" class="close" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+
+        <div class="seg" role="tablist" aria-label="Plan">
+          <button type="button" role="tab" aria-selected="false">Plus</button>
+          <button type="button" role="tab" aria-selected="true">Premium</button>
+          <button type="button" role="tab" aria-selected="false">Ultimate</button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#F87171"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>Unlimited likes</div>
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></span>See who likes you</div>
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>Rewind a pass</div>
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#60A5FA"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>5 Crushes every month</div>
+        </div>
+
+        <div role="radiogroup" aria-label="How long" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+          <button type="button" role="radio" aria-checked="false" class="opt">
+            <span class="radio"></span>
+            <span class="dur"><b>1 month</b><span class="sub">Renews monthly</span></span>
+            <span class="price money"><b>Rp 65.000</b></span>
+          </button>
+          <button type="button" role="radio" aria-checked="true" class="opt">
+            <span class="badge">SAVE 30%</span>
+            <span class="radio"></span>
+            <span class="dur"><b>1 year</b><span class="sub">Renews yearly</span></span>
+            <span class="price money"><b>Rp 549.000</b><span class="sub">Rp 45.750 / month</span></span>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-red btn-full">Subscribe · Rp 549.000/yr</button>
+        <p class="fine">Renews until you cancel in your Apple ID settings. <a href="#">Terms</a> · <a href="#">Privacy</a></p>
+        <button type="button" class="link" style="align-self: center; margin-top: -4px">Restore purchases</button>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 3. iOS store sheet -->
+  <figure>
+    <figcaption class="cap">iOS: tapping Subscribe opens Apple's sheet</figcaption>
+    <div class="screen">
+      <div class="behind" aria-hidden="true">
+        <div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"></div>
+      </div>
+      <div class="scrim" style="background: rgba(8,9,11,0.8)"></div>
+      <p class="store-note">Drawn by iOS, not by us. Once it closes, Swipee shows the result.</p>
+      <section class="store" role="dialog" aria-modal="true" aria-label="Store purchase sheet">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <span style="font-size: 17px; font-weight: 700">App Store</span>
+          <span style="color: #007AFF; font-size: 17px">Cancel</span>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: #FFFFFF">
+          <span style="width: 48px; height: 48px; border-radius: 12px; background: #DC2626"></span>
+          <span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px">Swipee Premium, 1 year</b><span style="font-size: 13px; color: #6B6B70">Swipee · Subscription</span></span>
+        </div>
+        <div style="padding: 12px; border-radius: 12px; background: #FFFFFF; font-size: 14px; line-height: 20px">Rp 549.000 per year. Renews until cancelled.</div>
+        <div style="padding: 12px; border-radius: 12px; background: #FFFFFF; font-size: 14px; color: #6B6B70">Account: r•••@icloud.com</div>
+        <div style="height: 50px; border-radius: 12px; background: #007AFF; color: #FFFFFF; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center">Subscribe</div>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 4. Android -->
+  <figure>
+    <figcaption class="cap">Android app: Google Play, no restore link</figcaption>
+    <div class="screen">
+      <div class="behind" aria-hidden="true">
+        <div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"><div class="shade-bottom" style="height: 60%"></div></div>
+      </div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="p4">
+        <span class="grabber" aria-hidden="true"></span>
+        <div class="hero">
+          <span class="icon" style="background: linear-gradient(135deg, #2563EB, #9333EA)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+          <div style="flex: 1"><h2 id="p4" class="h2">Swipee Ultimate</h2><p class="muted" style="margin: 2px 0 0; font-size: 14px">Everything, plus Boosts.</p></div>
+          <button type="button" class="close" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+
+        <div class="seg" role="tablist" aria-label="Plan">
+          <button type="button" role="tab" aria-selected="false">Plus</button>
+          <button type="button" role="tab" aria-selected="false">Premium</button>
+          <button type="button" role="tab" aria-selected="true">Ultimate</button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#F87171"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>Everything in Premium</div>
+          <div class="feat"><span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#FDE68A"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>2 Boosts every month</div>
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#60A5FA"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>10 Crushes every month</div>
+          <div class="feat"><span class="icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Swipe in any city</div>
+        </div>
+
+        <div role="radiogroup" aria-label="How long" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+          <button type="button" role="radio" aria-checked="true" class="opt">
+            <span class="radio"></span>
+            <span class="dur"><b>1 month</b><span class="sub">Renews monthly</span></span>
+            <span class="price money"><b>Rp 99.000</b></span>
+          </button>
+          <button type="button" role="radio" aria-checked="false" class="opt">
+            <span class="badge">SAVE 29%</span>
+            <span class="radio"></span>
+            <span class="dur"><b>1 year</b><span class="sub">Renews yearly</span></span>
+            <span class="price money"><b>Rp 849.000</b><span class="sub">Rp 70.750 / month</span></span>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-red btn-full">Subscribe · Rp 99.000/mo</button>
+        <p class="fine">Renews until you cancel in Google Play. <a href="#">Terms</a> · <a href="#">Privacy</a></p>
+      </section>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

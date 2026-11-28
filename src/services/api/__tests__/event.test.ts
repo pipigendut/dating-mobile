@@ -1,4 +1,5 @@
-import { apiMessage, mergeParticipantPages, nextPageOf, Page } from '../event';
+import { apiMessage, mergeParticipantPages } from '../event';
+import { nextPageOf, Page } from '../page';
 
 // The API client is not needed for the pure helpers (jest.mock is hoisted).
 jest.mock('../../../lib/api', () => ({ __esModule: true, default: {} }));

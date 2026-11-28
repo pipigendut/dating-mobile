@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { X, Zap, Check } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useConsumableItems } from '../../../services/api/monetization';
+import { useConsumables } from '../../../services/api/monetization';
 import { PurchasesComingSoon } from '../../../shared/components/ui/PurchasesComingSoon';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
@@ -13,16 +13,15 @@ interface BoostModalProps {
 }
 
 export default function BoostModal({ isOpen, onClose }: BoostModalProps) {
-  const { data: items, isLoading } = useConsumableItems();
+  const { data: boosts = [], isLoading } = useConsumables('boost');
   const [selectedId, setSelectedId] = useState<string>();
   const { colors, isDark } = useTheme();
 
-  const boosts = items?.filter(item => item.item_type === 'boost') || [];
 
   React.useEffect(() => {
     if (boosts.length > 0 && !selectedId) {
       const middleIndex = Math.floor(boosts.length / 2);
-      setSelectedId(boosts[middleIndex].id);
+      setSelectedId(boosts[middleIndex].code);
     }
   }, [boosts]);
 
@@ -78,13 +77,13 @@ export default function BoostModal({ isOpen, onClose }: BoostModalProps) {
               ) : (
                 boosts.map((pkg, index) => (
                   <TouchableOpacity
-                    key={pkg.id}
+                    key={pkg.code}
                     style={[
                       styles.packageCard,
                       { backgroundColor: colors.surface, borderColor: colors.border },
-                      selectedId === pkg.id && { borderColor: '#ef4444', backgroundColor: isDark ? '#2a1a1a' : '#fef2f2' }
+                      selectedId === pkg.code && { borderColor: '#ef4444', backgroundColor: isDark ? '#2a1a1a' : '#fef2f2' }
                     ]}
-                    onPress={() => setSelectedId(pkg.id)}
+                    onPress={() => setSelectedId(pkg.code)}
                   >
                     {index === Math.floor(boosts.length / 2) && (
                       <LinearGradient
@@ -94,7 +93,7 @@ export default function BoostModal({ isOpen, onClose }: BoostModalProps) {
                         <Text style={styles.bestText}>BEST</Text>
                       </LinearGradient>
                     )}
-                    <Text style={[styles.multiplier, { color: colors.textSecondary }, selectedId === pkg.id && { color: colors.text }]}>
+                    <Text style={[styles.multiplier, { color: colors.textSecondary }, selectedId === pkg.code && { color: colors.text }]}>
                       {pkg.amount}x
                     </Text>
                     <Text style={[styles.price, { color: colors.text }]}>

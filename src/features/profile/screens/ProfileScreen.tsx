@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Settings as SettingsIcon, ShieldCheck, ChevronRight, Zap, Star, Check, BadgeCheck, Lock, Users, Crown, Eye, Ticket } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useUserStore } from '../../../store/useUserStore';
-import { useSubscriptionPlans } from '../../../services/api/monetization';
+import { usePlans } from '../../../services/api/monetization';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, glass, radius, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { GlassButton } from '../../../shared/components/ui/Glass';
@@ -28,7 +28,7 @@ export default function ProfileScreen() {
   const { colors, isDark } = useTheme();
   const tabBarSpace = useTabBarSpace();
   const { userData } = useUserStore();
-  const { data: plans } = useSubscriptionPlans();
+  const { data: plans } = usePlans();
   const [showBoost, setShowBoost] = useState(false);
   const [showCrush, setShowCrush] = useState(false);
   const [showSubscription, setShowSubscription] = useState(false);
@@ -79,7 +79,7 @@ export default function ProfileScreen() {
     const plan = plans?.find(p => p.name.toLowerCase() === planName.toLowerCase());
     if (!plan) return false;
     const feature = plan.features?.find(f => f.feature_key === featureKey);
-    if (!feature || !feature.is_active) return false;
+    if (!feature) return false;
 
     if (feature.is_consumable && feature.amount > 0) {
       return `${feature.amount}/mo`;

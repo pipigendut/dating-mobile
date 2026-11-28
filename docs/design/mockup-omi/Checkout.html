@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checkout · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+.gl { margin: 6px 4px 8px; }
+.name { flex: 1; display: flex; flex-direction: column; gap: 1px; font-size: 15px; font-weight: 700; }
+.summary { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.line { display: flex; justify-content: space-between; font-size: 14px; }
+.alert { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: rgba(220,38,38,0.14); color: #FECACA; font-size: 13px; line-height: 19px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="frames">
+
+  <!-- 1. Choose how to pay -->
+  <figure>
+    <figcaption class="cap">Checkout: choose how to pay (full scroll height)</figcaption>
+    <div class="screen" style="height: 1000px">
+      <header class="topbar">
+        <button type="button" class="back" aria-label="Back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <h1 class="title" style="font-size: 24px">Checkout</h1>
+      </header>
+
+      <div style="padding: 10px 16px 140px; display: flex; flex-direction: column; gap: 14px">
+        <section class="card summary" aria-label="Your order">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span class="icon" style="background: linear-gradient(135deg, #9333EA, #EC4899)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+            <span class="name">Premium, 1 year<span class="sub" style="font-weight: 500">Until 28 Nov 2027</span></span>
+            <b class="money" style="font-size: 16px">Rp 499.000</b>
+          </div>
+          <div style="height: 1px; background: var(--line)"></div>
+          <div class="line"><span class="muted">Total</span><b class="money">Rp 499.000</b></div>
+        </section>
+
+        <div role="radiogroup" aria-label="Payment method" style="display: flex; flex-direction: column">
+          <p class="label gl">QRIS</p>
+          <div class="group">
+            <div class="row" role="radio" aria-checked="true">
+              <span class="mark" style="background: #FFFFFF; color: #111111">QRIS</span>
+              <span class="name">QRIS<span class="sub" style="font-weight: 500">Scan with any bank or e-wallet app</span></span>
+              <span class="radio"></span>
+            </div>
+          </div>
+
+          <p class="label gl" style="margin-top: 16px">E-wallet</p>
+          <div class="group">
+            <div class="row" role="radio" aria-checked="false">
+              <span class="mark" style="background: #00AED6">GoPay</span>
+              <span class="name">GoPay</span>
+              <span class="radio"></span>
+            </div>
+            <div class="row" role="radio" aria-checked="false">
+              <span class="mark" style="background: #EE4D2D; font-size: 8px">Shopee<br>Pay</span>
+              <span class="name">ShopeePay</span>
+              <span class="radio"></span>
+            </div>
+          </div>
+
+          <p class="label gl" style="margin-top: 16px">Bank transfer (virtual account)</p>
+          <div class="group">
+            <div class="row" role="radio" aria-checked="false"><span class="mark" style="background: #0060AF">BCA</span><span class="name">BCA</span><span class="radio"></span></div>
+            <div class="row" role="radio" aria-checked="false"><span class="mark" style="background: #F15A23">BNI</span><span class="name">BNI</span><span class="radio"></span></div>
+            <div class="row" role="radio" aria-checked="false"><span class="mark" style="background: #00529C">BRI</span><span class="name">BRI</span><span class="radio"></span></div>
+            <div class="row" role="radio" aria-checked="false"><span class="mark" style="background: #1B8A3C; font-size: 8px">Permata</span><span class="name">Permata</span><span class="radio"></span></div>
+            <div class="row" role="radio" aria-checked="false"><span class="mark" style="background: #003D79; color: #FFC20E; font-size: 8px">mandiri</span><span class="name">Mandiri<span class="sub" style="font-weight: 500">Pay as a bill (Livin' or ATM)</span></span><span class="radio"></span></div>
+          </div>
+
+          <p class="label gl" style="margin-top: 16px">Card</p>
+          <div class="group">
+            <div class="row" role="radio" aria-checked="false">
+              <span class="mark"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></span>
+              <span class="name">Credit or debit card<span class="sub" style="font-weight: 500">Visa, Mastercard, JCB</span></span>
+              <span class="radio"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock">
+        <button type="button" class="btn btn-red btn-full">Pay Rp 499.000</button>
+        <p class="fine" style="display: flex; gap: 6px; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Secure payment by Midtrans</p>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2. Could not start -->
+  <figure>
+    <figcaption class="cap">Checkout: the method couldn't start</figcaption>
+    <div class="screen">
+      <header class="topbar">
+        <button type="button" class="back" aria-label="Back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <h1 class="title" style="font-size: 24px">Checkout</h1>
+      </header>
+
+      <div style="padding: 10px 16px 0; display: flex; flex-direction: column; gap: 14px">
+        <section class="card summary" aria-label="Your order">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#FDE68A"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+            <span class="name">5 Boosts</span>
+            <b class="money" style="font-size: 16px">Rp 75.000</b>
+          </div>
+        </section>
+
+        <p class="alert" role="alert"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="flex-shrink: 0; margin-top: 1px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>GoPay isn't responding right now. Try again, or pick another way to pay.</p>
+
+        <div role="radiogroup" aria-label="Payment method">
+          <p class="label gl">QRIS</p>
+          <div class="group">
+            <div class="row" role="radio" aria-checked="false"><span class="mark" style="background: #FFFFFF; color: #111111">QRIS</span><span class="name">QRIS<span class="sub" style="font-weight: 500">Scan with any bank or e-wallet app</span></span><span class="radio"></span></div>
+          </div>
+          <p class="label gl" style="margin-top: 16px">E-wallet</p>
+          <div class="group">
+            <div class="row" role="radio" aria-checked="true"><span class="mark" style="background: #00AED6">GoPay</span><span class="name">GoPay</span><span class="radio"></span></div>
+            <div class="row" role="radio" aria-checked="false"><span class="mark" style="background: #EE4D2D; font-size: 8px">Shopee<br>Pay</span><span class="name">ShopeePay</span><span class="radio"></span></div>
+          </div>
+          <p class="label gl" style="margin-top: 16px">Bank transfer (virtual account)</p>
+          <div class="group">
+            <div class="row" role="radio" aria-checked="false"><span class="mark" style="background: #0060AF">BCA</span><span class="name">BCA</span><span class="radio"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock">
+        <button type="button" class="btn btn-red btn-full">Try again</button>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

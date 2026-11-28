@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment result · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+.screen { display: flex; flex-direction: column; }
+.top { padding: 16px 16px 0; display: flex; justify-content: space-between; align-items: center; }
+.brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+.mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 0 24px; }
+.disc { width: 88px; height: 88px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+.ring { width: 88px; height: 88px; border-radius: 999px; border: 6px solid rgba(255,255,255,0.1); border-top-color: #FCD34D; box-sizing: border-box; }
+.h1 { margin: 6px 0 0; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -0.4px; }
+.p { margin: 0; font-size: 15px; line-height: 22px; color: var(--text-2); }
+.receipt { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; text-align: left; }
+.ln { display: flex; justify-content: space-between; font-size: 14px; gap: 12px; }
+.ln span:first-child { color: var(--text-2); }
+.ln span:last-child { font-weight: 700; }
+.got { width: 100%; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column; text-align: left; }
+.got .row { font-size: 14px; font-weight: 700; }
+.got .icon { width: 34px; height: 34px; border-radius: 10px; }
+.foot { padding: 0 20px 26px; display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="frames">
+
+  <!-- 1. Pending -->
+  <figure>
+    <figcaption class="cap">/payments/&lt;id&gt;: waiting</figcaption>
+    <div class="screen">
+      <div class="top"><span class="brand">swipee</span><span class="st st-pending">Pending</span></div>
+      <main class="mid">
+        <span class="ring" aria-hidden="true"></span>
+        <h1 class="h1">Waiting for your payment</h1>
+        <p class="p">Banks can take a minute to tell us. This page checks on its own, and you can close it: we'll add it to your account once it's in.</p>
+        <section class="card receipt" aria-label="Order">
+          <div class="ln"><span>Premium, 1 year</span><span class="money">Rp 499.000</span></div>
+          <div class="ln"><span>Paying with</span><span>BCA virtual account</span></div>
+          <div class="ln"><span>Pay before</span><span>28 Nov, 21:14</span></div>
+          <div class="ln"><span>Order</span><span>SWP-20261128-P3D8RA</span></div>
+        </section>
+      </main>
+      <div class="foot">
+        <button type="button" class="btn btn-white btn-full">Show how to pay</button>
+        <button type="button" class="btn btn-ghost btn-full">Back to Swipee</button>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2. Paid -->
+  <figure>
+    <figcaption class="cap">Paid: what was unlocked</figcaption>
+    <div class="screen" style="background: radial-gradient(120% 60% at 50% 20%, #3B0F2E 0%, #170F15 50%, #0F1013 78%)">
+      <div class="top"><span class="brand">swipee</span><span class="st st-paid">Paid</span></div>
+      <main class="mid">
+        <span class="disc" style="background: linear-gradient(135deg, #9333EA, #EC4899); box-shadow: 0 16px 40px rgba(236,72,153,0.35)"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="#FFFFFF"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        <h1 class="h1">You're on Premium</h1>
+        <p class="p">Until 28 Nov 2027. Enjoy it.</p>
+        <section class="card got" aria-label="What you got">
+          <div class="row"><span class="icon" style="background: rgba(220,38,38,0.14)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#F87171"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>Unlimited likes</div>
+          <div class="row"><span class="icon" style="background: rgba(220,38,38,0.14)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></span>See who likes you</div>
+          <div class="row"><span class="icon" style="background: rgba(220,38,38,0.14)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>Rewind a pass</div>
+          <div class="row"><span class="icon" style="background: rgba(37,99,235,0.2)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#60A5FA"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>5 Crushes every month</div>
+        </section>
+        <p class="fine" style="margin-top: 4px">Receipt SWP-20261128-K7Q2MX · paid with QRIS</p>
+      </main>
+      <div class="foot">
+        <button type="button" class="btn btn-red btn-full">See who likes you</button>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 3. Failed -->
+  <figure>
+    <figcaption class="cap">Failed: try again</figcaption>
+    <div class="screen">
+      <div class="top"><span class="brand">swipee</span><span class="st st-failed">Failed</span></div>
+      <main class="mid">
+        <span class="disc" style="background: rgba(220,38,38,0.16)"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>
+        <h1 class="h1">Payment didn't go through</h1>
+        <p class="p">Your card was declined. No money was taken.</p>
+        <section class="card receipt" aria-label="Order">
+          <div class="ln"><span>10 Crushes</span><span class="money">Rp 49.000</span></div>
+          <div class="ln"><span>Paying with</span><span>Card</span></div>
+          <div class="ln"><span>Order</span><span>SWP-20261127-B5M1QK</span></div>
+        </section>
+      </main>
+      <div class="foot">
+        <button type="button" class="btn btn-red btn-full">Try another way to pay</button>
+        <button type="button" class="btn btn-ghost btn-full">Back to Swipee</button>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 4. Expired -->
+  <figure>
+    <figcaption class="cap">Expired: try again</figcaption>
+    <div class="screen">
+      <div class="top"><span class="brand">swipee</span><span class="st st-off">Expired</span></div>
+      <main class="mid">
+        <span class="disc" style="background: rgba(255,255,255,0.08)"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#A3A6AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span>
+        <h1 class="h1">This payment expired</h1>
+        <p class="p">The time to pay ran out, so nothing was charged. Start again whenever you like.</p>
+        <section class="card receipt" aria-label="Order">
+          <div class="ln"><span>Premium, 1 month</span><span class="money">Rp 59.000</span></div>
+          <div class="ln"><span>Paying with</span><span>QRIS</span></div>
+          <div class="ln"><span>Order</span><span>SWP-20261126-T8E2VZ</span></div>
+        </section>
+      </main>
+      <div class="foot">
+        <button type="button" class="btn btn-red btn-full">Try again</button>
+        <button type="button" class="btn btn-ghost btn-full">Back to Swipee</button>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

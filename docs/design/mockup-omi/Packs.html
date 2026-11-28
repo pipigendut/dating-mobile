@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Boost and Crush packs · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-top: 4px; }
+.hero .icon { width: 64px; height: 64px; border-radius: 20px; }
+.packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 10px; }
+.pack {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 6px 12px;
+  border-radius: 18px; background: var(--bg); border: 1.5px solid rgba(255,255,255,0.1); color: #FFFFFF;
+}
+.pack[aria-checked="true"] { border-color: #EF4444; background: rgba(220, 38, 38, 0.08); }
+.pack .n { font-size: 26px; font-weight: 800; line-height: 30px; }
+.pack .what { font-size: 12px; color: var(--text-2); font-weight: 600; }
+.pack .p { margin-top: 8px; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pack .each { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.pack .badge { left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; }
+.close-abs { position: absolute; top: 18px; right: 18px; }
+.have { display: inline-flex; gap: 6px; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); font-size: 13px; font-weight: 700; color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="frames">
+
+  <!-- 1. Boost, web -->
+  <figure>
+    <figcaption class="cap">Boosts on the web: continue to checkout</figcaption>
+    <div class="screen">
+      <div class="behind" aria-hidden="true"><div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"></div></div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="b1">
+        <span class="grabber" aria-hidden="true"></span>
+        <button type="button" class="close close-abs" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <div class="hero">
+          <span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="#FDE68A" stroke="#FDE68A" stroke-width="1.6" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+          <h2 id="b1" class="h2">Boost your profile</h2>
+          <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px">Be one of the first people others see for 30 minutes.</p>
+          <span class="have">You have 2 Boosts</span>
+        </div>
+        <div class="packs" role="radiogroup" aria-label="Pack">
+          <button type="button" role="radio" aria-checked="false" class="pack"><span class="n">1</span><span class="what">Boost</span><span class="p">Rp 19.000</span><span class="each">&nbsp;</span></button>
+          <button type="button" role="radio" aria-checked="true" class="pack"><span class="badge">POPULAR</span><span class="n">5</span><span class="what">Boosts</span><span class="p">Rp 75.000</span><span class="each">Rp 15.000 each</span></button>
+          <button type="button" role="radio" aria-checked="false" class="pack"><span class="badge" style="background: #4ADE80">SAVE 32%</span><span class="n">10</span><span class="what">Boosts</span><span class="p">Rp 129.000</span><span class="each">Rp 12.900 each</span></button>
+        </div>
+        <button type="button" class="btn btn-red btn-full">Continue · Rp 75.000</button>
+        <p class="fine">Boosts don't expire. Use one from Discover any time.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 2. Crush, web -->
+  <figure>
+    <figcaption class="cap">Crushes on the web</figcaption>
+    <div class="screen">
+      <div class="behind" aria-hidden="true"><div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"></div></div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="c1">
+        <span class="grabber" aria-hidden="true"></span>
+        <button type="button" class="close close-abs" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <div class="hero">
+          <span class="icon" style="background: rgba(37,99,235,0.2)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="#60A5FA"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <h2 id="c1" class="h2">Send a Crush</h2>
+          <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px">Stand out: they see your Crush before anyone else's like.</p>
+          <span class="have">You have 0 Crushes</span>
+        </div>
+        <div class="packs" role="radiogroup" aria-label="Pack">
+          <button type="button" role="radio" aria-checked="false" class="pack"><span class="n">1</span><span class="what">Crush</span><span class="p">Rp 9.000</span><span class="each">&nbsp;</span></button>
+          <button type="button" role="radio" aria-checked="false" class="pack"><span class="n">5</span><span class="what">Crushes</span><span class="p">Rp 29.000</span><span class="each">Rp 5.800 each</span></button>
+          <button type="button" role="radio" aria-checked="true" class="pack"><span class="badge" style="background: #4ADE80">SAVE 46%</span><span class="n">10</span><span class="what">Crushes</span><span class="p">Rp 49.000</span><span class="each">Rp 4.900 each</span></button>
+        </div>
+        <button type="button" class="btn btn-red btn-full">Continue · Rp 49.000</button>
+        <p class="fine">Crushes don't expire.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 3. Boost, iOS -->
+  <figure>
+    <figcaption class="cap">Boosts in the iOS app: App Store</figcaption>
+    <div class="screen">
+      <div class="behind" aria-hidden="true"><div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"></div></div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="b2">
+        <span class="grabber" aria-hidden="true"></span>
+        <button type="button" class="close close-abs" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <div class="hero">
+          <span class="icon" style="background: rgba(252,211,77,0.14)"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="#FDE68A" stroke="#FDE68A" stroke-width="1.6" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+          <h2 id="b2" class="h2">Boost your profile</h2>
+          <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px">Be one of the first people others see for 30 minutes.</p>
+          <span class="have">You have 2 Boosts</span>
+        </div>
+        <div class="packs" role="radiogroup" aria-label="Pack">
+          <button type="button" role="radio" aria-checked="false" class="pack"><span class="n">1</span><span class="what">Boost</span><span class="p">Rp 19.000</span><span class="each">&nbsp;</span></button>
+          <button type="button" role="radio" aria-checked="true" class="pack"><span class="badge">POPULAR</span><span class="n">5</span><span class="what">Boosts</span><span class="p">Rp 79.000</span><span class="each">Rp 15.800 each</span></button>
+          <button type="button" role="radio" aria-checked="false" class="pack"><span class="badge" style="background: #4ADE80">SAVE 30%</span><span class="n">10</span><span class="what">Boosts</span><span class="p">Rp 135.000</span><span class="each">Rp 13.500 each</span></button>
+        </div>
+        <button type="button" class="btn btn-red btn-full">Buy 5 Boosts · Rp 79.000</button>
+        <p class="fine">Charged to your Apple ID. Prices from the App Store.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 4. Crush, Android -->
+  <figure>
+    <figcaption class="cap">Crushes in the Android app: Google Play</figcaption>
+    <div class="screen">
+      <div class="behind" aria-hidden="true"><div class="photo" style="height: 330px; border-radius: 28px; background: #D8CFC6"></div></div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="c2">
+        <span class="grabber" aria-hidden="true"></span>
+        <button type="button" class="close close-abs" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <div class="hero">
+          <span class="icon" style="background: rgba(37,99,235,0.2)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="#60A5FA"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <h2 id="c2" class="h2">Send a Crush</h2>
+          <p class="muted" style="margin: 0; font-size: 14px; line-height: 20px">Stand out: they see your Crush before anyone else's like.</p>
+          <span class="have">You have 0 Crushes</span>
+        </div>
+        <div class="packs" role="radiogroup" aria-label="Pack">
+          <button type="button" role="radio" aria-checked="false" class="pack"><span class="n">1</span><span class="what">Crush</span><span class="p">Rp 9.000</span><span class="each">&nbsp;</span></button>
+          <button type="button" role="radio" aria-checked="false" class="pack"><span class="n">5</span><span class="what">Crushes</span><span class="p">Rp 29.000</span><span class="each">Rp 5.800 each</span></button>
+          <button type="button" role="radio" aria-checked="true" class="pack"><span class="badge" style="background: #4ADE80">SAVE 46%</span><span class="n">10</span><span class="what">Crushes</span><span class="p">Rp 49.000</span><span class="each">Rp 4.900 each</span></button>
+        </div>
+        <button type="button" class="btn btn-red btn-full">Buy 10 Crushes · Rp 49.000</button>
+        <p class="fine">Paid through Google Play.</p>
+      </section>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

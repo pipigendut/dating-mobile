@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import apiClient from '../../lib/api';
+import { nextPageOf, Page } from './page';
 
 export type EventStatus = 'published' | 'ongoing' | 'ended' | 'cancelled';
 export type EventRole = 'organizer' | 'participant' | 'invited';
@@ -111,13 +112,6 @@ export interface EventParticipant extends EventPersonCard {
   type: string;
   joined_at: string;
   liked_by_me: boolean;
-}
-
-export interface Page<T> {
-  items: T[];
-  page: number;
-  page_size: number;
-  total: number;
 }
 
 export interface EventMatch {
@@ -232,11 +226,6 @@ export const insideKeys = {
   results: (id: string) => ['events', 'detail', id, 'results'] as const,
   invites: (id: string) => ['events', 'detail', id, 'invites'] as const,
 };
-
-/** The page after `last`, or undefined when everything is loaded. */
-export function nextPageOf<T>(last: Page<T>): number | undefined {
-  return last.page * last.page_size < last.total ? last.page + 1 : undefined;
-}
 
 /**
  * The people of all loaded pages, in order. Someone joining between two pages

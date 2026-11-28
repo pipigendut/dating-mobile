@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { X, Star, Check } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useConsumableItems } from '../../../services/api/monetization';
+import { useConsumables } from '../../../services/api/monetization';
 import { PurchasesComingSoon } from '../../../shared/components/ui/PurchasesComingSoon';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
@@ -13,16 +13,15 @@ interface CrushModalProps {
 }
 
 export default function CrushModal({ isOpen, onClose }: CrushModalProps) {
-  const { data: items, isLoading } = useConsumableItems();
+  const { data: crushes = [], isLoading } = useConsumables('crush');
   const [selectedId, setSelectedId] = useState<string>();
   const { colors, isDark } = useTheme();
 
-  const crushes = items?.filter(item => item.item_type === 'crush') || [];
 
   React.useEffect(() => {
     if (crushes.length > 0 && !selectedId) {
       const middleIndex = Math.floor(crushes.length / 2);
-      setSelectedId(crushes[middleIndex].id);
+      setSelectedId(crushes[middleIndex].code);
     }
   }, [crushes]);
 
@@ -76,13 +75,13 @@ export default function CrushModal({ isOpen, onClose }: CrushModalProps) {
               ) : (
                 crushes.map((pkg, index) => (
                   <TouchableOpacity
-                    key={pkg.id}
+                    key={pkg.code}
                     style={[
                       styles.packageCard,
                       { backgroundColor: colors.surface, borderColor: colors.border },
-                      selectedId === pkg.id && { borderColor: '#3b82f6', backgroundColor: isDark ? '#1a1a2e' : '#eff6ff' }
+                      selectedId === pkg.code && { borderColor: '#3b82f6', backgroundColor: isDark ? '#1a1a2e' : '#eff6ff' }
                     ]}
-                    onPress={() => setSelectedId(pkg.id)}
+                    onPress={() => setSelectedId(pkg.code)}
                   >
                     {index === Math.floor(crushes.length / 2) && (
                       <LinearGradient
@@ -92,7 +91,7 @@ export default function CrushModal({ isOpen, onClose }: CrushModalProps) {
                         <Text style={styles.bestText}>BEST</Text>
                       </LinearGradient>
                     )}
-                    <Text style={[styles.count, { color: colors.textSecondary }, selectedId === pkg.id && { color: colors.text }]}>
+                    <Text style={[styles.count, { color: colors.textSecondary }, selectedId === pkg.code && { color: colors.text }]}>
                       {pkg.amount}
                     </Text>
                     <Text style={[styles.price, { color: colors.text }]}>

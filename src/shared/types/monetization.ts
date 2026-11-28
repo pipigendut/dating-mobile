@@ -1,39 +1,45 @@
-export interface SubscriptionPlan {
-  id: string;
+export type ProductKind = 'subscription' | 'consumable';
+export type ConsumableType = 'boost' | 'crush';
+
+/**
+ * Something for sale: days of a plan, or an amount of boosts or crushes. The
+ * store product IDs are what the App Store and Google Play sell it as.
+ */
+export interface Product {
+  code: string;
   name: string;
-  is_active: boolean;
-  features: SubscriptionPlanFeature[];
-  prices: SubscriptionPrice[];
-}
-
-export interface SubscriptionPlanFeature {
-  id: string;
-  plan_id: string;
-  feature_key: string;
-  is_active: boolean;
-  category?: string;
-  icon?: string;
-  display_title?: string;
-  is_consumable?: boolean;
+  kind: ProductKind;
+  days?: number;
+  item_type?: ConsumableType;
   amount?: number;
-}
-
-export interface SubscriptionPrice {
-  id: string;
-  plan_id: string;
-  duration_type: 'weekly' | 'monthly' | 'quarterly' | 'yearly';
   price: number;
   currency: string;
-  external_slug: string;
+  apple_product_id?: string;
+  google_product_id?: string;
 }
 
-export interface ConsumableItem {
+export interface PlanFeature {
+  feature_key: string;
+  display_title: string;
+  category: string;
+  icon: string;
+  is_consumable: boolean;
+  amount: number;
+}
+
+/** A plan, what it gives, and the products selling it for a number of days. */
+export interface PlanOffer {
   id: string;
   name: string;
-  item_type: 'boost' | 'crush';
-  amount: number;
-  price: number;
-  is_active: boolean;
+  rank: number;
+  features: PlanFeature[];
+  products: Product[];
+}
+
+/** GET /products: everything for sale. */
+export interface Catalog {
+  plans: PlanOffer[];
+  consumables: Product[];
 }
 
 export interface MonetizationStatus {

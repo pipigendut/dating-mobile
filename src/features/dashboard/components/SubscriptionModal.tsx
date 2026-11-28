@@ -3,8 +3,8 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, ActivityIn
 import { X, Check, Star, Zap, Crown, Heart, Eye, Globe, ShieldOff, Coins } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PurchasesComingSoon } from '../../../shared/components/ui/PurchasesComingSoon';
-import { useSubscriptionPlans } from '../../../services/api/monetization';
-import { SubscriptionPlanFeature } from '../../../shared/types/monetization';
+import { durationLabel, usePlans } from '../../../services/api/monetization';
+import { PlanFeature } from '../../../shared/types/monetization';
 
 interface SubscriptionModalProps {
   isVisible: boolean;
@@ -34,7 +34,7 @@ const getPlanTheme = (name: string) => {
 };
 
 export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible, onClose, initialPlanId }) => {
-  const { data: plans, isLoading } = useSubscriptionPlans();
+  const { data: plans, isLoading } = usePlans();
   const [selectedId, setSelectedId] = useState<string>();
 
   useEffect(() => {
@@ -62,15 +62,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
   }, [plans, initialPlanId]);
 
   const currentPlan = plans?.find(p => p.id === selectedId);
-  const firstPrice = currentPlan?.prices[0];
+  const firstPrice = currentPlan?.products[0];
 
   // Group features by category
-  const groupedFeatures = currentPlan?.features?.reduce((acc: any, feature: SubscriptionPlanFeature) => {
+  const groupedFeatures = currentPlan?.features.reduce((acc, feature) => {
     const category = feature.category || 'General';
     if (!acc[category]) acc[category] = [];
     acc[category].push(feature);
     return acc;
-  }, {} as Record<string, SubscriptionPlanFeature[]>) || {};
+  }, {} as Record<string, PlanFeature[]>) || {};
 
   if (isLoading || !plans) {
     return (
@@ -141,7 +141,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
                       <Text style={styles.priceValue}>
                         {firstPrice.currency} {firstPrice.price.toLocaleString('id-ID')}
                       </Text>
-                      <Text style={styles.pricePeriod}>/{firstPrice.duration_type}</Text>
+                      <Text style={styles.pricePeriod}>/{durationLabel(firstPrice.days ?? 0)}</Text>
                     </View>
                   )}
 
@@ -151,27 +151,26 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
                 <View style={styles.benefitsSection}>
                   <Text style={styles.benefitsTitle}>What’s included in {currentPlan.name}</Text>
 
-                  {Object.entries(groupedFeatures).map(([category, features]: [string, any[]]) => (
+                  {Object.entries(groupedFeatures).map(([category, features]) => (
                     <View key={category} style={styles.categoryGroup}>
                       <Text style={styles.categoryTitle}>{category}</Text>
-                      {features.map((feature: any) => {
-                        const iconName = feature.icon || feature.Icon;
-                        const IconComponent = IconMap[iconName] || (feature.is_consumable || feature.IsConsumable ? Coins : Check);
+                      {features.map((feature) => {
+                        const IconComponent = IconMap[feature.icon] || (feature.is_consumable ? Coins : Check);
                         return (
-                          <View key={feature.id || feature.ID} style={styles.benefitItem}>
+                          <View key={feature.feature_key} style={styles.benefitItem}>
                             <View style={styles.benefitIconBg}>
                               <IconComponent size={18} color="#6366f1" />
                             </View>
                             <View style={styles.benefitTextContainer}>
                               <Text style={styles.benefitBtnText}>
-                                {feature.display_title || feature.DisplayTitle || feature.feature_key?.replace(/_/g, ' ')}
+                                {feature.display_title || feature.feature_key.replace(/_/g, ' ')}
                               </Text>
-                              {(feature.is_consumable || feature.IsConsumable) && (
+                              {feature.is_consumable && (
                                 <Text style={styles.consumableBadge}>Consumable</Text>
                               )}
                             </View>
                             <View style={{ flex: 1 }} />
-                            {(feature.is_active || feature.IsActive) && <Check size={18} color="#22c55e" />}
+                            <Check size={18} color="#22c55e" />
                           </View>
                         );
                       })}
