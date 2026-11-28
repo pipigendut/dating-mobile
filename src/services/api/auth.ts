@@ -1,6 +1,5 @@
 import apiClient from '../../lib/api';
-import { getDeviceInfo } from '../../utils/device';
-import * as SecureStore from 'expo-secure-store';
+import { getDeviceId, getDeviceInfo } from '../../utils/device';
 import { MasterItem } from '../../shared/types/user';
 
 export interface AuthUserResponse {
@@ -145,8 +144,13 @@ export const authService = {
   /**
    * Logout
    */
+  /** Signs out this device; the user's other devices stay signed in. */
   logout: async (): Promise<void> => {
-    const deviceId = await SecureStore.getItemAsync('device_id_tracking');
-    await apiClient.post('/auth/logout', { device_id: deviceId });
+    await apiClient.post('/auth/logout', { device_id: await getDeviceId() });
+  },
+
+  /** Signs out every device of the user, this one included. */
+  logoutAll: async (): Promise<void> => {
+    await apiClient.post('/auth/logout-all');
   },
 };

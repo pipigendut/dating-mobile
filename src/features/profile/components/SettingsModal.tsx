@@ -17,8 +17,7 @@ import { NotificationSettingsModal } from './NotificationSettingsModal';
 import { BlockedUsersModal } from './BlockedUsersModal';
 import { RecentChatsModal } from './RecentChatsModal';
 import { ActiveStatusRow } from './ActiveStatusRow';
-import { FCMService } from '../../../services/notifications/FCMService';
-import { deviceApi } from '../../../services/api/device';
+import { appVersion } from '../../../utils/device';
 
 
 interface SettingsModalProps {
@@ -51,43 +50,61 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         style: 'destructive',
         onPress: async () => {
           try {
-            const deviceId = await FCMService.getUniqueDeviceId();
-            await deviceApi.deactivate(deviceId);
+            // Signs out this device only; the server stops its push too.
             await authService.logout();
           } catch (e) {
             console.error('Logout error:', e);
           } finally {
-            await signOutWithGoogle();
-            await resetUser();
-            resetChat();
-            resetBoost();
-            queryClient.clear();
-            onClose();
+            await clearSession();
           }
         }
       },
     ]);
   };
 
+  // Forgets the signed-in user on this device.
+  const clearSession = async () => {
+    await signOutWithGoogle();
+    await resetUser();
+    resetChat();
+    resetBoost();
+    queryClient.clear();
+    onClose();
+  };
+
+  const handleLogoutAll = () => {
+    Alert.alert(
+      'Log out of all devices',
+      'You will be signed out on every phone and browser, this one too. Use it if you lost a device.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log out everywhere',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await authService.logoutAll();
+            } catch (e: any) {
+              showToast(e.response?.data?.message || 'Could not log out of all devices', 'error');
+              return;
+            }
+            await clearSession();
+          },
+        },
+      ]
+    );
+  };
+
   const confirmDelete = async () => {
     if (deleteConfirmText === 'DELETE') {
       try {
-        const deviceId = await FCMService.getUniqueDeviceId();
-        await deviceApi.deactivate(deviceId);
+        // The server signs the account out everywhere.
         await userService.deleteAccount();
-        // Only run these on success
-        await signOutWithGoogle();
-        await resetUser();
-        resetChat();
-        resetBoost();
-        queryClient.clear();
         setIsDeleteModalOpen(false);
-        onClose();
+        await clearSession();
         showToast('Account deleted successfully', 'success');
       } catch (e: any) {
         console.error('Delete account error:', e);
-        // The account stays: turn push notifications back on for this device.
-        FCMService.registerDevice();
         if (e.response?.status === 409) {
           // An organizer of an event that is running cannot leave yet.
           setIsDeleteModalOpen(false);
@@ -245,9 +262,17 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <LogOut size={20} color={colors.error} />
                 <Text style={[styles.logoutText, { color: colors.error }]}>Logout</Text>
               </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.logoutAllBtn}
+                onPress={handleLogoutAll}
+                accessibilityRole="button"
+                accessibilityHint="Signs you out on every phone and browser"
+              >
+                <Text style={[styles.logoutAllText, { color: colors.textSecondary }]}>Log out of all devices</Text>
+              </TouchableOpacity>
 
               <View style={styles.footer}>
-                <Text style={[styles.version, { color: colors.textSecondary }]}>Version 1.0.0</Text>
+                <Text style={[styles.version, { color: colors.textSecondary }]}>Version {appVersion()}</Text>
                 <Text style={[styles.copyright, { color: colors.textSecondary }]}>© 2024 Swipee Inc.</Text>
               </View>
             </ScrollView>
@@ -454,10 +479,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 10,
     marginTop: 8,
-    marginBottom: 30,
   },
   logoutText: {
     ...font('extrabold', 16),
+  },
+  logoutAllBtn: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+    marginBottom: 24,
+  },
+  logoutAllText: {
+    ...font('semibold', 14),
   },
   footer: {
     alignItems: 'center',

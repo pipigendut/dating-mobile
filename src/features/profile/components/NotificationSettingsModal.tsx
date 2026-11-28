@@ -32,7 +32,6 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
     settings,
     setSetting,
     initialize,
-    deactivateAll,
     isLoading
   } = useNotificationStore();
 
@@ -61,13 +60,10 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
     if (!value) {
       // CASE 2: User toggling OFF
       try {
-        const deviceId = await FCMService.getUniqueDeviceId();
-        await deviceApi.deactivate(deviceId);
-
-        // Update local state via store action
-        deactivateAll();
-
-        showToast('Push notifications deactivated and channels muted', 'success');
+        // Only this device stops; the user's choices below stay for when it's back on.
+        await deviceApi.clearPushToken();
+        setPushEnabled(false);
+        showToast('Push notifications turned off on this device', 'success');
       } catch (err) {
         console.error('[NotificationSettings] Failed to deactivate:', err);
         showToast('Failed to sync master setting to backend', 'error');

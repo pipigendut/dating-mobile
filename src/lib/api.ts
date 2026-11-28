@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { authEvents } from '../utils/authEvents';
 import { wsEvents } from '../utils/wsEvents';
+import { clientHeaders, getDeviceId } from '../utils/device';
 
 export const API_VERSION = 'v1';
 /**
@@ -34,15 +35,15 @@ export const refreshAccessToken = (): Promise<string> => {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       const refreshToken = await SecureStore.getItemAsync('auth_refresh_token');
-      const deviceId = await SecureStore.getItemAsync('device_id_tracking');
-      if (!refreshToken || !deviceId) {
+      const deviceId = await getDeviceId();
+      if (!refreshToken) {
         throw new Error('No refresh token available');
       }
 
       const { data } = await axios.post(
         `${BASE_URL}/api/${API_VERSION}/auth/refresh`,
         { refresh_token: refreshToken, device_id: deviceId },
-        { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
+        { headers: { 'Content-Type': 'application/json', ...(await clientHeaders()) }, timeout: 10000 }
       );
 
       // A plain axios call: the response is the API envelope { data: {...} }.
@@ -114,8 +115,9 @@ const createInstance = (version: string) => {
   // Request Interceptor for Injection Token
   instance.interceptors.request.use(
     async (config) => {
+      Object.assign(config.headers, await clientHeaders());
       const token = await SecureStore.getItemAsync('auth_token');
-      if (token && config.headers) {
+      if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
       return config;
@@ -229,6 +231,11 @@ export const basicApiV1 = axios.create({
     username: BASIC_AUTH_USER,
     password: BASIC_AUTH_PASS,
   },
+});
+
+basicApiV1.interceptors.request.use(async (config) => {
+  Object.assign(config.headers, await clientHeaders());
+  return config;
 });
 
 // Normalization interceptor for basicApiV1
