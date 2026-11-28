@@ -1,6 +1,7 @@
 import apiClient from '../../lib/api';
 import { getDeviceId, getDeviceInfo } from '../../utils/device';
 import { currentPushToken } from '../notifications/pushToken';
+import { MasterItem } from '../../shared/types/user';
 
 /**
  * The device a sign-in or registration happens on, with its push token when
@@ -17,7 +18,6 @@ async function signInDevice() {
     ...(fcmToken ? { fcm_token: fcmToken } : {}),
   };
 }
-import { MasterItem } from '../../shared/types/user';
 
 export interface AuthUserResponse {
   id: string;
