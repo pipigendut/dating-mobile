@@ -4,25 +4,15 @@ import { Globe } from 'lucide-react-native';
 import Slider from '@react-native-community/slider';
 import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import { Button } from '../../../shared/components/ui/Button';
-import { useUserStore } from '../../../store/useUserStore';
 import { useMasterStore } from '../../../store/useMasterStore';
 import LocationSearchModal from './LocationSearchModal';
 import MapLocationPicker from './MapLocationPicker';
 import { useTheme } from '../../../shared/hooks/useTheme';
+import { useSubscriptionStatus } from '../../../services/api/monetization';
+import { AGE_MAX, AGE_MIN, DEFAULT_FILTERS, HEIGHT_MAX, HEIGHT_MIN, rangeLabel } from '../filters';
 
 const { width } = Dimensions.get('window');
 
-const DEFAULT_FILTERS = {
-  distance: 50,
-  showMeOnly: false,
-  ageRange: [10, 50],
-  gender: [] as string[],
-  heightRange: [0, 200],
-  lookingFor: [],
-  interests: [],
-  explorerMode: false,
-  selectedLocation: { city: 'Jakarta', country: 'Indonesia' },
-};
 
 interface FilterModalProps {
   isOpen: boolean;
@@ -39,9 +29,11 @@ export default function FilterModal({
   onApply,
   onOpenSubscription,
 }: FilterModalProps) {
-  const { userData } = useUserStore();
   const { relationshipTypes: relationshipTypeOptions, interests: masterInterests, fetchMasterData, isLoaded: isMasterLoaded, genders } = useMasterStore();
   const { colors, isDark } = useTheme();
+  // Explorer Mode is the passport_mode plan feature, whichever plan has it.
+  const { data: subscription } = useSubscriptionStatus();
+  const hasPassport = !!subscription?.features?.passport_mode;
   const [localFilters, setLocalFilters] = useState(filters);
   const [isLocationSearchOpen, setIsLocationSearchOpen] = useState(false);
   const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
@@ -68,7 +60,7 @@ export default function FilterModal({
 
   const handleToggleExplorerMode = (val: boolean) => {
     if (val) {
-      if (userData.subscription?.planName?.toLowerCase() !== 'ultimate') {
+      if (!hasPassport) {
         onOpenSubscription('ultimate');
         return;
       }
@@ -160,7 +152,7 @@ export default function FilterModal({
                     <View style={styles.premiumTextContainer}>
                       <View style={styles.row}>
                         <Text style={[styles.label, { color: colors.text }]}>Explorer Mode</Text>
-                        {userData.subscription?.planName?.toLowerCase() !== 'ultimate' && (
+                        {!hasPassport && (
                           <View style={styles.badge}>
                             <Text style={styles.badgeText}>ULTIMATE</Text>
                           </View>
@@ -194,15 +186,15 @@ export default function FilterModal({
               <View style={[styles.card, { backgroundColor: colors.surface }]}>
                 <View style={styles.row}>
                   <Text style={[styles.label, { color: colors.text }]}>Age range</Text>
-                  <Text style={[styles.valueText, { color: colors.text }]}>{localFilters.ageRange[0]}-{localFilters.ageRange[1]}</Text>
+                  <Text style={[styles.valueText, { color: colors.text }]}>{rangeLabel(localFilters.ageRange, AGE_MIN, AGE_MAX)}</Text>
                 </View>
                 <View style={styles.multiSliderContainer}>
                   <MultiSlider
                     values={[localFilters.ageRange[0], localFilters.ageRange[1]]}
                     sliderLength={width - 100}
                     onValuesChange={(values) => setLocalFilters({ ...localFilters, ageRange: values })}
-                    min={10}
-                    max={80}
+                    min={AGE_MIN}
+                    max={AGE_MAX}
                     step={1}
                     allowOverlap={false}
                     snapped
@@ -251,15 +243,15 @@ export default function FilterModal({
                 {/* Height Range */}
                 <View style={styles.row}>
                   <Text style={[styles.label, { color: colors.text }]}>Height</Text>
-                  <Text style={[styles.valueText, { color: colors.text }]}>{localFilters.heightRange[0]}-{localFilters.heightRange[1]} cm</Text>
+                  <Text style={[styles.valueText, { color: colors.text }]}>{rangeLabel(localFilters.heightRange, HEIGHT_MIN, HEIGHT_MAX, ' cm')}</Text>
                 </View>
                 <View style={styles.multiSliderContainer}>
                   <MultiSlider
                     values={[localFilters.heightRange[0], localFilters.heightRange[1]]}
                     sliderLength={width - 100}
                     onValuesChange={(values) => setLocalFilters({ ...localFilters, heightRange: values })}
-                    min={0}
-                    max={220}
+                    min={HEIGHT_MIN}
+                    max={HEIGHT_MAX}
                     step={1}
                     allowOverlap={false}
                     snapped

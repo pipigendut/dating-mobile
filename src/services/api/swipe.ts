@@ -9,11 +9,14 @@ export interface MatchResponse {
 
 export interface SwipeFilter {
   distance?: number;
+  // true: only candidates within distance; false: those first, then the nearest beyond it.
+  strict_distance?: boolean;
   min_age?: number;
   max_age?: number;
   genders?: string[];
   interests?: string[];
   relationship_types?: string[];
+  // Search center; used by the server only when the plan has passport_mode.
   latitude?: number;
   longitude?: number;
   min_height?: number;

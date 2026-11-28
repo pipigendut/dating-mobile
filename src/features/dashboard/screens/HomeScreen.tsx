@@ -34,6 +34,7 @@ import { FCMService } from '../../../services/notifications/FCMService';
 import { useHideTabBar, useTabBarSpace } from '../../../app/navigation/FloatingTabBar';
 import { CARD_MARGIN, CARD_TOP } from '../deck/SwipeDeck';
 import { LocationGate } from '../components/LocationGate';
+import { DEFAULT_FILTERS } from '../filters';
 import { useLocationGate } from '../hooks/useLocationGate';
 
 const TABS: { key: 'user' | 'group'; label: string }[] = [
@@ -43,18 +44,6 @@ const TABS: { key: 'user' | 'group'; label: string }[] = [
 const HEADER_CONTROL = 42;
 const ANNOUNCEMENTS_DELAY_MS = 1500;
 const TRACK_PADDING = 4;
-
-const INITIAL_FILTERS = {
-  distance: 50,
-  showMeOnly: false,
-  ageRange: [10, 50],
-  gender: [] as string[],
-  heightRange: [0, 200],
-  lookingFor: [],
-  interests: [],
-  explorerMode: false,
-  selectedLocation: { city: 'Jakarta', country: 'Indonesia' },
-};
 
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
@@ -85,7 +74,7 @@ export default function HomeScreen() {
   const announcementsShown = useRef(false);
   const [isRedeemOpen, setIsRedeemOpen] = useState(false);
   const tabBarSpace = useTabBarSpace();
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const [initialPlan, setInitialPlan] = useState<'plus' | 'premium' | 'ultimate'>('premium');
   const [isCheckingBoost, setIsCheckingBoost] = useState(false);
@@ -166,7 +155,7 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       console.log('[HomeScreen] Focused - Resetting filters to profile defaults');
-      setFilters(INITIAL_FILTERS);
+      setFilters(DEFAULT_FILTERS);
     }, [])
   );
 

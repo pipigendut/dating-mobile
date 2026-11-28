@@ -2,7 +2,8 @@ import React, { useCallback, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useUserStore } from '../../../store/useUserStore';
 import { useGroupStore } from '../../../store/useGroupStore';
-import { swipeService, SwipeFilter } from '../../../services/api/swipe';
+import { swipeService } from '../../../services/api/swipe';
+import { toSwipeFilter } from '../filters';
 import { userService } from '../../../services/api/user';
 import { mapEntityToProfile } from '../../../utils/userMapper';
 import { Profile } from '../../../shared/types/profile';
@@ -50,27 +51,13 @@ export default function GroupSwipeDeck({
   const swiperEntityId = group?.entity_id ?? group?.id;
 
   // Read at fetch time, so a location update does not restart the deck.
-  const latest = useRef({ filters, userData, userCoords });
-  latest.current = { filters, userData, userCoords };
+  const latest = useRef({ filters, userCoords });
+  latest.current = { filters, userCoords };
 
   const fetchBatch = useCallback(async (): Promise<Profile[]> => {
-    const { filters: f, userData: u, userCoords: coords } = latest.current;
+    const { filters: f, userCoords: coords } = latest.current;
     if (!swiperEntityId) return [];
-    const apiFilter: SwipeFilter = {
-      swiper_entity_id: swiperEntityId,
-      distance: f?.distance,
-      min_age: f?.ageRange?.[0],
-      max_age: f?.ageRange?.[1],
-      genders: f?.gender,
-      interests: f?.interests,
-      relationship_types: f?.lookingFor,
-      latitude: f?.explorerMode && f?.latitude ? f.latitude : u.latitude,
-      longitude: f?.explorerMode && f?.longitude ? f.longitude : u.longitude,
-      min_height: f?.heightRange?.[0],
-      max_height: f?.heightRange?.[1],
-      entity_type: 'group',
-    };
-    const candidates = await swipeService.getCandidates(apiFilter);
+    const candidates = await swipeService.getCandidates(toSwipeFilter(f, swiperEntityId, 'group'));
     return candidates
       .map((e: any) => mapEntityToProfile(e, coords))
       .filter((p): p is Profile => p !== null);
