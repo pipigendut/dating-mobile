@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { FCMService } from '../../services/notifications/FCMService';
 import { NotifeeService } from '../../services/notifications/NotifeeService';
+import { openNotification } from '../../services/notifications/pushNotification';
 
 /**
  * NotificationHandler — mount this component inside NavigationContainer
@@ -31,7 +32,7 @@ export default function NotificationHandler() {
 
     // 4. Handle tap on Notifee local notification while app is in foreground
     const unsubNotifeeFg = NotifeeService.setupForegroundEventHandler((data) => {
-      FCMService.handleNotificationNavigation(data, navigation);
+      openNotification(data, navigation);
     });
 
     return () => {

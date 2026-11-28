@@ -4,7 +4,7 @@ import notifee, {
   EventType,
   AndroidStyle,
 } from '@notifee/react-native';
-import type { NotificationData, NotificationType } from './FCMService';
+import type { NotificationData, NotificationType } from './pushNotification';
 import { useNotificationStore } from '../../store/useNotificationStore';
 
 // ─── Channel IDs ─────────────────────────────────────────────────────────────

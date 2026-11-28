@@ -1,4 +1,4 @@
-import type { NotificationData } from './FCMService';
+import type { NotificationData } from './pushNotification';
 
 // No local notifications on the web, so there is nothing to show or cancel.
 export class NotifeeService {

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, ActivityIndicator, Linking, Alert } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, ActivityIndicator, Linking, Alert, Platform } from 'react-native';
 import { Bell, BellOff, MessageCircle, Heart, Flame, Sparkles, ChevronLeft, Info } from 'lucide-react-native';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { useNotificationStore, NotificationSetting } from '../../../store/useNotificationStore';
@@ -82,6 +82,10 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         setPushEnabled(true);
         await FCMService.registerDevice();
         showToast('Push notifications enabled', 'success');
+      } else if (Platform.OS === 'web') {
+        // The browser blocks the site; only its site settings can allow it.
+        setPushEnabled(false);
+        showToast("Notifications are blocked for Swipee in this browser. Allow them in the site's settings.", 'error');
       } else {
         // User denied or revoked before. Show Case 2 modal-style Alert
         Alert.alert(

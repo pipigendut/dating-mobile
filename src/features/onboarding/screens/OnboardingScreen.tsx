@@ -13,7 +13,7 @@ import uuid from 'react-native-uuid';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
-import { FCMService } from '../../../services/notifications/FCMService';
+import { asksOnLaunch, FCMService } from '../../../services/notifications/FCMService';
 import { UserData } from '../../../shared/types/user';
 
 import StepIdentityInfo from '../components/StepIdentityInfo';
@@ -197,7 +197,7 @@ export default function OnboardingScreen() {
 
         // Prompt for notification permission and register device for FCM
         try {
-          const hasPermission = await FCMService.requestPermission();
+          const hasPermission = asksOnLaunch && (await FCMService.requestPermission());
           if (hasPermission) {
             await FCMService.registerDevice();
           }

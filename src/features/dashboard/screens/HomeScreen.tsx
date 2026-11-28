@@ -30,7 +30,7 @@ import { useBoostAvailability } from '../../../services/api/boost';
 import { BoostButton } from '../../../shared/components/ui/BoostButton';
 import { GlassButton } from '../../../shared/components/ui/Glass';
 import { font, glass, radius } from '../../../shared/theme/theme';
-import { FCMService } from '../../../services/notifications/FCMService';
+import { asksOnLaunch, FCMService } from '../../../services/notifications/FCMService';
 import { useHideTabBar, useTabBarSpace } from '../../../app/navigation/FloatingTabBar';
 import { CARD_MARGIN, CARD_TOP } from '../deck/SwipeDeck';
 import { LocationGate } from '../components/LocationGate';
@@ -132,7 +132,7 @@ export default function HomeScreen() {
       try {
         const status = await FCMService.permissionStatus();
 
-        if (status === 'not_determined') {
+        if (status === 'not_determined' && asksOnLaunch) {
           const granted = await FCMService.requestPermission();
           if (granted) {
             await FCMService.registerDevice();
