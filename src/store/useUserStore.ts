@@ -1,13 +1,12 @@
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
-import * as FileSystem from 'expo-file-system/legacy';
+import { storage } from '../lib/storage';
+import { userDataFile } from './userDataFile';
 import { UserData } from '../shared/types/user';
 import { mapUserResponseToData } from '../utils/userMapper';
 import { BASE_URL, API_VERSION } from '../lib/api';
 
 const TOKEN_KEY = 'auth_token';
 const REFRESH_TOKEN_KEY = 'auth_refresh_token';
-const USER_DATA_PATH = `${FileSystem.documentDirectory}user_data.json`;
 
 interface UserState {
   userData: UserData;
@@ -47,7 +46,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     set({ userData: newUserData });
 
     // Background write
-    FileSystem.writeAsStringAsync(USER_DATA_PATH, JSON.stringify(newUserData)).catch((err: any) => {
+    userDataFile.write(JSON.stringify(newUserData)).catch((err: any) => {
       console.error('Failed to save user data to file system', err);
     });
   },
@@ -58,13 +57,13 @@ export const useUserStore = create<UserState>((set, get) => ({
     );
     const newUserData = { ...userData, consumables: updated };
     set({ userData: newUserData });
-    FileSystem.writeAsStringAsync(USER_DATA_PATH, JSON.stringify(newUserData)).catch((err: any) => {
+    userDataFile.write(JSON.stringify(newUserData)).catch((err: any) => {
       console.error('Failed to save user data to file system', err);
     });
   },
   setTokens: async (token, refreshToken) => {
-    await SecureStore.setItemAsync(TOKEN_KEY, token);
-    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+    await storage.setItem(TOKEN_KEY, token);
+    await storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
     set({ token, refreshToken });
   },
   setIsLoggedIn: (isLoggedIn) => set({ isLoggedIn }),
@@ -74,10 +73,10 @@ export const useUserStore = create<UserState>((set, get) => ({
     const { useGroupStore } = await import('./useGroupStore');
     useGroupStore.getState().resetGroup();
 
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
-    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+    await storage.deleteItem(TOKEN_KEY);
+    await storage.deleteItem(REFRESH_TOKEN_KEY);
     try {
-      await FileSystem.deleteAsync(USER_DATA_PATH, { idempotent: true });
+      await userDataFile.delete();
     } catch (e) {
       console.error('Failed to delete user data file', e);
     }
@@ -85,16 +84,13 @@ export const useUserStore = create<UserState>((set, get) => ({
   },
   initialize: async () => {
     try {
-      const token = await SecureStore.getItemAsync(TOKEN_KEY);
-      const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+      const token = await storage.getItem(TOKEN_KEY);
+      const refreshToken = await storage.getItem(REFRESH_TOKEN_KEY);
 
       let parsedUserData = initialUserData;
       try {
-        const fileInfo = await FileSystem.getInfoAsync(USER_DATA_PATH);
-        if (fileInfo.exists) {
-          const savedData = await FileSystem.readAsStringAsync(USER_DATA_PATH);
-          parsedUserData = JSON.parse(savedData);
-        }
+        const savedData = await userDataFile.read();
+        if (savedData) parsedUserData = JSON.parse(savedData);
       } catch (e) {
         console.error('Failed to load user data from storage', e);
       }

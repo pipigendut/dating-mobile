@@ -1,7 +1,7 @@
 import * as Device from 'expo-device';
 import * as Application from 'expo-application';
 import { Platform } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '../lib/storage';
 import uuid from 'react-native-uuid';
 
 const DEVICE_ID_KEY = 'device_id_tracking';
@@ -24,12 +24,12 @@ let cachedId: string | null = null;
  */
 export async function getDeviceId(): Promise<string> {
   if (cachedId) return cachedId;
-  let id = await SecureStore.getItemAsync(DEVICE_ID_KEY);
+  let id = await storage.getItem(DEVICE_ID_KEY);
   if (!id) {
     if (Platform.OS === 'ios') id = await Application.getIosIdForVendorAsync();
     else if (Platform.OS === 'android') id = Application.getAndroidId();
     if (!id) id = uuid.v4().toString();
-    await SecureStore.setItemAsync(DEVICE_ID_KEY, id);
+    await storage.setItem(DEVICE_ID_KEY, id);
   }
   cachedId = id;
   return id;

@@ -7,7 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import { CalendarHeart } from 'lucide-react-native';
 
 import { useMyEvents } from '../../../services/api/event';
-import { eventNotices } from '../../../services/notifications/FCMService';
+import { eventNotices } from '../../../services/notifications/eventNotices';
 import { useEventModeStore } from '../../../store/useEventModeStore';
 import { useUserStore } from '../../../store/useUserStore';
 import { darkColors, font } from '../../../shared/theme/theme';

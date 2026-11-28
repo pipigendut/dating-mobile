@@ -4,18 +4,14 @@ if (__DEV__) {
 // Silence RN Firebase namespaced warnings as the modular migration is in progress
 globalThis.RNFB_SILENCE_MODULAR_DEPRECATION_WARNINGS = true;
 import { registerRootComponent } from 'expo';
-import notifee, { EventType } from '@notifee/react-native';
+import { NotifeeService } from './src/services/notifications/NotifeeService';
 
 import App from './src/app/App';
 
-// Notifee MUST have a background handler registered at the root level.
+// Notifee needs a background handler registered at the root, or it warns.
 // Navigation is unavailable here — routing happens via FCM's onNotificationOpenedApp.
-// This handler prevents the "no background handler" warning/crash.
-notifee.onBackgroundEvent(async ({ type, detail }) => {
-  if (type === EventType.PRESS) {
-    console.log('[Notifee BG] Notification pressed:', detail.notification?.data);
-    // Routing is handled by messaging().onNotificationOpenedApp in FCMService
-  }
+NotifeeService.registerBackgroundHandler((data) => {
+  console.log('[Notifee BG] Notification pressed:', data);
 });
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App).

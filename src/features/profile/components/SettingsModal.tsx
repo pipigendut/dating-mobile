@@ -14,6 +14,7 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
 import { useNotificationStore } from '../../../store/useNotificationStore';
 import { NotificationSettingsModal } from './NotificationSettingsModal';
+import { pushSupported } from '../../../services/notifications/FCMService';
 import { BlockedUsersModal } from './BlockedUsersModal';
 import { RecentChatsModal } from './RecentChatsModal';
 import { ActiveStatusRow } from './ActiveStatusRow';
@@ -165,18 +166,20 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     <Text style={[styles.itemValue, { color: colors.textSecondary }]}>{userData.email}</Text>
                   </View>
 
-                  <TouchableOpacity
-                    style={[styles.item, { borderBottomColor: colors.border }]}
-                    onPress={() => setIsNotifModalOpen(true)}
-                  >
-                    <View style={styles.itemLeft}>
-                      <Bell size={20} color={pushEnabled ? colors.primaryText : colors.textSecondary} />
-                      <View>
-                        <Text style={[styles.itemLabel, { color: colors.text }]}>Push Notifications</Text>
+                  {pushSupported && (
+                    <TouchableOpacity
+                      style={[styles.item, { borderBottomColor: colors.border }]}
+                      onPress={() => setIsNotifModalOpen(true)}
+                    >
+                      <View style={styles.itemLeft}>
+                        <Bell size={20} color={pushEnabled ? colors.primaryText : colors.textSecondary} />
+                        <View>
+                          <Text style={[styles.itemLabel, { color: colors.text }]}>Push Notifications</Text>
+                        </View>
                       </View>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
+                      <ChevronRight size={18} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                  )}
 
                   <ActiveStatusRow />
 

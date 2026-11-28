@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '../lib/storage';
 
 const POSITION_KEY = 'event_button_position';
 
@@ -28,11 +28,11 @@ export const useEventModeStore = create<EventModeState>((set) => ({
   exit: () => set({ activeEventId: null }),
   setPosition: (position) => {
     set({ position });
-    SecureStore.setItemAsync(POSITION_KEY, JSON.stringify(position)).catch(() => undefined);
+    storage.setItem(POSITION_KEY, JSON.stringify(position)).catch(() => undefined);
   },
   initialize: async () => {
     try {
-      const saved = await SecureStore.getItemAsync(POSITION_KEY);
+      const saved = await storage.getItem(POSITION_KEY);
       if (saved) {
         const p = JSON.parse(saved) as ButtonPosition;
         if ((p.side === 'left' || p.side === 'right') && p.y >= 0 && p.y <= 1) set({ position: p });

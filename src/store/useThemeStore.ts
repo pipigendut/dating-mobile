@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '../lib/storage';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 const THEME_KEY = 'app_theme_mode';
@@ -14,12 +14,12 @@ export const useThemeStore = create<ThemeState>((set) => ({
   // The app is designed dark first; Light and System are a choice in Settings.
   themeMode: 'dark',
   setThemeMode: async (mode: ThemeMode) => {
-    await SecureStore.setItemAsync(THEME_KEY, mode);
+    await storage.setItem(THEME_KEY, mode);
     set({ themeMode: mode });
   },
   initialize: async () => {
     try {
-      const savedMode = await SecureStore.getItemAsync(THEME_KEY);
+      const savedMode = await storage.getItem(THEME_KEY);
       if (savedMode) {
         set({ themeMode: savedMode as ThemeMode });
       }

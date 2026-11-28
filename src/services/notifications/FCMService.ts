@@ -8,25 +8,14 @@ import {
   getInitialNotification,
   AuthorizationStatus,
   registerDeviceForRemoteMessages,
+  hasPermission,
 } from '@react-native-firebase/messaging';
 import { Platform, PermissionsAndroid } from 'react-native';
 import { deviceApi } from '../api/device';
 import { NotifeeService } from './NotifeeService';
 import { useUserStore } from '../../store/useUserStore';
 import { eventDestination } from '../../features/events/notificationRoute';
-
-type Listener = () => void;
-const listeners = new Set<Listener>();
-/** Tells event screens a push about events arrived while the app is open. */
-export const eventNotices = {
-  emit: () => listeners.forEach((l) => l()),
-  on: (l: Listener) => {
-    listeners.add(l);
-    return () => {
-      listeners.delete(l);
-    };
-  },
-};
+import { eventNotices } from './eventNotices';
 
 export type NotificationType =
   | 'new_match'
@@ -63,7 +52,19 @@ export interface NotificationData {
 
 const messagingInstance = getMessaging();
 
+export const pushSupported = true;
+
+export type PushPermission = 'granted' | 'not_determined' | 'denied';
+
 export class FCMService {
+  /** Whether the user lets the app notify them; it never asks. */
+  static async permissionStatus(): Promise<PushPermission> {
+    const status = await hasPermission(messagingInstance);
+    if (status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL) return 'granted';
+    if (status === AuthorizationStatus.NOT_DETERMINED) return 'not_determined';
+    return 'denied';
+  }
+
   static async requestPermission(): Promise<boolean> {
     try {
       // ✅ Android 13+ — request POST_NOTIFICATIONS dulu sebelum FCM

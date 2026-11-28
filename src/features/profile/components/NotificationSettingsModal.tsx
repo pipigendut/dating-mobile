@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, ActivityIndicator, Linking, Alert } from 'react-native';
 import { Bell, BellOff, MessageCircle, Heart, Flame, Sparkles, ChevronLeft, Info } from 'lucide-react-native';
-import { getMessaging, hasPermission, AuthorizationStatus } from '@react-native-firebase/messaging';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { useNotificationStore, NotificationSetting } from '../../../store/useNotificationStore';
 import { FCMService } from '../../../services/notifications/FCMService';
@@ -44,12 +43,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
 
     (async () => {
       try {
-        const messaging = getMessaging();
-        const status = await hasPermission(messaging);
-        const granted =
-          status === AuthorizationStatus.AUTHORIZED ||
-          status === AuthorizationStatus.PROVISIONAL;
-        setPushEnabled(granted);
+        setPushEnabled((await FCMService.permissionStatus()) === 'granted');
       } catch (err) {
         console.error('[NotificationSettings] Failed to check permission:', err);
       }
@@ -74,10 +68,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
 
     // CASE 1: User toggling ON
     try {
-      const messaging = getMessaging();
-      const currentStatus = await hasPermission(messaging);
-
-      if (currentStatus === AuthorizationStatus.AUTHORIZED || currentStatus === AuthorizationStatus.PROVISIONAL) {
+      if ((await FCMService.permissionStatus()) === 'granted') {
         // Already allowed at OS level, just register in backend
         setPushEnabled(true);
         await FCMService.registerDevice();

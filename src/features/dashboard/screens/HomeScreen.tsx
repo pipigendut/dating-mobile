@@ -31,7 +31,6 @@ import { BoostButton } from '../../../shared/components/ui/BoostButton';
 import { GlassButton } from '../../../shared/components/ui/Glass';
 import { font, glass, radius } from '../../../shared/theme/theme';
 import { FCMService } from '../../../services/notifications/FCMService';
-import { getMessaging, hasPermission, AuthorizationStatus } from '@react-native-firebase/messaging';
 import { useHideTabBar, useTabBarSpace } from '../../../app/navigation/FloatingTabBar';
 import { CARD_MARGIN, CARD_TOP } from '../deck/SwipeDeck';
 import { LocationGate } from '../components/LocationGate';
@@ -142,15 +141,14 @@ export default function HomeScreen() {
   React.useEffect(() => {
     const checkAndRequestPermission = async () => {
       try {
-        const messaging = getMessaging();
-        const status = await hasPermission(messaging);
+        const status = await FCMService.permissionStatus();
 
-        if (status === AuthorizationStatus.NOT_DETERMINED) {
+        if (status === 'not_determined') {
           const granted = await FCMService.requestPermission();
           if (granted) {
             await FCMService.registerDevice();
           }
-        } else if (status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL) {
+        } else if (status === 'granted') {
           // If already authorized, ensure device is registered for this user
           await FCMService.registerDevice();
         }

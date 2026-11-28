@@ -28,7 +28,7 @@ const osmStyle = {
   ],
 };
 
-interface MapLocationPickerProps {
+export interface MapLocationPickerProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectLocation: (location: { 

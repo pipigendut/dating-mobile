@@ -1,18 +1,18 @@
 import axios from 'axios';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from './storage';
 import { authEvents } from '../utils/authEvents';
 import { wsEvents } from '../utils/wsEvents';
 import { clientHeaders, getDeviceId } from '../utils/device';
 
 export const API_VERSION = 'v1';
 /**
- * A value from .env.<environment>. The build must set it: a missing one stops
+ * A value from .env. The build must set it: a missing one stops
  * the app at start with its name, rather than talking to the wrong server.
  * (Expo inlines process.env.EXPO_PUBLIC_* only when written out in full, so
  * each is read by name below.)
  */
 function required(name: string, value: string | undefined): string {
-  if (!value) throw new Error(`${name} is not set: add it to .env.<environment>`);
+  if (!value) throw new Error(`${name} is not set: add it to .env (see .env.example)`);
   return value;
 }
 
@@ -34,7 +34,7 @@ let refreshInFlight: Promise<string> | null = null;
 export const refreshAccessToken = (): Promise<string> => {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
-      const refreshToken = await SecureStore.getItemAsync('auth_refresh_token');
+      const refreshToken = await storage.getItem('auth_refresh_token');
       const deviceId = await getDeviceId();
       if (!refreshToken) {
         throw new Error('No refresh token available');
@@ -53,8 +53,8 @@ export const refreshAccessToken = (): Promise<string> => {
         throw new Error('Refresh response missing token fields');
       }
 
-      await SecureStore.setItemAsync('auth_token', newAccessToken);
-      await SecureStore.setItemAsync('auth_refresh_token', newRefreshToken);
+      await storage.setItem('auth_token', newAccessToken);
+      await storage.setItem('auth_refresh_token', newRefreshToken);
       return newAccessToken as string;
     })().finally(() => {
       refreshInFlight = null;
@@ -83,7 +83,7 @@ const tokenExpiresAt = (token: string): number | null => {
  * WebSocket handshake cannot, so the socket asks for a valid token up front.
  */
 export const getValidAccessToken = async (): Promise<string | null> => {
-  const token = await SecureStore.getItemAsync('auth_token');
+  const token = await storage.getItem('auth_token');
   if (!token) return null;
 
   const expiresAt = tokenExpiresAt(token);
@@ -116,7 +116,7 @@ const createInstance = (version: string) => {
   instance.interceptors.request.use(
     async (config) => {
       Object.assign(config.headers, await clientHeaders());
-      const token = await SecureStore.getItemAsync('auth_token');
+      const token = await storage.getItem('auth_token');
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -142,8 +142,8 @@ const createInstance = (version: string) => {
   };
 
   const forceLogout = async () => {
-    await SecureStore.deleteItemAsync('auth_token');
-    await SecureStore.deleteItemAsync('auth_refresh_token');
+    await storage.deleteItem('auth_token');
+    await storage.deleteItem('auth_refresh_token');
     authEvents.emit('logout');
   };
 

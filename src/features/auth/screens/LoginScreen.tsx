@@ -6,7 +6,7 @@ import { Mail, ChevronLeft, Eye, EyeOff, Heart, Lock, LucideIcon } from 'lucide-
 import { Button } from '../../../shared/components/ui/Button';
 import { mapUserResponseToData } from '../../../utils/userMapper';
 import { LinearGradient } from 'expo-linear-gradient';
-import { initializeGoogleSignIn, signInWithGoogle } from '../services/googleAuth';
+import { googleSignInAvailable, initializeGoogleSignIn, signInWithGoogle } from '../services/googleAuth';
 import { authService } from '../../../services/api/auth';
 import { useToastStore } from '../../../store/useToastStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
@@ -378,27 +378,31 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.landingActions}>
-              <TouchableOpacity
-                style={[styles.googleButton, { backgroundColor: colors.white, borderColor: colors.border }, loading && styles.busy]}
-                onPress={handleGoogleLogin}
-                disabled={loading}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Continue with Google"
-                accessibilityState={{ disabled: loading, busy: loading }}
-              >
-                <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={lightColors.text} strokeWidth={2.6} strokeLinecap="round" accessibilityElementsHidden importantForAccessibility="no">
-                  <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
-                  <Path d="M12 12h8" />
-                </Svg>
-                <Text style={styles.googleButtonText}>Continue with Google</Text>
-              </TouchableOpacity>
+              {googleSignInAvailable && (
+                <>
+                  <TouchableOpacity
+                    style={[styles.googleButton, { backgroundColor: colors.white, borderColor: colors.border }, loading && styles.busy]}
+                    onPress={handleGoogleLogin}
+                    disabled={loading}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with Google"
+                    accessibilityState={{ disabled: loading, busy: loading }}
+                  >
+                    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={lightColors.text} strokeWidth={2.6} strokeLinecap="round" accessibilityElementsHidden importantForAccessibility="no">
+                      <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
+                      <Path d="M12 12h8" />
+                    </Svg>
+                    <Text style={styles.googleButtonText}>Continue with Google</Text>
+                  </TouchableOpacity>
 
-              <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-                <Text style={[styles.dividerText, { color: colors.textSecondary }]}>or</Text>
-                <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-              </View>
+                  <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+                    <Text style={[styles.dividerText, { color: colors.textSecondary }]}>or</Text>
+                    <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+                  </View>
+                </>
+              )}
 
               <Button
                 title="Sign Up with Email"
