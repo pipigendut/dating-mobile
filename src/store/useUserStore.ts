@@ -102,16 +102,15 @@ export const useUserStore = create<UserState>((set, get) => ({
     if (!token || !userData.id) return;
 
     try {
-      // We can't use apiClient here to avoid circular dependency, or we use a raw fetch
-      // Actually, we can use a dynamic import or just fetch
-      const response = await fetch(`${BASE_URL}/api/${API_VERSION}/users/profile/${userData.id}`, {
+      // A raw fetch: apiClient imports this store.
+      const response = await fetch(`${BASE_URL}/api/${API_VERSION}/users/profile`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
       const json = await response.json();
-      if (json && json.success && json.data) {
+      if (response.ok && json?.data) {
         setUserData(mapUserResponseToData(json.data));
         set({ userStatus: json.data.status });
       }

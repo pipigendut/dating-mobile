@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { useUserStore } from '../../../store/useUserStore';
 import { swipeService } from '../../../services/api/swipe';
 import { toSwipeFilter } from '../filters';
@@ -26,21 +26,17 @@ export default function UserSwipeDeck({
   const { userData } = useUserStore();
   const swiperEntityId = userData.entityId;
 
-  const userCoords = useMemo(() => ({
-    latitude: userData.latitude ?? 0,
-    longitude: userData.longitude ?? 0,
-  }), [userData.latitude, userData.longitude]);
 
-  // Read at fetch time, so a location update does not restart the deck.
-  const latest = useRef({ filters, userCoords });
-  latest.current = { filters, userCoords };
+  // Read at fetch time, so fetchBatch keeps its identity (resetKey restarts the deck).
+  const latest = useRef({ filters });
+  latest.current = { filters };
 
   const fetchBatch = useCallback(async (): Promise<Profile[]> => {
-    const { filters: f, userCoords: coords } = latest.current;
+    const { filters: f } = latest.current;
     if (!swiperEntityId) return [];
     const candidates = await swipeService.getCandidates(toSwipeFilter(f, swiperEntityId, 'user'));
     return candidates
-      .map((e: any) => mapEntityToProfile(e, coords))
+      .map((e: any) => mapEntityToProfile(e))
       .filter((p): p is Profile => p !== null);
   }, [swiperEntityId]);
 

@@ -10,7 +10,6 @@ const base: Profile = {
   bio: '',
   interests: [],
   photos: [],
-  verifiedAt: '',
   gender: 'female',
 };
 

@@ -215,7 +215,7 @@ export default function EventProfileScreen() {
                 {p.profile.full_name}
               </Text>
               {!!p.profile.age && <Text style={[styles.age, { color: onHero }]}>{p.profile.age}</Text>}
-              {!!p.profile.verified_at && (
+              {p.profile.is_verified && (
                 <BadgeCheck size={26} color={glass.content} fill={VERIFIED_BLUE} accessibilityLabel="Verified" />
               )}
             </View>
@@ -267,7 +267,7 @@ export default function EventProfileScreen() {
                       conversationId: p.match!.conversation_id,
                       name: p.profile.full_name,
                       photo: photos[0]?.url,
-                      verified: !!p.profile.verified_at,
+                      verified: p.profile.is_verified,
                     })
                   }
                   accessibilityRole="button"

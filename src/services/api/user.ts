@@ -25,7 +25,7 @@ export const userService = {
   },
 
   /**
-   * Get user profile by ID
+   * Another user's public profile: no email, birthday or coordinates.
    */
   getProfile: async (userId: string) => {
     const response = await apiClient.get(`/users/profile/${userId}`);

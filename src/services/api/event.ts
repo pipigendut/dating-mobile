@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import apiClient from '../../lib/api';
+import { PublicProfile } from '../../shared/types/entity';
 import { nextPageOf, Page } from './page';
 
 export type EventStatus = 'published' | 'ongoing' | 'ended' | 'cancelled';
@@ -125,18 +126,7 @@ export interface EventMatch {
 
 export interface EventProfile {
   entity_id: string;
-  profile: {
-    id: string;
-    full_name: string;
-    age: number;
-    bio: string;
-    height_cm: number;
-    location_city?: string;
-    verified_at?: string;
-    photos?: { id: string; url: string; is_main: boolean }[];
-    interests?: { id: string; name: string; icon: string }[];
-    languages?: { id: string; name: string; icon: string }[];
-  };
+  profile: PublicProfile;
   liked_by_me: boolean;
   match?: EventMatch;
 }

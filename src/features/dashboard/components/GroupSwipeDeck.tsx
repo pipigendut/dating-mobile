@@ -1,6 +1,5 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useUserStore } from '../../../store/useUserStore';
 import { useGroupStore } from '../../../store/useGroupStore';
 import { swipeService } from '../../../services/api/swipe';
 import { toSwipeFilter } from '../filters';
@@ -26,13 +25,8 @@ export default function GroupSwipeDeck({
   onOpenSubscription,
   header,
 }: GroupSwipeDeckProps) {
-  const { userData } = useUserStore();
   const { group, setGroup } = useGroupStore();
 
-  const userCoords = useMemo(() => ({
-    latitude: userData.latitude ?? 0,
-    longitude: userData.longitude ?? 0,
-  }), [userData.latitude, userData.longitude]);
 
   const { refetch: refetchGroup, isLoading: isLoadingGroup } = useQuery({
     queryKey: ['user-group'],
@@ -50,16 +44,16 @@ export default function GroupSwipeDeck({
 
   const swiperEntityId = group?.entity_id ?? group?.id;
 
-  // Read at fetch time, so a location update does not restart the deck.
-  const latest = useRef({ filters, userCoords });
-  latest.current = { filters, userCoords };
+  // Read at fetch time, so fetchBatch keeps its identity (resetKey restarts the deck).
+  const latest = useRef({ filters });
+  latest.current = { filters };
 
   const fetchBatch = useCallback(async (): Promise<Profile[]> => {
-    const { filters: f, userCoords: coords } = latest.current;
+    const { filters: f } = latest.current;
     if (!swiperEntityId) return [];
     const candidates = await swipeService.getCandidates(toSwipeFilter(f, swiperEntityId, 'group'));
     return candidates
-      .map((e: any) => mapEntityToProfile(e, coords))
+      .map((e: any) => mapEntityToProfile(e))
       .filter((p): p is Profile => p !== null);
   }, [swiperEntityId]);
 

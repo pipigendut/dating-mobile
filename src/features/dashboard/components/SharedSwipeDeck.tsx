@@ -138,10 +138,7 @@ export default function SharedSwipeDeck({
         
         setMatchData({
           isVisible: true,
-          matchedUser: mapEntityToProfile(matchedEntity, {
-            latitude: userData.latitude ?? 0,
-            longitude: userData.longitude ?? 0,
-          }),
+          matchedUser: mapEntityToProfile(matchedEntity),
           matchedUserId: matchedEntity.id,
           matchId: data.match_id,
           isGroup,

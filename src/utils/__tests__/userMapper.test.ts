@@ -39,7 +39,8 @@ describe('mapEntityToProfile', () => {
         age: 30,
         location_city: 'Bandung',
         height_cm: 178,
-        verified_at: '2026-01-01',
+        is_verified: true,
+        distance_km: 4,
         relationship_type: { name: 'New friends' },
         photos: [
           { url: 'b.jpg', sort_order: 1 },
@@ -52,13 +53,22 @@ describe('mapEntityToProfile', () => {
       userId: 'u1',
       name: 'Bima',
       age: 30,
-      location: { city: 'Bandung', country: '' },
+      location: { city: 'Bandung', country: '', distance: 4 },
       height: 178,
       verified: true,
       lookingFor: ['New friends'],
       photos: ['a.jpg', 'b.jpg'],
       type: 'user',
     });
+  });
+
+  it('has no distance when the server knows none', () => {
+    expect(mapEntityToProfile({ id: 'e1', user: { id: 'u1', full_name: 'Bima', distance_km: null } })?.location.distance).toBeNull();
+  });
+
+  it('takes a group\'s distance from its first member', () => {
+    const group = mapEntityToProfile({ id: 'g1', type: 'group', group: { name: 'G', members: [{ id: 'u1', distance_km: 7 }] } });
+    expect(group?.location.distance).toBe(7);
   });
 
   it('maps a group member, which is a user object itself', () => {

@@ -58,11 +58,8 @@ export default function ExpandedProfileModal({
   // A group shows one member's details at a time.
   const person = useMemo(() => {
     if (!isGroup || member >= members.length) return profile;
-    return (
-      mapEntityToProfile(members[member], { latitude: userData.latitude || 0, longitude: userData.longitude || 0 }) ??
-      profile
-    );
-  }, [isGroup, member, members, profile, userData.latitude, userData.longitude]);
+    return mapEntityToProfile(members[member]) ?? profile;
+  }, [isGroup, member, members, profile]);
 
   // Profile interests are labelled "icon name", the same way as built here.
   const mine = useMemo(
@@ -127,7 +124,7 @@ export default function ExpandedProfileModal({
                 {person.name}
                 {person.age > 0 && <Text style={styles.memberAge}>  {person.age}</Text>}
               </Text>
-              {(person.verifiedAt || person.verified) && (
+              {person.verified && (
                 <BadgeCheck size={22} color={glass.content} fill={VERIFIED_BLUE} accessibilityLabel="Verified" />
               )}
             </View>
@@ -299,7 +296,7 @@ function Shades() {
 /** The first photo, with who they are over it, as on the card. */
 function HeroPhoto({ profile, onClose, top }: { profile: Profile; onClose: () => void; top: number }) {
   const { colors } = useTheme();
-  const verified = !!(profile.verifiedAt || profile.verified);
+  const verified = !!profile.verified;
   const place = placeOf(profile);
   return (
     <View style={[styles.hero, { backgroundColor: colors.surface2 }]}>

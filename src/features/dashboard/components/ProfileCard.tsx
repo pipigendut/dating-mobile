@@ -27,7 +27,7 @@ interface ProfileCardProps {
 export default function ProfileCard({ profile, height, onToggleDetail }: ProfileCardProps) {
   const [photo, setPhoto] = useState(0);
   const photos = profile.photos ?? [];
-  const verified = !!(profile.verifiedAt || profile.verified);
+  const verified = !!profile.verified;
   const facts = factsFor(profile);
   const place = placeOf(profile);
   const heightFact = facts.find((f) => f.kind === 'height');

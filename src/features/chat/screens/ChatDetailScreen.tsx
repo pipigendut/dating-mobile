@@ -391,10 +391,7 @@ export default function ChatDetailScreen() {
     setIsLoadingProfile(true);
     try {
       const entity = await entityApi.getEntity(participantId);
-      const profile = mapEntityToProfile(entity, {
-        latitude: userData.latitude || 0,
-        longitude: userData.longitude || 0
-      });
+      const profile = mapEntityToProfile(entity);
 
       if (!profile) {
         throw new Error('Invalid entity data');

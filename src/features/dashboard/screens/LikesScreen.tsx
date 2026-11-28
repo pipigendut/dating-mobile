@@ -207,10 +207,7 @@ export default function LikesScreen() {
 
   const renderIncomingItem = ({ item }: { item: IncomingLikeResponse }) => {
     if (!item || !item.entity) return null;
-    const profile = mapEntityToProfile(item.entity, {
-      latitude: userData.latitude || 0,
-      longitude: userData.longitude || 0
-    });
+    const profile = mapEntityToProfile(item.entity);
     const name = profile ? (profile.age > 0 ? `${profile.name}, ${profile.age}` : profile.name) : '';
     const place = profile ? placeOfGroup(profile) : '';
 
@@ -284,10 +281,7 @@ export default function LikesScreen() {
 
   const renderSentItem = ({ item }: { item: SentLikeResponse }) => {
     if (!item || !item.entity) return null;
-    const profile = mapEntityToProfile(item.entity, {
-      latitude: userData.latitude || 0,
-      longitude: userData.longitude || 0
-    });
+    const profile = mapEntityToProfile(item.entity);
     return (
       <View style={[styles.sentItemCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {profile?.type === 'group' && profile?.members ? (

@@ -1,7 +1,8 @@
 export interface ProfileLocation {
   city: string;
   country: string;
-  distance: number;
+  /** Whole km from the signed-in user, from the server; null when unknown. */
+  distance: number | null;
 }
 
 export interface Profile {
@@ -9,13 +10,10 @@ export interface Profile {
   name: string;
   age: number;
   location: ProfileLocation;
-  latitude?: number;
-  longitude?: number;
   height: number;
   bio: string;
   interests: string[];
   photos: string[];
-  verifiedAt: string;
   isPlusMember?: boolean;
   languages?: string[];
   lookingFor?: string[];

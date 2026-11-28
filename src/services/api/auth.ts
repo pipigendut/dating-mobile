@@ -60,7 +60,6 @@ export interface PhotoRequest {
 
 /** What onboarding collects, whichever way the user signs up. */
 export interface RegistrationProfile {
-  id?: string;
   full_name: string;
   date_of_birth: string; // YYYY-MM-DD
   gender?: string;

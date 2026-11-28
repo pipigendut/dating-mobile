@@ -9,7 +9,6 @@ import { uploadMedia, isLocalFile } from '../../../services/mediaUpload';
 import { useToastStore } from '../../../store/useToastStore';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { ChevronLeft } from 'lucide-react-native';
-import uuid from 'react-native-uuid';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
@@ -111,15 +110,6 @@ export default function OnboardingScreen() {
 
       const finalLanguages = updatedData.languages?.map(l => l.id);
 
-      // Generate a temporary DB-like UUID so S3 images land inside users/UUID/ instead of anonymous paths.
-      // This ID will be transferred directly to the Go API downstream.
-      let clientId = updatedData.id;
-      if (!clientId) {
-        clientId = uuid.v4().toString();
-        updatedData.id = clientId;
-        setUserData(updatedData);
-      }
-
       // Upload photos first. The user does not exist yet, so the uploads are
       // anonymous and get claimed by the account when registration succeeds.
       console.log('[Onboarding] Starting photo uploads...');
@@ -147,7 +137,6 @@ export default function OnboardingScreen() {
         return;
       }
       const profile: RegistrationProfile = {
-        id: updatedData.id,
         full_name: updatedData.fullName,
         date_of_birth: updatedData.dateOfBirth,
         gender: updatedData.gender?.id,
@@ -217,6 +206,10 @@ export default function OnboardingScreen() {
         showToast('Your email verification expired. Go back and verify your email again.', 'error');
       } else if (authErrorCode(error) === 'signup_expired') {
         showToast('Your sign-up expired. Sign in with Google again to finish.', 'error');
+      } else if (authErrorCode(error) === 'underage' || authErrorCode(error) === 'invalid_date_of_birth') {
+        // The server checks the birthday too: back to it, with the server's reason.
+        showToast(error.response.data.message, 'error');
+        setForceShowIdentity(true);
       } else {
         showToast(error.response?.data?.message || 'Failed to complete registration', 'error');
       }

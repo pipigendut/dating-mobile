@@ -1,31 +1,8 @@
 import { UserData } from '../shared/types/user';
 import { Profile } from '../shared/types/profile';
 import { DEFAULT_IMAGES } from '../shared/constants/images';
-import { getDistance } from 'geolib';
-
-// ─── Types ──────────────────────────────────────────────────────────────────
-
-interface Coords {
-  latitude: number;
-  longitude: number;
-}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-/**
- * Calculates straight-line distance in kilometers between two coordinates.
- * Returns 0 if either coordinate is missing.
- */
-function calculateDistanceKm(from: Coords | undefined, to: Coords | undefined): number {
-  if (!from || !to || !from.latitude || !from.longitude || !to.latitude || !to.longitude) {
-    return 0;
-  }
-  const meters = getDistance(
-    { latitude: from.latitude, longitude: from.longitude },
-    { latitude: to.latitude, longitude: to.longitude }
-  );
-  return Math.round(meters / 1000);
-}
 
 /**
  * Sorts photos by sort_order and extracts their URLs.
@@ -39,7 +16,7 @@ function extractPhotoUrls(photos: any[]): string[] {
 // ─── Mappers ──────────────────────────────────────────────────────────────────
 
 /**
- * Maps the API's user (snake_case) to UserData (camelCase).
+ * Maps the signed-in user's own profile (snake_case) to UserData (camelCase).
  */
 export const mapUserResponseToData = (data: any): UserData => {
   if (!data) return {} as UserData;
@@ -110,14 +87,17 @@ export const mapUserResponseToData = (data: any): UserData => {
   return mapped;
 };
 
+/** The server's distance in whole km, or null when it is unknown. */
+function distanceOf(user: any): number | null {
+  return typeof user?.distance_km === 'number' ? user.distance_km : null;
+}
+
 /**
  * Maps a backend EntityResponse (from swipe/candidates, swipe/likes, etc.)
- * to the local Profile interface used by UI components.
- *
- * @param entity - Raw API entity object
- * @param currentUserCoords - Current user's location for distance calculation
+ * to the local Profile interface used by UI components. Age and distance come
+ * from the server, which never sends another user's coordinates or birthday.
  */
-export const mapEntityToProfile = (entity: any, currentUserCoords?: Coords): Profile | null => {
+export const mapEntityToProfile = (entity: any): Profile | null => {
   if (!entity) return null;
 
   // ── Group entity ──────────────────────────────────────────────────────────
@@ -136,16 +116,13 @@ export const mapEntityToProfile = (entity: any, currentUserCoords?: Coords): Pro
       location: {
         city: 'Group',
         country: '',
-        distance: calculateDistanceKm(currentUserCoords, firstMember),
+        distance: distanceOf(firstMember),
       },
-      latitude: firstMember?.latitude ?? 0,
-      longitude: firstMember?.longitude ?? 0,
       height: 0,
       bio: g.members?.map((m: any) => m.full_name).join(' & ') || 'Double Date Group',
       interests: [],
       photos: photos.length > 0 ? photos : [DEFAULT_IMAGES.USER_AVATAR],
       verified: false,
-      verifiedAt: '',
       isPlusMember: false,
       languages: [],
       lookingFor: ['Double Date'],
@@ -172,16 +149,13 @@ export const mapEntityToProfile = (entity: any, currentUserCoords?: Coords): Pro
     location: {
       city: u.location_city ?? '',
       country: u.location_country ?? '',
-      distance: calculateDistanceKm(currentUserCoords, u),
+      distance: distanceOf(u),
     },
-    latitude: u.latitude ?? 0,
-    longitude: u.longitude ?? 0,
     height: u.height_cm ?? 0,
     bio: u.bio ?? '',
     interests: u.interests?.map((i: any) => `${i.icon ?? ''} ${i.name}`.trim()) ?? [],
     photos,
-    verified: !!u.verified_at,
-    verifiedAt: u.verified_at ?? '',
+    verified: !!u.is_verified,
     isPlusMember: false,
     languages: u.languages?.map((l: any) => l.name) ?? [],
     lookingFor: u.relationship_type?.name ? [u.relationship_type.name] : [],

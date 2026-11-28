@@ -11,7 +11,6 @@ const group = (members: any[], distance: number = 5.4): Profile => ({
   bio: '',
   interests: [],
   photos: [],
-  verifiedAt: '',
   gender: 'other',
   members,
 });

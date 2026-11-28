@@ -57,7 +57,7 @@ export default function ChatScreen() {
     const title = item.title;
     const avatarUrl = item.avatar_url;
     const entity = item.entity;
-    const isVerified = entity?.type === 'user' ? !!(entity.user?.verified_at ?? (entity.user as any)?.verifiedAt) : false;
+    const isVerified = entity?.type === 'user' ? !!entity.user?.is_verified : false;
     const isOnline = !!presence[item.id]?.online;
     const isUnread = item.unread_count > 0;
     const isGroupChat = item.type === 'group';
