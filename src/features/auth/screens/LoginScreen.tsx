@@ -6,7 +6,8 @@ import { Mail, ChevronLeft, Eye, EyeOff, Heart, Lock, KeyRound, LucideIcon } fro
 import { Button } from '../../../shared/components/ui/Button';
 import { mapUserResponseToData } from '../../../utils/userMapper';
 import { LinearGradient } from 'expo-linear-gradient';
-import { googleSignInAvailable, initializeGoogleSignIn, signInWithGoogle } from '../services/googleAuth';
+import { googleSignInAvailable, initializeGoogleSignIn, signInWithGoogle, type GoogleAccount } from '../services/googleAuth';
+import GoogleWebButton from '../components/GoogleWebButton';
 import { authErrorCode, authService, EmailCodePurpose, SignInMethod, signInMethodsRefusal } from '../../../services/api/auth';
 import { useCountdown } from '../useCountdown';
 import { methodLabel, signInHint } from '../signInMethods';
@@ -193,13 +194,10 @@ export default function LoginScreen() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    let account;
+  /** Signs in (or starts the sign-up) with the Google account the user picked. */
+  const continueWithGoogle = async (account: GoogleAccount) => {
     try {
       setLoading(true);
-      account = await signInWithGoogle();
-      if (!account) return; // cancelled
-
       const res = await authService.providerSignIn('google', account.idToken);
       if (res.status === 'signed_in') {
         await setTokens(res.token, res.refresh_token);
@@ -219,7 +217,7 @@ export default function LoginScreen() {
       }
     } catch (error: any) {
       const refusal = signInMethodsRefusal(error);
-      if (refusal?.code === 'provider_not_linked' && account) {
+      if (refusal?.code === 'provider_not_linked') {
         // The email has an account that has not connected Google.
         setEmail(account.email);
         if (refusal.methods.includes('password')) {
@@ -230,7 +228,7 @@ export default function LoginScreen() {
         }
       } else if (authErrorCode(error) === 'invalid_token') {
         showToast('Google sign-in could not be verified. Try again.', 'error');
-      } else if (error.message !== 'cancelled') {
+      } else {
         showToast(error.response?.data?.message || error.message || 'Something went wrong with Google Sign-In', 'error');
         console.error('Google Sign-In Error:', error);
       }
@@ -238,6 +236,25 @@ export default function LoginScreen() {
       setLoading(false);
     }
   };
+
+  /** The app's own Google button (the phones): the native account picker first. */
+  const handleGoogleLogin = async () => {
+    let account: GoogleAccount | null;
+    try {
+      setLoading(true);
+      account = await signInWithGoogle();
+    } catch (error: any) {
+      if (error.message !== 'cancelled') {
+        showToast(error.message || 'Something went wrong with Google Sign-In', 'error');
+        console.error('Google Sign-In Error:', error);
+      }
+      return;
+    } finally {
+      setLoading(false);
+    }
+    if (account) await continueWithGoogle(account);
+  };
+
 
   const getHeaderTitle = () => {
     switch (step) {
@@ -483,9 +500,12 @@ export default function LoginScreen() {
           />
         );
       case 'USE_PROVIDER':
-        return providerMethods.includes('google') && googleSignInAvailable ? (
+        if (!providerMethods.includes('google') || !googleSignInAvailable) return null;
+        return Platform.OS === 'web' ? (
+          <GoogleWebButton onAccount={continueWithGoogle} />
+        ) : (
           <Button title="Continue with Google" onPress={handleGoogleLogin} loading={loading} />
-        ) : null;
+        );
       default:
         return null;
     }
@@ -538,21 +558,25 @@ export default function LoginScreen() {
             <View style={styles.landingActions}>
               {googleSignInAvailable && (
                 <>
-                  <TouchableOpacity
-                    style={[styles.googleButton, { backgroundColor: colors.white, borderColor: colors.border }, loading && styles.busy]}
-                    onPress={handleGoogleLogin}
-                    disabled={loading}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel="Continue with Google"
-                    accessibilityState={{ disabled: loading, busy: loading }}
-                  >
-                    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={lightColors.text} strokeWidth={2.6} strokeLinecap="round" accessibilityElementsHidden importantForAccessibility="no">
-                      <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
-                      <Path d="M12 12h8" />
-                    </Svg>
-                    <Text style={styles.googleButtonText}>Continue with Google</Text>
-                  </TouchableOpacity>
+                  {Platform.OS === 'web' ? (
+                    <GoogleWebButton onAccount={continueWithGoogle} />
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.googleButton, { backgroundColor: colors.white, borderColor: colors.border }, loading && styles.busy]}
+                      onPress={handleGoogleLogin}
+                      disabled={loading}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityLabel="Continue with Google"
+                      accessibilityState={{ disabled: loading, busy: loading }}
+                    >
+                      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={lightColors.text} strokeWidth={2.6} strokeLinecap="round" accessibilityElementsHidden importantForAccessibility="no">
+                        <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
+                        <Path d="M12 12h8" />
+                      </Svg>
+                      <Text style={styles.googleButtonText}>Continue with Google</Text>
+                    </TouchableOpacity>
+                  )}
 
                   <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                     <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />

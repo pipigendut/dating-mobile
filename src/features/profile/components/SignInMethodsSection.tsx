@@ -1,13 +1,15 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
 import { KeyRound, Mail } from 'lucide-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authErrorCode, authService, SignInMethods, SignInProvider } from '../../../services/api/auth';
-import { googleSignInAvailable, signInWithGoogle } from '../../auth/services/googleAuth';
+import { googleSignInAvailable, signInWithGoogle, type GoogleAccount } from '../../auth/services/googleAuth';
+import GoogleWebButton from '../../auth/components/GoogleWebButton';
 import { methodLabel } from '../../auth/signInMethods';
 import { useToastStore } from '../../../store/useToastStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
+import { showAlert } from '../../../shared/alert/showAlert';
 
 const signInMethodsKey = ['users', 'sign-in-methods'];
 
@@ -39,12 +41,13 @@ export function SignInMethodsSection() {
     showToast(linkErrors[authErrorCode(error) ?? ''] ?? error?.response?.data?.message ?? 'Something went wrong. Try again.', 'error');
 
   const connect = useMutation({
-    mutationFn: async (provider: SignInProvider) => {
-      // Only Google can be connected from this app for now (see connectable).
-      const account = await signInWithGoogle({ chooseAccount: true });
-      return account ? authService.linkSignInMethod(provider, account.idToken) : null;
+    // Only Google can be connected from this app for now (see connectable).
+    // On the web Google's button gives the account; the phones ask here.
+    mutationFn: async ({ provider, account }: { provider: SignInProvider; account?: GoogleAccount }) => {
+      const picked = account ?? (await signInWithGoogle({ chooseAccount: true }));
+      return picked ? authService.linkSignInMethod(provider, picked.idToken) : null;
     },
-    onSuccess: (next, provider) => {
+    onSuccess: (next, { provider }) => {
       if (!next) return; // cancelled
       onDone(next);
       showToast(`${methodLabel[provider]} connected. You can now sign in with it.`, 'success');
@@ -59,7 +62,7 @@ export function SignInMethodsSection() {
   });
 
   const confirmDisconnect = (provider: SignInProvider) =>
-    Alert.alert(`Disconnect ${methodLabel[provider]}?`, `You won't be able to sign in with ${methodLabel[provider]} anymore.`, [
+    showAlert(`Disconnect ${methodLabel[provider]}?`, `You won't be able to sign in with ${methodLabel[provider]} anymore.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Disconnect', style: 'destructive', onPress: () => disconnect.mutate(provider) },
     ]);
@@ -114,8 +117,10 @@ export function SignInMethodsSection() {
                   <Text style={[styles.action, { color: colors.textSecondary }]}>Disconnect</Text>
                 </TouchableOpacity>
               )
+            ) : Platform.OS === 'web' ? (
+              <GoogleWebButton compact onAccount={(account) => connect.mutate({ provider, account })} />
             ) : (
-              <TouchableOpacity onPress={() => connect.mutate(provider)} disabled={busy} accessibilityRole="button">
+              <TouchableOpacity onPress={() => connect.mutate({ provider })} disabled={busy} accessibilityRole="button">
                 <Text style={[styles.action, { color: colors.primaryText }]}>Connect</Text>
               </TouchableOpacity>
             )}
