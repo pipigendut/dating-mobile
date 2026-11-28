@@ -18,13 +18,11 @@ import { UserData } from '../../../shared/types/user';
 import StepIdentityInfo from '../components/StepIdentityInfo';
 import StepPhotos from '../components/StepPhotos';
 import StepGender from '../components/StepGender';
-import StepInterestedIn from '../components/StepInterestedIn';
 import StepLookingFor from '../components/StepLookingFor';
 import StepHeight from '../components/StepHeight';
 import StepLanguage from '../components/StepLanguage';
 import StepInterests from '../components/StepInterests';
 import StepBio from '../components/StepBio';
-import StepLocation from '../components/StepLocation';
 
 interface StepProps {
   userData: UserData;
@@ -33,17 +31,16 @@ interface StepProps {
 }
 
 // Identity comes before these and is not counted in the progress percentage.
-// Location stays last: its Continue submits the registration.
+// Bio stays last: its button submits the registration. Location is asked for
+// on the Discover tab, where it is needed.
 const steps: React.ComponentType<StepProps>[] = [
   StepPhotos,
   StepGender,
-  StepInterestedIn,
   StepLookingFor,
   StepHeight,
   StepLanguage,
   StepInterests,
   StepBio,
-  StepLocation,
 ];
 
 export default function OnboardingScreen() {
@@ -67,8 +64,9 @@ export default function OnboardingScreen() {
     const { genders } = useMasterStore.getState();
     const updatedData = { ...userData, ...stepData };
 
-    // Pre-fill "interested in" with the opposite gender; the next step lets the user change it.
-    if (stepData.gender && !updatedData.interestedGenders?.length) {
+    // Onboarding doesn't ask who they're interested in: it's the other gender,
+    // and Edit profile can change it.
+    if (stepData.gender) {
       const selectedGenderName = stepData.gender.name.toLowerCase();
       let interestedInGender: any = null;
 

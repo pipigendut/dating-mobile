@@ -79,6 +79,13 @@ export default ({ config }) => ({
         "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera."
       }
     ],
+    [
+      "expo-location",
+      {
+        // Only while the app is in use: discovery needs the position when it shows people.
+        "locationWhenInUsePermission": "Swipee uses your location to show you people nearby."
+      }
+    ],
     "@react-native-google-signin/google-signin",
     "expo-secure-store",
     "expo-video",

@@ -10,11 +10,13 @@ import { font, radius } from '../../../shared/theme/theme';
 interface StepBioProps {
   userData: UserData;
   onNext: (data: Partial<UserData>) => void;
+  /** Bio is the last step: its button completes the registration. */
+  isSubmitting?: boolean;
 }
 
 const MAX_LENGTH = 500;
 
-export default function StepBio({ userData, onNext }: StepBioProps) {
+export default function StepBio({ userData, onNext, isSubmitting }: StepBioProps) {
   const { colors } = useTheme();
   const [bio, setBio] = useState(userData.bio || '');
 
@@ -59,7 +61,12 @@ export default function StepBio({ userData, onNext }: StepBioProps) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title="Continue" onPress={() => onNext({ bio: bio.trim() || undefined })} />
+        <Button
+          title={isSubmitting ? 'Completing Setup...' : 'Complete Setup'}
+          onPress={() => onNext({ bio: bio.trim() || undefined })}
+          loading={isSubmitting}
+          disabled={isSubmitting}
+        />
       </View>
     </KeyboardAvoidingView>
   );

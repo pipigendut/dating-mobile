@@ -25,10 +25,13 @@ import { useGroupStore } from '../../../store/useGroupStore';
 import { useBoostAvailability } from '../../../services/api/boost';
 import { BoostButton } from '../../../shared/components/ui/BoostButton';
 import { GlassButton } from '../../../shared/components/ui/Glass';
-import { font, glass } from '../../../shared/theme/theme';
+import { font, glass, radius } from '../../../shared/theme/theme';
 import { FCMService } from '../../../services/notifications/FCMService';
 import { getMessaging, hasPermission, AuthorizationStatus } from '@react-native-firebase/messaging';
-import { useHideTabBar } from '../../../app/navigation/FloatingTabBar';
+import { useHideTabBar, useTabBarSpace } from '../../../app/navigation/FloatingTabBar';
+import { CARD_MARGIN, CARD_TOP } from '../deck/SwipeDeck';
+import { LocationGate } from '../components/LocationGate';
+import { useLocationGate } from '../hooks/useLocationGate';
 
 const TABS: { key: 'user' | 'group'; label: string }[] = [
   { key: 'user', label: 'People' },
@@ -70,6 +73,9 @@ export default function HomeScreen() {
   const [isActivateBoostOpen, setIsActivateBoostOpen] = useState(false);
   const [isDetailMode, setIsDetailMode] = useState(false);
   useHideTabBar(isDetailMode);
+  // Discovery shows people nearby: no cards until the location is known.
+  const location = useLocationGate();
+  const tabBarSpace = useTabBarSpace();
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const [initialPlan, setInitialPlan] = useState<'plus' | 'premium' | 'ultimate'>('premium');
@@ -276,7 +282,26 @@ export default function HomeScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
-      {activeTab === 'user' ? <UserSwipeDeck {...deckProps} /> : <GroupSwipeDeck {...deckProps} />}
+      {location.status !== 'ready' ? (
+        <View
+          style={[
+            styles.gateCard,
+            { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: tabBarSpace },
+          ]}
+        >
+          <View style={styles.gateHeader}>{renderHeader(false)}</View>
+          <LocationGate
+            status={location.status}
+            onAllow={location.allow}
+            onRetry={location.retry}
+            onOpenSettings={location.openSettings}
+          />
+        </View>
+      ) : activeTab === 'user' ? (
+        <UserSwipeDeck {...deckProps} />
+      ) : (
+        <GroupSwipeDeck {...deckProps} />
+      )}
 
       <AdsModal
         isVisible={isAdsModalOpen}
@@ -319,6 +344,18 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  gateCard: {
+    flex: 1,
+    marginTop: CARD_TOP,
+    marginHorizontal: CARD_MARGIN,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  gateHeader: {
+    paddingTop: 12,
+    paddingHorizontal: 12,
+  },
   screen: {
     flex: 1,
   },
