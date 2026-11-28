@@ -4,9 +4,15 @@ if (__DEV__) {
 // Silence RN Firebase namespaced warnings as the modular migration is in progress
 globalThis.RNFB_SILENCE_MODULAR_DEPRECATION_WARNINGS = true;
 import { registerRootComponent } from 'expo';
+import { initSentry } from './src/lib/sentry';
+import { trackSentryUser } from './src/lib/sentryUser';
 import { NotifeeService } from './src/services/notifications/NotifeeService';
 
 import App from './src/app/App';
+
+// Before the first render, so errors while the app starts are reported too.
+initSentry();
+trackSentryUser();
 
 // Notifee needs a background handler registered at the root, or it warns.
 // Navigation is unavailable here — routing happens via FCM's onNotificationOpenedApp.

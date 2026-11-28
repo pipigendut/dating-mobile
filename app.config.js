@@ -21,6 +21,8 @@ export default ({ config }) => ({
   userInterfaceStyle: "light",
   newArchEnabled: true,
   extra: {
+    // Tags error reports (Sentry) with the build they come from.
+    appEnv: APP_ENV,
     eas: {
       projectId: "5a781063-3b95-4175-948c-f72a74e0e2f8"
     }
@@ -101,6 +103,16 @@ export default ({ config }) => ({
       }
     ],
     "@react-native-google-signin/google-signin",
+    // Uploads source maps and debug symbols at build time, so reports show
+    // the real code. Needs SENTRY_AUTH_TOKEN (an EAS secret, never in the app).
+    [
+      "@sentry/react-native/expo",
+      {
+        organization: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT,
+        url: process.env.SENTRY_URL || "https://sentry.io/",
+      }
+    ],
     "expo-secure-store",
     "expo-video",
     "@maplibre/maplibre-react-native",

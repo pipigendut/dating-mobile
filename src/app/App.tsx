@@ -17,6 +17,8 @@ import ReportSheet from '../shared/components/ReportSheet';
 import FloatingEventButton from '../features/events/components/FloatingEventButton';
 import LinkHandler from './LinkHandler';
 import StoreIdentity from '../services/purchases/StoreIdentity';
+import ErrorFallback from '../shared/components/ErrorFallback';
+import { Sentry } from '../lib/sentry';
 import {
   useFonts,
   PlusJakartaSans_400Regular,
@@ -68,7 +70,7 @@ function ThemedNavigationContainer() {
   );
 }
 
-export default function App() {
+function App() {
   const [fontsLoaded] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -81,15 +83,21 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
-          <QueryClientProvider client={queryClient}>
-            <WebSocketProvider>
-              <ThemedNavigationContainer />
-            </WebSocketProvider>
-          </QueryClientProvider>
-        </KeyboardProvider>
-      </SafeAreaProvider>
+      {/* A crash while rendering is reported and shows a way back. */}
+      <Sentry.ErrorBoundary fallback={({ resetError }) => <ErrorFallback resetError={resetError} />}>
+        <SafeAreaProvider>
+          <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
+            <QueryClientProvider client={queryClient}>
+              <WebSocketProvider>
+                <ThemedNavigationContainer />
+              </WebSocketProvider>
+            </QueryClientProvider>
+          </KeyboardProvider>
+        </SafeAreaProvider>
+      </Sentry.ErrorBoundary>
     </GestureHandlerRootView>
   );
 }
+
+// Reports native crashes and errors at the root (see src/lib/sentry.ts).
+export default Sentry.wrap(App);

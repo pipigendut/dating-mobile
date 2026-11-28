@@ -4,6 +4,7 @@ import { authEvents } from '../utils/authEvents';
 import { wsEvents } from '../utils/wsEvents';
 import { clientHeaders, getDeviceId } from '../utils/device';
 import { required } from './env';
+import { reportApiError } from './sentry';
 
 export const API_VERSION = 'v1';
 
@@ -163,6 +164,7 @@ const createInstance = (version: string) => {
       return response;
     },
     async (error) => {
+      reportApiError(error);
       const originalRequest = error.config;
 
       if (error.response?.status === 401 && originalRequest._isRefreshRequest) {
@@ -249,6 +251,9 @@ basicApiV1.interceptors.response.use((response) => {
     };
   }
   return response;
+}, (error) => {
+  reportApiError(error);
+  return Promise.reject(error);
 });
 
 export default apiV1;
