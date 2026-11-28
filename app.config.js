@@ -104,15 +104,6 @@ export default ({ config }) => ({
         }
       }
     ],
-    "expo-asset",
-    [
-      "react-native-google-mobile-ads",
-      {
-        "android_app_id": "ca-app-pub-3940256099942544~3347511713",
-        "ios_app_id": "ca-app-pub-3940256099942544~1458002511",
-        "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-        "iosAppId": "ca-app-pub-3940256099942544~1458002511"
-      }
-    ]
+    "expo-asset"
   ]
 });
