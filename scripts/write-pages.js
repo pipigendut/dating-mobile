@@ -11,7 +11,11 @@ const fs = require('fs');
 const path = require('path');
 const { Buffer } = require('buffer');
 
-const PAGES = [{ key: 'help_page', path: 'help', title: 'Help & Support', description: 'Get help with Swipee.' }];
+const PAGES = [
+  { key: 'help_page', path: 'help', title: 'Help & Support', description: 'Get help with Swipee.' },
+  { key: 'terms_page', path: 'terms', title: 'Terms of Service', description: 'The rules for using Swipee, its subscriptions and purchases.' },
+  { key: 'privacy_page', path: 'privacy', title: 'Privacy Policy', description: 'How Swipee collects, uses and protects your personal data.' },
+];
 
 const api = process.env.EXPO_PUBLIC_API_URL;
 const user = process.env.EXPO_PUBLIC_BASIC_AUTH_USER;

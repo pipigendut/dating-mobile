@@ -50,6 +50,8 @@ GoogleService-Info*.plist
 # written by scripts/write-well-known.js and scripts/write-pages.js
 /public/.well-known/
 /public/help/
+/public/terms/
+/public/privacy/
 
 # build arguments for the web image (README, "Web (PWA) deploy")
 .env.production
