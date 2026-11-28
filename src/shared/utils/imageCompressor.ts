@@ -1,5 +1,5 @@
 import * as ImageManipulator from 'expo-image-manipulator';
-import * as FileSystem from 'expo-file-system/legacy';
+import { localFileInfo } from '../../services/localFile';
 
 interface CompressOptions {
   maxWidth?: number;
@@ -64,9 +64,8 @@ export const compressImage = async (
 
 export const getFileSizeInMB = async (uri: string): Promise<number> => {
   try {
-    const fileInfo = await FileSystem.getInfoAsync(uri);
-    if (!fileInfo.exists) return 0;
-    return fileInfo.size / (1024 * 1024);
+    const { size } = await localFileInfo(uri);
+    return size / (1024 * 1024);
   } catch (error) {
     console.error('Error getting file size:', error);
     return 0;
