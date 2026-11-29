@@ -69,6 +69,27 @@ npm start
 - Press `a` to open in Android emulator
 - Scan the QR code with Expo Go to run on a physical device
 
+### Running on the web
+There are two ways, and only the second shows the landing page:
+
+| | Command | What you get |
+|---|---|---|
+| Dev server | `npm run web` | The app only, at `/` (sign-in for a signed-out user). It reloads as you edit code. No landing page, no Help/Terms/Privacy pages. |
+| Production build | `npm run build:web`, then `npx serve dist -l 8083` | The site as deployed: the landing page at `/`, the app at `/app`, and `/help`, `/terms`, `/privacy`. |
+
+The landing page (`web/landing/`) is not part of the React Native app. `scripts/write-landing.js` assembles it during `npm run build:web`: it fills in the web address, the QR code and the fonts, puts the page at `/` and moves the app to `/app`. Opening `web/landing/index.html` directly shows unfilled `{{...}}` placeholders. To see a change to the landing page, build again.
+
+When previewing a build:
+- `npm run build:web` fetches the Help, Terms and Privacy pages from `EXPO_PUBLIC_API_URL`, so that API must be running.
+- `npx serve` doesn't use the production `nginx.conf`, so a direct link such as `/event-invite/<token>` can return 404 there. In production, nginx sends any path without a file to the app.
+
+The API the app calls comes from `.env`. To use a local backend without editing `.env`, put the override in `.env.local`, which is gitignored and takes precedence:
+```bash
+EXPO_PUBLIC_API_URL=http://localhost:8080
+EXPO_PUBLIC_WEB_URL=http://localhost:8081
+```
+After changing an env file, restart with `npx expo start --web --clear`. Values set on the command line don't override `.env`.
+
 ### Checks
 ```bash
 npm run typecheck   # TypeScript
