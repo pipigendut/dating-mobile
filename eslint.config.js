@@ -5,6 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'android/*', 'ios/*', 'plugins/*', '.expo/*'],
+    // docs/ holds HTML design mockups, not app code.
+    ignores: ['dist/*', 'android/*', 'ios/*', 'plugins/*', '.expo/*', 'docs/*'],
   },
 ]);

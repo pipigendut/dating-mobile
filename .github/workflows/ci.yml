@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The build reads these from .env; any value builds. They are inlined into the
+# bundles, which are only checked here, never published.
+env:
+  APP_ENV: production
+  EXPO_PUBLIC_API_URL: https://api.example.com
+  EXPO_PUBLIC_WEB_URL: https://app.example.com
+  EXPO_PUBLIC_BASIC_AUTH_USER: ci
+  EXPO_PUBLIC_BASIC_AUTH_PASS: ci
+
+jobs:
+  check:
+    name: lint, typecheck and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --ci
+
+  bundle:
+    name: bundle (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [web, ios, android]
+    # Catches what only the bundler sees: a missing module, a platform file
+    # (.web.ts) out of step with its native twin, a bad import.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo export --platform ${{ matrix.platform }} --output-dir dist-${{ matrix.platform }}
