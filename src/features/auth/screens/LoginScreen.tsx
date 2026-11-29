@@ -277,7 +277,7 @@ export default function LoginScreen() {
 
   const getHeaderTitle = () => {
     switch (step) {
-      case 'EMAIL_INPUT': return 'Sign Up';
+      case 'EMAIL_INPUT': return 'Sign in or sign up';
       case 'PASSWORD_LOGIN': return 'Sign In';
       case 'PASSWORD_SIGNUP': return 'Create Account';
       case 'USE_PROVIDER': return 'Sign In';
@@ -591,7 +591,7 @@ export default function LoginScreen() {
             )}
 
             <Button
-              title="Sign Up with Email"
+              title="Continue with Email"
               onPress={() => setStep('EMAIL_INPUT')}
               style={styles.landingButton}
               icon={<Mail size={20} color={colors.white} strokeWidth={2.2} style={styles.buttonIcon} />}
