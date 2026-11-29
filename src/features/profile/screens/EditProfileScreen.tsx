@@ -13,6 +13,7 @@ import { useMasterStore } from '../../../store/useMasterStore';
 import { useUserStore } from '../../../store/useUserStore';
 import { useToastStore } from '../../../store/useToastStore';
 import { mapUserResponseToData } from '../../../utils/userMapper';
+import { useTakePhoto } from '../../../shared/camera/useTakePhoto';
 import { compressImage } from '../../../shared/utils/imageCompressor';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { GlassButton } from '../../../shared/components/ui/Glass';
@@ -144,21 +145,15 @@ export default function EditProfileScreen() {
     }
   };
 
-  const handlePhotoResult = async (result: ImagePicker.ImagePickerResult) => {
-    if (!result.canceled && result.assets && result.assets.length > 0) {
-      setUploading(true);
-      try {
-        const compressedUri = await compressImage(result.assets[0].uri);
-        const newPhoto: UserPhoto = {
-          url: compressedUri,
-          isMain: photos.length === 0,
-        };
-        setPhotos([...photos, newPhoto]);
-      } catch {
-        showToast('Failed to process photo', 'error');
-      } finally {
-        setUploading(false);
-      }
+  const addPhoto = async (uri: string) => {
+    setUploading(true);
+    try {
+      const compressedUri = await compressImage(uri);
+      setPhotos((current) => [...current, { url: compressedUri, isMain: current.length === 0 } satisfies UserPhoto]);
+    } catch {
+      showToast('Failed to process photo', 'error');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -174,22 +169,14 @@ export default function EditProfileScreen() {
       aspect: [3, 4],
       quality: 1,
     });
-    handlePhotoResult(result);
+    if (!result.canceled && result.assets.length > 0) addPhoto(result.assets[0].uri);
   };
 
-  const takePhoto = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      showToast('We need camera permission to take pictures.', 'error');
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [3, 4],
-      quality: 1,
-    });
-    handlePhotoResult(result);
-  };
+  const { takePhoto, camera } = useTakePhoto({
+    aspect: [3, 4],
+    onPhoto: addPhoto,
+    onPermissionDenied: () => showToast('We need camera permission to take pictures.', 'error'),
+  });
 
   const showPhotoOptions = () => {
     showAlert('Add Photo', 'Choose an option', [
@@ -474,6 +461,7 @@ export default function EditProfileScreen() {
           </View>
         </View>
       </ScrollView>
+      {camera}
     </ScreenLayout>
   );
 }

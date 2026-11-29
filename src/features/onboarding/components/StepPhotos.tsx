@@ -11,6 +11,7 @@ import { getImageSource } from '../../../shared/utils/image';
 import { GlassButton } from '../../../shared/components/ui/Glass';
 import { font, glass, radius } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { useTakePhoto } from '../../../shared/camera/useTakePhoto';
 
 interface StepPhotosProps {
   userData: UserData;
@@ -24,17 +25,14 @@ export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
 
   // Upload logic removed to be handled at the final registration step
 
-  const handlePhotoResult = async (result: ImagePicker.ImagePickerResult) => {
-    if (!result.canceled && result.assets && result.assets.length > 0) {
-      if (photos.length < 6) {
-        setIsUploading(true);
-        try {
-          const compressedUri = await compressImage(result.assets[0].uri);
-          setPhotos([...photos, { url: compressedUri, isMain: photos.length === 0 }]);
-        } finally {
-          setIsUploading(false);
-        }
-      }
+  const addPhoto = async (uri: string) => {
+    if (photos.length >= 6) return;
+    setIsUploading(true);
+    try {
+      const compressedUri = await compressImage(uri);
+      setPhotos((current) => [...current, { url: compressedUri, isMain: current.length === 0 }]);
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -50,22 +48,14 @@ export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
       aspect: [4, 5],
       quality: 1, // ImageManipulator will handle the compression
     });
-    handlePhotoResult(result);
+    if (!result.canceled && result.assets.length > 0) addPhoto(result.assets[0].uri);
   };
 
-  const takePhoto = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      showAlert('Permission Denied', 'We need camera permission to take pictures.');
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [4, 5],
-      quality: 1,
-    });
-    handlePhotoResult(result);
-  };
+  const { takePhoto, camera } = useTakePhoto({
+    aspect: [4, 5],
+    onPhoto: addPhoto,
+    onPermissionDenied: () => showAlert('Permission Denied', 'We need camera permission to take pictures.'),
+  });
 
   const showPhotoOptions = () => {
     showAlert('Add Photo', 'Choose an option', [
@@ -177,6 +167,7 @@ export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
           disabled={photos.length < 2 || isUploading}
         />
       </View>
+      {camera}
     </View>
   );
 }
