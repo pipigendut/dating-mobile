@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Linking, TextInput } from 'react-native';
-import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt, FileText } from 'lucide-react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Linking, TextInput, ActivityIndicator } from 'react-native';
+import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt, FileText, Download } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useUserStore } from '../../../store/useUserStore';
 import { authService } from '../../../services/api/auth';
@@ -23,6 +23,8 @@ import { SignInMethodsSection } from './SignInMethodsSection';
 import { appVersion } from '../../../utils/device';
 import { HELP_URL, PRIVACY_URL, TERMS_URL } from '../../payments/legal';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { dataExportErrorMessage, dataExportFileName, dataExportService } from '../../../services/api/dataExport';
+import { deliverJsonFile, savesToDownloads } from '../../../services/jsonFile';
 
 
 interface SettingsModalProps {
@@ -42,6 +44,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false);
   const [isRecentChatsOpen, setIsRecentChatsOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
   const { showToast } = useToastStore();
   const { themeMode, setThemeMode } = useThemeStore();
   const { colors } = useTheme();
@@ -123,6 +126,38 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   };
 
 
+  // Download my data: one file with everything Swipee holds about the user.
+  const handleDownloadData = () => {
+    showAlert('Download my data', "We'll put everything Swipee holds about you in one file.", [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Download', onPress: downloadData },
+    ]);
+  };
+
+  const downloadData = async () => {
+    setIsExporting(true);
+    try {
+      let json: string;
+      try {
+        json = await dataExportService.download();
+      } catch (e) {
+        showToast(dataExportErrorMessage(e), 'error');
+        return;
+      }
+      const name = dataExportFileName(new Date());
+      try {
+        await deliverJsonFile(name, json);
+      } catch (e) {
+        console.error('Saving the data export failed:', e);
+        showToast('Could not save the file. Try again.', 'error');
+        return;
+      }
+      if (savesToDownloads) showToast(`Saved ${name}`, 'success');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const openURL = (url: string) => {
     Linking.openURL(url).catch((err) => console.error("Couldn't load page", err));
   };
@@ -200,6 +235,28 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       <Text style={[styles.itemLabel, { color: colors.text }]}>Purchase history</Text>
                     </View>
                     <ChevronRight size={18} color={colors.textSecondary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.item, { borderBottomColor: colors.border }]}
+                    onPress={handleDownloadData}
+                    disabled={isExporting}
+                    accessibilityRole="button"
+                    accessibilityState={{ busy: isExporting, disabled: isExporting }}
+                    accessibilityHint="Saves everything Swipee holds about you in one file"
+                  >
+                    <View style={styles.itemLeft}>
+                      <Download size={20} color={colors.textSecondary} />
+                      <Text style={[styles.itemLabel, { color: colors.text }]}>Download my data</Text>
+                    </View>
+                    {isExporting ? (
+                      <View style={styles.itemRight}>
+                        <ActivityIndicator size="small" color={colors.textSecondary} />
+                        <Text style={[styles.itemValue, { color: colors.textSecondary }]}>Preparing…</Text>
+                      </View>
+                    ) : (
+                      <ChevronRight size={18} color={colors.textSecondary} />
+                    )}
                   </TouchableOpacity>
 
                   <TouchableOpacity
