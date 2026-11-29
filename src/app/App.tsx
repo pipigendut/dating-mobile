@@ -21,14 +21,14 @@ import ErrorFallback from '../shared/components/ErrorFallback';
 import UpdateRequiredScreen from '../shared/components/UpdateRequiredScreen';
 import { useUpdateRequired } from '../utils/updateRequired';
 import { Sentry } from '../lib/sentry';
-import {
-  useFonts,
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-} from '@expo-google-fonts/plus-jakarta-sans';
+import { useFonts } from 'expo-font';
+// One import per weight: the package's index pulls in all 16 font files, and
+// each would ship in the bundles (and the web app's offline cache).
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
 
 const queryClient = new QueryClient({
   defaultOptions: {
