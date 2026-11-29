@@ -52,7 +52,7 @@ ${html}
 </main>
 
 <footer>
-  <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a> · <a href="/">Open Swipee</a>
+  <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a> · <a href="/app">Open Swipee</a>
 </footer>
 </div>
 </body>

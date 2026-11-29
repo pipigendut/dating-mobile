@@ -33,8 +33,8 @@ export default function LinkHandler() {
       if (!link) return;
       setPending(link);
       // The browser keeps the address; the page is handled once, so a reload
-      // starts at home.
-      if (Platform.OS === 'web') history.replaceState(null, '', '/');
+      // starts at the app's home.
+      if (Platform.OS === 'web') history.replaceState(null, '', '/app');
     });
     const sub = Linking.addEventListener('url', ({ url }) => {
       const link = parseAppLink(url);

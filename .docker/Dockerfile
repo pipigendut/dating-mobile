@@ -1,5 +1,5 @@
-# Production image of the web app (PWA): the static `expo export` served by
-# nginx. Build from this directory's parent:
+# Production image of the website: the landing page and the web app (PWA),
+# the static output of `npm run build:web` served by nginx. Build from this directory's parent:
 #
 #   docker build -f .docker/Dockerfile -t swipee-web \
 #     --build-arg EXPO_PUBLIC_API_URL=https://api.swipee.pipigendut.space \

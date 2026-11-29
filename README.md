@@ -95,28 +95,55 @@ npm test            # Jest (jest-expo); tests live in __tests__ folders next to 
 
 ## Web (PWA) deploy
 
-The web build is an installable PWA: `public/manifest.webmanifest`, the
-`public/index.html` template (iOS home-screen tags, `viewport-fit=cover`), and
-a service worker, `public/sw.js`. `npm run build:web` writes the
-`.well-known` files, exports to `dist/`, then `scripts/stamp-sw.js` gives
-`sw.js` a build id (a hash of the export) and the list of files to precache.
+The site has a landing page at `/` and the web app at `/app`. The web app is
+an installable PWA: `public/manifest.webmanifest` (`start_url` `/app`, `scope`
+`/`, so app links like `/event-invite/x` open in the installed app's window),
+the `public/index.html` template (iOS home-screen tags, `viewport-fit=cover`),
+and a service worker, `public/sw.js`. The landing (`web/landing/`) is plain
+HTML, CSS and JS, without the app's bundle; it links the same manifest, so
+browsers offer to install from it too, and it uses the app's own font files.
+
+`npm run build:web`, in order:
+
+1. `scripts/write-well-known.js` and `scripts/write-pages.js` write the
+   `.well-known` files and the static pages into `public/`.
+2. `expo export --platform web` exports the app to `dist/`.
+3. `scripts/write-landing.js` moves the app shell to `dist/app/index.html` and
+   writes the landing as `dist/index.html`, with a QR code of
+   `EXPO_PUBLIC_WEB_URL/app` drawn at build time as inline SVG, and its CSS
+   and JS as content-hashed files in `dist/assets/landing/`.
+4. `scripts/stamp-sw.js` gives `sw.js` a build id (a hash of the export) and
+   the list of files to precache.
+
+In development, `expo start --web` serves the app itself at `/` (and at every
+path); the landing exists only in a web build.
+
+| Path | Serves |
+| --- | --- |
+| `/` | The landing page |
+| `/app`, and the app's link routes (`/event-invite/*`, `/invite/*`, `/events`, `/events/*`, `/redeem`, `/payments/*`) | The web app (`app/index.html`) |
+| `/help`, `/terms`, `/privacy`, `/offline.html`, `/.well-known/*` | Static files |
 
 **Caching and updates.** Bundles and assets (`/_expo/static/*`, `/assets/*`)
-have content hashes in their names: the worker serves them cache-first and
-nginx lets browsers keep them for a year. Pages are network-first; offline,
-app routes get the cached app shell and anything else `offline.html`. The API
+have content hashes in their names (the landing's CSS and JS too, in
+`/assets/landing/`): the worker serves them cache-first and nginx lets
+browsers keep them for a year. Pages are network-first and never kept by the
+browser (`no-cache`); offline, `/` gets the cached landing, app routes the
+cached app shell (`/app`), and the static pages `offline.html`. The worker is
+registered by both the landing and the app. The API
 (another origin) and `/.well-known/*` are never cached. Each build has its own
 cache. A new deployment changes `sw.js`; browsers install it in the
 background, and it waits: the app shows "A new version is available" and
 Reload switches to it (`src/shared/components/AppServiceWorker.web.tsx`,
 production builds only). The worker also shows web push notifications.
 
-`/terms` and `/privacy` are static pages in `public/` (drafts, to be reviewed).
+`/help`, `/terms` and `/privacy` are static pages (`scripts/write-pages.js`).
 
 ### Building the image
 
 `.docker/Dockerfile` builds the export and serves it with nginx
-(`.docker/nginx.conf`: app routes fall back to `index.html`, cache headers,
+(`.docker/nginx.conf`: `/` is the landing, app routes fall back to
+`app/index.html`, cache headers,
 `.well-known` files as JSON, gzip, `nosniff`, no framing). `EXPO_PUBLIC_*`
 values are written into the bundle at build time, so they are build
 arguments, and changing one means rebuilding. None is a secret.
@@ -159,8 +186,9 @@ arguments, and changing one means rebuilding. None is a secret.
 - `curl -sI https://swipee.pipigendut.space/.well-known/apple-app-site-association`
   is `200` with `Content-Type: application/json` and no redirect, and
   `/.well-known/assetlinks.json` likewise (if built with those arguments).
-- `https://swipee.pipigendut.space/event-invite/x` loads the app, and
-  `/terms` and `/privacy` load their pages.
+- `https://swipee.pipigendut.space/` shows the landing,
+  `/app` and `/event-invite/x` load the app, and `/help`, `/terms` and
+  `/privacy` load their pages.
 - In dating-backend's production env: `WEB_APP_URL=https://swipee.pipigendut.space`,
   and the web app's origin in `ALLOWED_ORIGINS`. Then let the web app use the
   media buckets: `go run ./cmd/storage-cors -apply`.

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swipee landing page mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:48px;background:#1A1B1F;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#FFFFFF}
+h1{margin:0 0 8px;font-size:32px;font-weight:800}
+h2{margin:56px 0 8px;font-size:24px;font-weight:800}
+p{margin:0 0 24px;color:#A3A6AE;max-width:820px;line-height:1.5}
+p a{color:#FFFFFF}
+code{color:#FFFFFF}
+.row{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-weight:700;margin-bottom:10px}
+figcaption span{font-weight:400;color:#A3A6AE}
+iframe{border:0;border-radius:16px;background:#0F1013;}
+/* Desktop frames drawn at half size: the page inside is 1440 x 900 */
+.half{width:720px;height:450px;overflow:hidden;border-radius:16px;}
+.half iframe{width:1440px;height:900px;transform:scale(.5);transform-origin:0 0;border-radius:0}
+.half.tall{height:506px}.half.tall iframe{height:1013px}
+</style>
+</head>
+<body>
+<h1>Swipee landing page mockup</h1>
+<p>The public page at <code>swipee.pipigendut.space/</code>; the web app itself moves to <code>/app</code>, and every "Open Swipee" goes there (signing in happens in the app). Direction: loud and flat. Whole fields of the app's own colours (red, blue, amber, green), Plus Jakarta Sans at 800, and the app's own Omi-style screens as the pictures, so no stock photos of people. The idea: the swipe itself. "swipe right" runs across the first screen over Ayu's discover card, and further down the People / Double dates switch from the top of Discover is blown up to poster size and works (it is the one live thing on the page). Each frame below is the real page at that width; scroll inside it. Open <a href="page.html">page.html</a> on its own to click through.</p>
+
+<h2>The whole page, dark</h2>
+<p>Dark is the default, as in the app. Sections: hero, Made for real dates (verified faces, double dates, dating events, location), the switch, From sign-up to first chat, Get the app, footer.</p>
+<div class="row">
+  <figure><figcaption>Desktop <span>1440, scroll inside</span></figcaption><div class="half"><iframe src="page.html?theme=dark" title="Landing page, desktop, dark"></iframe></div></figure>
+  <figure><figcaption>Phone <span>390, iPhone Safari, scroll inside</span></figcaption><iframe src="page.html?theme=dark&amp;install=ios" width="390" height="844" title="Landing page, phone, dark"></iframe></figure>
+</div>
+
+<h2>Light theme, first screen</h2>
+<p>The page follows the device's light or dark setting, and the footer has a Dark / Light switch (remembered in the browser). Only the grounds and the ink change; the colour fields stay.</p>
+<div class="row">
+  <figure><figcaption>Desktop <span>1440</span></figcaption><div class="half"><iframe src="page.html?theme=light&amp;only=hero" title="Hero, desktop, light"></iframe></div></figure>
+  <figure><figcaption>Phone <span>390</span></figcaption><iframe src="page.html?theme=light&amp;only=hero" width="390" height="844" title="Hero, phone, light"></iframe></figure>
+</div>
+
+<h2>The switch, both positions</h2>
+<p>Tapping Double dates turns the field amber and changes the heading and the sentence; it is a mockup of the control, it doesn't change anything else.</p>
+<div class="row">
+  <figure><figcaption>People</figcaption><div class="half"><iframe src="page.html?theme=dark&amp;only=together" title="Switch, People"></iframe></div></figure>
+  <figure><figcaption>Double dates</figcaption><div class="half"><iframe src="page.html?theme=dark&amp;only=together&amp;mode=groups" title="Switch, Double dates"></iframe></div></figure>
+  <figure><figcaption>Phone, Double dates</figcaption><iframe src="page.html?theme=dark&amp;only=together&amp;mode=groups" width="390" height="844" title="Switch, phone, Double dates"></iframe></figure>
+</div>
+
+<h2>Get the app: the install control</h2>
+<p>One section, one state at a time, picked by the browser: installed and running as the app → <b>Open Swipee</b>; the browser fired <code>beforeinstallprompt</code> → <b>Install Swipee</b> (calls <code>prompt()</code>; once accepted it switches to the installed state); iPhone or iPad → <b>Add to Home Screen</b> with the three taps; a desktop browser that can't install → <b>Open the web app</b> and a QR code for the phone; a phone browser that can't install (Firefox, in-app browsers) → <b>Open Swipee</b>. App Store and Google Play badges sit under every state as "Coming soon", dimmed and not clickable: to switch one on, remove <code>data-soon</code> and give it its store link.</p>
+<div class="row">
+  <figure><figcaption>1. Can install <span>Chrome / Edge, desktop</span></figcaption><div class="half"><iframe src="page.html?theme=dark&amp;only=get&amp;install=prompt" title="Install Swipee, desktop"></iframe></div></figure>
+  <figure><figcaption>1. Can install <span>Chrome, Android</span></figcaption><iframe src="page.html?theme=dark&amp;only=get&amp;install=prompt" width="390" height="844" title="Install Swipee, Android"></iframe></figure>
+</div>
+<div class="row" style="margin-top:40px">
+  <figure><figcaption>2. iPhone Safari <span>Add to Home Screen</span></figcaption><iframe src="page.html?theme=dark&amp;only=get&amp;install=ios" width="390" height="1013" title="Add to Home Screen, iPhone"></iframe></figure>
+  <figure><figcaption>2. iPad Safari</figcaption><div class="half tall"><iframe src="page.html?theme=dark&amp;only=get&amp;install=ios" title="Add to Home Screen, iPad"></iframe></div></figure>
+</div>
+<div class="row" style="margin-top:40px">
+  <figure><figcaption>3. Already installed <span>running standalone</span></figcaption><iframe src="page.html?theme=dark&amp;only=get&amp;install=standalone" width="390" height="844" title="Open Swipee, installed"></iframe></figure>
+  <figure><figcaption>3. Already installed <span>desktop</span></figcaption><div class="half"><iframe src="page.html?theme=dark&amp;only=get&amp;install=standalone" title="Open Swipee, installed, desktop"></iframe></div></figure>
+</div>
+<div class="row" style="margin-top:40px">
+  <figure><figcaption>4. Desktop, no install <span>Safari / Firefox on a computer</span></figcaption><div class="half"><iframe src="page.html?theme=dark&amp;only=get&amp;install=desktop" title="Open the web app, desktop"></iframe></div></figure>
+  <figure><figcaption>Extra: phone, no install <span>Firefox, in-app browsers</span></figcaption><iframe src="page.html?theme=dark&amp;only=get&amp;install=open" width="390" height="844" title="Open Swipee, phone browser without install"></iframe></figure>
+</div>
+</body>
+</html>

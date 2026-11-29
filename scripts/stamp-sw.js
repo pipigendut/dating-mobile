@@ -1,15 +1,16 @@
 // Finishes the service worker in a web export (dist/ by default, or the
-// folder given as the first argument). Run by `npm run build:web` after
-// `expo export --platform web`.
+// folder given as the first argument). Run by `npm run build:web` last, after
+// `expo export --platform web` and scripts/write-landing.js.
 //
 // public/sw.js is copied into the export with a placeholder build id and an
 // empty precache list. This sets
 //   BUILD_ID  a hash of every exported file: it changes whenever anything in
 //             the deployment does, which makes browsers install the new worker
-//   PRECACHE  what the worker stores on install so the app opens offline:
-//             the app shell, offline.html, the JS bundles and the fonts
-// The bundle and font names are content-hashed, so a precached copy never
-// goes stale.
+//   PRECACHE  what the worker stores on install so the site opens offline:
+//             the landing page (/) and its assets, the app shell (/app),
+//             offline.html, the JS bundles and the fonts
+// The bundle, font and landing asset names are content-hashed, so a
+// precached copy never goes stale.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -38,8 +39,14 @@ const buildId = hash.digest('hex').slice(0, 16);
 
 const precache = [
   '/',
+  '/app',
   '/offline.html',
-  ...files.filter((url) => url.startsWith('/_expo/static/') || (url.startsWith('/assets/') && url.endsWith('.ttf'))),
+  ...files.filter(
+    (url) =>
+      url.startsWith('/_expo/static/') ||
+      url.startsWith('/assets/landing/') ||
+      (url.startsWith('/assets/') && url.endsWith('.ttf'))
+  ),
 ];
 
 function replaceLine(source, line, replacement) {
