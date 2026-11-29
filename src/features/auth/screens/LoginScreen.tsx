@@ -12,7 +12,8 @@ import { signInWithApple, useAppleSignInAvailable, type AppleAccount } from '../
 import AppleSignInButton from '../components/AppleSignInButton';
 import { authErrorCode, authService, EmailCodePurpose, SignInMethod, SignInProvider, signInMethodsRefusal } from '../../../services/api/auth';
 import { useCountdown } from '../useCountdown';
-import { methodLabel, signInHint } from '../signInMethods';
+import { elsewhereHint, methodLabel, signInHint } from '../signInMethods';
+import { WEB_URL } from '../../../lib/appLinks';
 import { useToastStore } from '../../../store/useToastStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
@@ -524,6 +525,13 @@ export default function LoginScreen() {
       case 'USE_PROVIDER': {
         const apple = providerMethods.includes('apple') && appleSignInAvailable;
         const google = providerMethods.includes('google') && googleSignInAvailable;
+        if (!apple && !google) {
+          return (
+            <Text style={[styles.secondaryText, { color: colors.textSecondary }]} accessibilityRole="alert">
+              {elsewhereHint(providerMethods, Platform.OS, WEB_URL.replace(/^https?:\/\//, ''))}
+            </Text>
+          );
+        }
         return (
           <View style={styles.providerButtons}>
             {apple && <AppleSignInButton onPress={handleAppleLogin} disabled={loading} />}
