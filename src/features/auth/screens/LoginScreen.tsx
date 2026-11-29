@@ -14,6 +14,7 @@ import { authErrorCode, authService, EmailCodePurpose, SignInMethod, SignInProvi
 import { useCountdown } from '../useCountdown';
 import { elsewhereHint, methodLabel, signInHint } from '../signInMethods';
 import { WEB_URL } from '../../../lib/appLinks';
+import { openPage, PRIVACY_URL, TERMS_URL } from '../../../lib/legal';
 import { useToastStore } from '../../../store/useToastStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
@@ -599,8 +600,13 @@ export default function LoginScreen() {
 
           <Text style={[styles.terms, { color: colors.textSecondary }]}>
             By continuing, you agree to our{' '}
-            <Text style={[styles.link, { color: colors.primaryText }]}>Terms of Service</Text> and{' '}
-            <Text style={[styles.link, { color: colors.primaryText }]}>Privacy Policy</Text>
+            <Text style={[styles.link, { color: colors.primaryText }]} onPress={() => openPage(TERMS_URL)} accessibilityRole="link">
+              Terms of Service
+            </Text>{' '}
+            and{' '}
+            <Text style={[styles.link, { color: colors.primaryText }]} onPress={() => openPage(PRIVACY_URL)} accessibilityRole="link">
+              Privacy Policy
+            </Text>
           </Text>
         </View>
       </View>

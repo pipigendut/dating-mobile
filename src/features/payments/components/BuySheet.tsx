@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleAlert, X } from 'lucide-react-native';
 
@@ -9,7 +9,7 @@ import { font, radius } from '../../../shared/theme/theme';
 import { StorePurchasePhase, useRestorePurchases } from '../../../services/purchases/useStore';
 import { storeState } from '../../../services/purchases/store';
 import { useToastStore } from '../../../store/useToastStore';
-import { PRIVACY_URL, TERMS_URL } from '../legal';
+import { openPage, PRIVACY_URL, TERMS_URL } from '../../../lib/legal';
 
 /** A sheet that sells something: plans, Boosts, Crushes. */
 export function BuySheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
@@ -128,9 +128,9 @@ export function RenewalTerms() {
     <View style={styles.terms}>
       <Text style={[styles.fine, { color: colors.textSecondary }]}>
         Renews until you cancel in {where}.{' '}
-        <Text style={[styles.fineLink, { color: colors.text }]} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">Terms</Text>
+        <Text style={[styles.fineLink, { color: colors.text }]} onPress={() => openPage(TERMS_URL)} accessibilityRole="link">Terms</Text>
         {' · '}
-        <Text style={[styles.fineLink, { color: colors.text }]} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">Privacy</Text>
+        <Text style={[styles.fineLink, { color: colors.text }]} onPress={() => openPage(PRIVACY_URL)} accessibilityRole="link">Privacy</Text>
       </Text>
       <TouchableOpacity onPress={onRestore} disabled={restore.isPending} accessibilityRole="button" style={styles.restore}>
         {restore.isPending ? (

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Linking, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, TextInput, ActivityIndicator } from 'react-native';
 import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt, FileText, Download } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useUserStore } from '../../../store/useUserStore';
@@ -21,7 +21,7 @@ import { RecentChatsModal } from './RecentChatsModal';
 import { ActiveStatusRow } from './ActiveStatusRow';
 import { SignInMethodsSection } from './SignInMethodsSection';
 import { appVersion } from '../../../utils/device';
-import { HELP_URL, PRIVACY_URL, TERMS_URL } from '../../payments/legal';
+import { HELP_URL, openPage, PRIVACY_URL, TERMS_URL } from '../../../lib/legal';
 import { showAlert } from '../../../shared/alert/showAlert';
 import { dataExportErrorMessage, dataExportFileName, dataExportService } from '../../../services/api/dataExport';
 import { deliverJsonFile, savesToDownloads } from '../../../services/jsonFile';
@@ -156,10 +156,6 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     } finally {
       setIsExporting(false);
     }
-  };
-
-  const openURL = (url: string) => {
-    Linking.openURL(url).catch((err) => console.error("Couldn't load page", err));
   };
 
   const appIcons = [
@@ -325,7 +321,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SUPPORT</Text>
                 <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openURL(HELP_URL)}>
+                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openPage(HELP_URL)}>
                     <View style={styles.itemLeft}>
                       <HelpCircle size={20} color={colors.textSecondary} />
                       <Text style={[styles.itemLabel, { color: colors.text }]}>Help & Support</Text>
@@ -333,7 +329,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     <ChevronRight size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openURL(TERMS_URL)} accessibilityRole="link">
+                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openPage(TERMS_URL)} accessibilityRole="link">
                     <View style={styles.itemLeft}>
                       <FileText size={20} color={colors.textSecondary} />
                       <Text style={[styles.itemLabel, { color: colors.text }]}>Terms of Service</Text>
@@ -341,7 +337,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     <ChevronRight size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => openURL(PRIVACY_URL)} accessibilityRole="link">
+                  <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => openPage(PRIVACY_URL)} accessibilityRole="link">
                     <View style={styles.itemLeft}>
                       <Shield size={20} color={colors.textSecondary} />
                       <Text style={[styles.itemLabel, { color: colors.text }]}>Privacy Policy</Text>
