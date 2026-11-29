@@ -25,7 +25,8 @@
   // ---------- Install control ----------
   // One state at a time: prompt (the browser offers to install), ios (Add to
   // Home Screen), standalone (running as the installed app), open (a phone
-  // browser that can't install) and desktop (a computer that can't install).
+  // browser that can't install: told to use one that can) and desktop (a
+  // computer that can't install: a QR code of this page for the phone).
   const get = document.getElementById('get');
   let deferred = null;
   const lines = { prompt: 'install', ios: 'install', open: 'browser', standalone: 'home', desktop: 'here' };
@@ -41,7 +42,7 @@
     const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (ios) return 'ios';
     const phone = /Android|Mobile/.test(ua);
-    // Until beforeinstallprompt fires, a browser that can't install opens the web app.
+    // Until beforeinstallprompt fires, a phone browser counts as one that can't install.
     return phone ? 'open' : 'desktop';
   }
   show(detect());

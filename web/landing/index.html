@@ -6,12 +6,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Swipee · Dating in Indonesia, near you</title>
-<meta name="description" content="Swipee is a dating app for Indonesia: verified people near you, double dates with friends and dating events. Free to use, in your browser or installed on your phone.">
+<meta name="description" content="Swipee is a dating app for Indonesia: verified people near you, double dates with friends and dating events. Free to use, on your phone’s home screen.">
 <link rel="canonical" href="{{WEB_URL}}/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Swipee">
 <meta property="og:title" content="Swipee · Dating in Indonesia, near you">
-<meta property="og:description" content="Verified people near you, double dates with friends and dating events. Free to use, in your browser or installed on your phone.">
+<meta property="og:description" content="Verified people near you, double dates with friends and dating events. Free to use, on your phone’s home screen.">
 <meta property="og:url" content="{{WEB_URL}}/">
 <meta property="og:image" content="{{WEB_URL}}/icons/icon-512.png">
 <meta property="og:image:width" content="512">
@@ -20,7 +20,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Swipee · Dating in Indonesia, near you">
-<meta name="twitter:description" content="Verified people near you, double dates with friends and dating events. Free to use, in your browser or installed on your phone.">
+<meta name="twitter:description" content="Verified people near you, double dates with friends and dating events. Free to use, on your phone’s home screen.">
 <meta name="twitter:image" content="{{WEB_URL}}/icons/icon-512.png">
 
 <!-- The web app's manifest, so the browser offers to install it from here too. -->
@@ -81,12 +81,12 @@
 
   <div class="intro">
     <p class="lede reveal">Swipee is a dating app for Indonesia. Meet verified people near you, go on double dates with friends, or join a dating event.</p>
-    <p class="fact reveal" style="--n: 1">Free to use · in your browser or on your phone</p>
+    <p class="fact reveal" style="--n: 1">Free to use · on your phone’s home screen</p>
   </div>
 
   <div class="bottom">
     <p>For adults 18+ in Indonesia</p>
-    <a class="btn" href="/app">Open Swipee <svg aria-hidden="true" width="20" height="20"><use href="#arrow"/></svg></a>
+    <a class="btn" href="#get">Get Swipee <svg aria-hidden="true" width="20" height="20"><use href="#arrow"/></svg></a>
   </div>
 </header>
 
@@ -224,16 +224,12 @@
     <!-- 1. Chrome, Edge, Android: the browser offers to install -->
     <div class="row" data-when="prompt">
       <button class="btn" type="button" data-action="install"><svg aria-hidden="true" width="20" height="20"><use href="#download"/></svg>Install Swipee</button>
-      <span class="or">or</span>
-      <a class="btn btn--quiet" href="/app">Open Swipee</a>
     </div>
     <p class="after" data-when="prompt">Installing puts Swipee on your home screen and opens it in its own window. Same app, same account.</p>
 
     <!-- 2. iPhone and iPad: Safari has no install button, so show the three taps -->
     <div class="row" data-when="ios">
       <a class="btn" href="#add-steps"><svg aria-hidden="true" width="20" height="20"><use href="#plus-square"/></svg>Add to Home Screen</a>
-      <span class="or">or</span>
-      <a class="btn btn--quiet" href="/app">Open Swipee</a>
     </div>
     <div class="howto" id="add-steps" data-when="ios">
       <ol aria-label="Add Swipee to your Home Screen">
@@ -244,31 +240,24 @@
     </div>
 
     <!-- 3. Already installed, running as the app -->
-    <div class="row" data-when="standalone">
-      <a class="btn" href="/app">Open Swipee <svg aria-hidden="true" width="20" height="20"><use href="#arrow"/></svg></a>
-    </div>
-    <p class="after" data-when="standalone">Swipee is installed on this device. Pick up where you left off.</p>
+    <p class="after" data-when="standalone">Swipee is installed on this device. Open it from your home screen.</p>
 
-    <!-- Phone browser that can't install (Firefox, in-app browsers) -->
-    <div class="row" data-when="open">
-      <a class="btn" href="/app">Open Swipee <svg aria-hidden="true" width="20" height="20"><use href="#arrow"/></svg></a>
-    </div>
-    <p class="after" data-when="open">Swipee works right here in your browser. To install it, open this page in Chrome.</p>
+    <!-- Phone browser that can't install (Firefox, in-app browsers): Swipee is
+         only used installed, so send them to a browser that can install it -->
+    <p class="after" data-when="open">To install Swipee, open this page in Chrome on Android or Safari on iPhone.</p>
 
-    <!-- 4. Desktop without install support: open here, or hand it to the phone -->
+    <!-- 4. Desktop without install support: hand this page to the phone -->
     <div class="row" data-when="desktop">
-      <a class="btn" href="/app">Open the web app <svg aria-hidden="true" width="20" height="20"><use href="#arrow"/></svg></a>
-      <span class="or">or</span>
       <div class="qr">{{QR_SVG}}<span>Scan with your phone's camera</span></div>
     </div>
     <p class="after" data-when="desktop">Swipee is made for your phone. Scan the code to open it there and add it to your home screen.</p>
 
   </div>
 
-  <p class="q" data-q2="install">or open it?</p>
+  <p class="q" data-q2="install">Soon in the stores</p>
   <p class="q" data-q2="here" hidden>Use your phone</p>
-  <p class="q" data-q2="home" hidden>Jump back in</p>
-  <p class="q" data-q2="browser" hidden>Just open it</p>
+  <p class="q" data-q2="home" hidden>Soon in the stores</p>
+  <p class="q" data-q2="browser" hidden>Soon in the stores</p>
   <div class="stores" role="group" aria-label="Phone app stores">
       <a class="store" data-soon aria-disabled="true"><svg aria-hidden="true" width="26" height="26"><use href="#apple"/></svg><span><small>Coming soon to the</small><strong>App Store</strong></span></a>
       <a class="store" data-soon aria-disabled="true"><svg aria-hidden="true" width="24" height="24"><use href="#play"/></svg><span><small>Coming soon on</small><strong>Google Play</strong></span></a>
@@ -288,7 +277,6 @@
   </div>
   <nav aria-label="Footer">
     <ul>
-      <li><a href="/app">Open Swipee</a></li>
       <li><a href="#get">Get the app</a></li>
       <li><a href="#how">How it works</a></li>
     </ul>

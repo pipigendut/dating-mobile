@@ -10,7 +10,8 @@
 //
 // The landing's {{...}} values:
 //   WEB_URL      EXPO_PUBLIC_WEB_URL (from .env or the environment)
-//   QR_SVG       a QR code of <WEB_URL>/app, drawn here as inline SVG
+//   QR_SVG       a QR code of this page (<WEB_URL>/), drawn here as inline SVG:
+//                on a phone it opens the landing, where Swipee is installed
 //   FONT_<w>     the app's Plus Jakarta Sans files in the export
 //   LANDING_CSS, LANDING_JS   the content-hashed asset urls
 require('dotenv/config');
@@ -75,10 +76,10 @@ async function main() {
     fonts[`FONT_${weight}`] = toUrl(file);
   }
 
-  const appUrl = `${webUrl}/app`;
-  const qr = (await QRCode.toString(appUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#141519', light: '#FFFFFF' } }))
+  const landingUrl = `${webUrl}/`;
+  const qr = (await QRCode.toString(landingUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#141519', light: '#FFFFFF' } }))
     .trim()
-    .replace('<svg ', `<svg role="img" aria-label="QR code for ${appUrl.replace(/^https?:\/\//, '')}" `);
+    .replace('<svg ', `<svg role="img" aria-label="QR code for ${webUrl.replace(/^https?:\/\//, '')}" `);
 
   const css = fill(fs.readFileSync(path.join(src, 'landing.css'), 'utf8'), fonts, 'landing.css');
   const js = fs.readFileSync(path.join(src, 'landing.js'), 'utf8');
@@ -90,7 +91,7 @@ async function main() {
     LANDING_JS: writeHashed('landing.js', js),
   }, 'index.html');
   fs.writeFileSync(shell, html);
-  console.log(`Wrote the landing page (QR code: ${appUrl}); the web app is at /app`);
+  console.log(`Wrote the landing page (QR code: ${landingUrl}); the web app is at /app`);
 
   writeSearchFiles();
 }
