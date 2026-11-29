@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { User, Calendar, X } from 'lucide-react-native';
-import { View, Text, StyleSheet, TextInput, ScrollView, TouchableOpacity, Modal, FlatList, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
+import { View, Text, StyleSheet, TextInput, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { OnboardingHeader } from '../../../shared/components/ui/OnboardingHeader';
+import { WheelPicker } from './WheelPicker';
 
 import { UserData } from '../../../shared/types/user';
 import { useTheme } from '../../../shared/hooks/useTheme';
@@ -26,67 +27,19 @@ export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoP
   const [tempMonth, setTempMonth] = useState(initialDate[1]);
   const [tempYear, setTempYear] = useState(initialDate[2]);
 
-  const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString().padStart(2, '0'));
   const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0'));
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 100 }, (_, i) => (currentYear - i).toString());
+  // February has 28 or 29 days, and four months have 30.
+  const daysIn = (month: string, year: string) => new Date(Number(year), Number(month), 0).getDate();
+  const days = Array.from({ length: daysIn(tempMonth, tempYear) }, (_, i) => (i + 1).toString().padStart(2, '0'));
 
-  const ITEM_HEIGHT = 45;
-
-  const WheelPicker = ({ 
-    data, 
-    selectedValue, 
-    onValueChange 
-  }: { 
-    data: string[], 
-    selectedValue: string, 
-    onValueChange: (val: string) => void 
-  }) => {
-    // Add empty items for padding
-    const paddedData = ['', ...data, ''];
-    const initialIndex = data.indexOf(selectedValue);
-
-    const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const y = event.nativeEvent.contentOffset.y;
-      const index = Math.round(y / ITEM_HEIGHT);
-      if (index >= 0 && index < data.length) {
-        onValueChange(data[index]);
-      }
-    };
-
-    return (
-      <View style={{ height: ITEM_HEIGHT * 3, width: '100%', overflow: 'hidden' }}>
-        <View style={[styles.selectionHighlight, { backgroundColor: colors.surface2 }]} />
-        <FlatList
-          data={paddedData}
-          keyExtractor={(_, i) => i.toString()}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={onScroll}
-          initialScrollIndex={initialIndex >= 0 ? initialIndex : 0}
-          getItemLayout={(_, index) => ({
-            length: ITEM_HEIGHT,
-            offset: ITEM_HEIGHT * index,
-            index,
-          })}
-          renderItem={({ item }) => {
-            const isSelected = item === selectedValue;
-            return (
-              <View style={[styles.pickerItem, { height: ITEM_HEIGHT }]}>
-                <Text style={[
-                  styles.pickerItemText,
-                  isSelected ? font('extrabold', 20) : font('medium', 16),
-                  { color: isSelected ? colors.text : colors.textSecondary },
-                ]}>
-                  {item}
-                </Text>
-              </View>
-            );
-          }}
-        />
-      </View>
-    );
+  // A day past the end of the chosen month becomes its last day.
+  const pickMonthYear = (month: string, year: string) => {
+    setTempMonth(month);
+    setTempYear(year);
+    const last = daysIn(month, year);
+    if (Number(tempDay) > last) setTempDay(last.toString().padStart(2, '0'));
   };
 
   const checkAge = (dateStr: string) => {
@@ -194,25 +147,13 @@ export default function StepIdentityInfo({ userData, onNext }: StepIdentityInfoP
 
               <View style={styles.pickerContainer}>
                 <View style={styles.pickerWrapDayMonth}>
-                  <WheelPicker
-                    data={days}
-                    selectedValue={tempDay}
-                    onValueChange={setTempDay}
-                  />
+                  <WheelPicker label="Day" data={days} value={tempDay} onChange={setTempDay} />
                 </View>
                 <View style={styles.pickerWrapDayMonth}>
-                  <WheelPicker
-                    data={months}
-                    selectedValue={tempMonth}
-                    onValueChange={setTempMonth}
-                  />
+                  <WheelPicker label="Month" data={months} value={tempMonth} onChange={(m) => pickMonthYear(m, tempYear)} />
                 </View>
                 <View style={styles.pickerWrapYear}>
-                  <WheelPicker
-                    data={years}
-                    selectedValue={tempYear}
-                    onValueChange={setTempYear}
-                  />
+                  <WheelPicker label="Year" data={years} value={tempYear} onChange={(y) => pickMonthYear(tempMonth, y)} />
                 </View>
               </View>
 
@@ -320,20 +261,5 @@ const styles = StyleSheet.create({
   },
   pickerWrapYear: {
     flex: 1.5,
-  },
-  pickerItem: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pickerItemText: {
-    textAlign: 'center',
-  },
-  selectionHighlight: {
-    position: 'absolute',
-    top: 45, // ITEM_HEIGHT
-    left: 6,
-    right: 6,
-    height: 45, // ITEM_HEIGHT
-    borderRadius: radius.control,
   },
 });
