@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { useToastStore } from '../../../store/useToastStore';
-import { loadAppleId } from '../services/appleAuth.web';
+import { loadAppleId, useAppleNonceReady } from '../services/appleAuth.web';
 import type { AppleSignInButtonProps } from './AppleSignInButton';
 
 const APPLE_LOGO =
@@ -13,11 +13,13 @@ const APPLE_LOGO =
 /**
  * A button in Apple's style (white on the dark theme, black on the light
  * one): Apple's logo and "Continue with Apple". It waits until Sign in with
- * Apple JS has loaded, so the click opens Apple's popup right away.
+ * Apple JS has loaded and the server's nonce for the next sign-in is in, so
+ * the click opens Apple's popup right away.
  */
 export default function AppleSignInButton({ onPress, compact, disabled }: AppleSignInButtonProps) {
   const { isDark } = useTheme();
   const [ready, setReady] = useState(false);
+  const nonceReady = useAppleNonceReady();
 
   useEffect(() => {
     let live = true;
@@ -31,7 +33,7 @@ export default function AppleSignInButton({ onPress, compact, disabled }: AppleS
 
   const ink = isDark ? '#000000' : '#FFFFFF';
   const label = compact ? 'Sign in with Apple' : 'Continue with Apple';
-  const off = disabled || !ready;
+  const off = disabled || !ready || !nonceReady;
 
   return (
     <Pressable

@@ -36,3 +36,20 @@ export function emailFromIdToken(idToken: string): string {
   const claims = JSON.parse(json) as { email?: string };
   return claims.email ?? '';
 }
+
+/** What Sign in with Apple JS resolves with. */
+export interface AppleSignInResponse {
+  authorization: { id_token: string; code: string; state?: string };
+  /** Only on the user's first sign-in to the app. */
+  user?: { email?: string; name?: { firstName?: string; lastName?: string } };
+}
+
+/** The account in Apple's answer on the web; the name comes only on the first sign-in. */
+export function accountFromResponse(response: AppleSignInResponse): AppleAccount {
+  const idToken = response.authorization.id_token;
+  return {
+    idToken,
+    email: emailFromIdToken(idToken),
+    name: joinName(response.user?.name?.firstName, response.user?.name?.lastName),
+  };
+}

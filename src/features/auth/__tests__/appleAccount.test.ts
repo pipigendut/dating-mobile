@@ -1,5 +1,4 @@
-import { appleSignInOffered, emailFromIdToken, joinName } from '../services/appleAccount';
-import { accountFromResponse } from '../services/appleAuth.web';
+import { accountFromResponse, appleSignInOffered, emailFromIdToken, joinName } from '../services/appleAccount';
 
 const base64url = (value: object) =>
   Buffer.from(JSON.stringify(value), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

@@ -90,6 +90,16 @@ export interface SignInMethods {
   available: SignInProvider[];
 }
 
+/**
+ * A single-use nonce for one Sign in with Apple request. It goes into the
+ * request as is; Apple copies it into the identity token, and the server
+ * accepts that token once.
+ */
+export interface AppleNonce {
+  nonce: string;
+  expires_at: string;
+}
+
 /** Why the server refused a sign-in or sign-up, when it is about the account's methods. */
 export interface SignInMethodsRefusal {
   code: 'email_registered' | 'provider_not_linked' | 'password_not_set';
@@ -152,6 +162,12 @@ export const authService = {
   /** Sets a new password with a reset code; every device is signed out. */
   resetPassword: async (email: string, code: string, password: string): Promise<void> => {
     await apiClient.post('/auth/password-reset', { email, code, password });
+  },
+
+  /** The nonce of the next Sign in with Apple request (sign-in or connecting it in Settings). */
+  appleNonce: async (): Promise<AppleNonce> => {
+    const response = await apiClient.post('/auth/apple/nonce');
+    return response.data;
   },
 
   /** Signs in with a Google or Apple ID token, or starts a sign-up. */
