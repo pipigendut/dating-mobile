@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TextInput, TouchableOpacity, StatusBar, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TextInput, TouchableOpacity, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUserStore } from '../../../store/useUserStore';
-import { Mail, ChevronLeft, Eye, EyeOff, Heart, Lock, KeyRound, LucideIcon } from 'lucide-react-native';
+import { Mail, ChevronLeft, Eye, EyeOff, Lock, KeyRound, LucideIcon } from 'lucide-react-native';
 import { Button } from '../../../shared/components/ui/Button';
 import { mapUserResponseToData } from '../../../utils/userMapper';
-import { LinearGradient } from 'expo-linear-gradient';
 import { googleSignInAvailable, initializeGoogleSignIn, signInWithGoogle, type GoogleAccount } from '../services/googleAuth';
 import GoogleWebButton from '../components/GoogleWebButton';
 import { signInWithApple, useAppleSignInAvailable, type AppleAccount } from '../services/appleAuth';
 import AppleSignInButton from '../components/AppleSignInButton';
+import { LandingHero } from '../components/LandingHero';
 import { authErrorCode, authService, EmailCodePurpose, SignInMethod, SignInProvider, signInMethodsRefusal } from '../../../services/api/auth';
 import { useCountdown } from '../useCountdown';
 import { elsewhereHint, methodLabel, signInHint } from '../signInMethods';
@@ -17,7 +17,7 @@ import { WEB_URL } from '../../../lib/appLinks';
 import { useToastStore } from '../../../store/useToastStore';
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { font, glass, lightColors, radius } from '../../../shared/theme/theme';
+import { font, lightColors, radius } from '../../../shared/theme/theme';
 import Svg, { Path } from 'react-native-svg';
 
 // The server refuses shorter passwords.
@@ -30,13 +30,8 @@ type AuthStep = 'LANDING' | 'EMAIL_INPUT' | 'VERIFY_EMAIL' | 'PASSWORD_LOGIN' | 
 
 const CODE_LENGTH = 6;
 
-/** Stand-in for a photo: warm skin tones into deep red, the same in both themes. */
-const HERO_GRADIENT = ['#D8CFC6', '#CDBFB2', '#8E3A34', '#3A1A1C'] as const;
-const HERO_GRADIENT_STOPS = [0, 0.38, 0.78, 1] as const;
-
 export default function LoginScreen() {
   const { colors } = useTheme();
-  const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { setIsLoggedIn, setIsRegistering, setUserData, setTokens, setUserStatus } = useUserStore();
   const [step, setStep] = useState<AuthStep>('LANDING');
@@ -550,97 +545,64 @@ export default function LoginScreen() {
   };
 
   if (step === 'LANDING') {
-    const heroHeight = Math.min(440, Math.round(windowHeight * 0.52));
-
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <StatusBar barStyle="light-content" />
-        <ScrollView
-          bounces={false}
-          contentContainerStyle={[styles.landingScroll, { paddingBottom: insets.bottom + 16 }]}
-        >
-          <LinearGradient
-            colors={HERO_GRADIENT}
-            locations={HERO_GRADIENT_STOPS}
-            start={{ x: 0.37, y: 0 }}
-            end={{ x: 0.63, y: 1 }}
-            style={[styles.hero, { height: heroHeight }]}
-          >
-            {/* Keeps the status bar readable on the light top of the hero. */}
-            <LinearGradient
-              colors={['rgba(0, 0, 0, 0.45)', 'rgba(0, 0, 0, 0)']}
-              style={[styles.shadeTop, { height: insets.top + 100 }]}
-            />
-            <LinearGradient
-              colors={['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.4)', 'rgba(0, 0, 0, 0.88)']}
-              locations={[0, 0.32, 1]}
-              style={styles.shadeBottom}
-            />
-            <View style={styles.heroContent}>
-              <View style={[styles.brandMark, { backgroundColor: colors.primary, shadowColor: colors.primary }]}>
-                <Heart size={28} color={colors.white} fill={colors.white} strokeWidth={1.5} />
-              </View>
-              <View>
-                <Text style={styles.heroTitle} accessibilityRole="header">Swipee</Text>
-                <Text style={styles.heroSubtitle}>Find Your Perfect Match</Text>
-              </View>
-            </View>
-          </LinearGradient>
+        <LandingHero topInset={insets.top} />
 
-          <View style={styles.landingBody}>
-            <View style={styles.greeting}>
-              <Text style={[styles.bigTitle, { color: colors.text }]}>Hi Swipeer</Text>
-              <Text style={[styles.secondaryText, { color: colors.textSecondary }]}>Sign in to continue your journey</Text>
-            </View>
-
-            <View style={styles.landingActions}>
-              {(appleSignInAvailable || googleSignInAvailable) && (
-                <>
-                  {/* Apple first, as Apple's guidelines ask. */}
-                  {appleSignInAvailable && <AppleSignInButton onPress={handleAppleLogin} disabled={loading} />}
-                  {googleSignInAvailable && (Platform.OS === 'web' ? (
-                    <GoogleWebButton onAccount={continueWithGoogle} />
-                  ) : (
-                    <TouchableOpacity
-                      style={[styles.googleButton, { backgroundColor: colors.white, borderColor: colors.border }, loading && styles.busy]}
-                      onPress={handleGoogleLogin}
-                      disabled={loading}
-                      activeOpacity={0.85}
-                      accessibilityRole="button"
-                      accessibilityLabel="Continue with Google"
-                      accessibilityState={{ disabled: loading, busy: loading }}
-                    >
-                      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={lightColors.text} strokeWidth={2.6} strokeLinecap="round" accessibilityElementsHidden importantForAccessibility="no">
-                        <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
-                        <Path d="M12 12h8" />
-                      </Svg>
-                      <Text style={styles.googleButtonText}>Continue with Google</Text>
-                    </TouchableOpacity>
-                  ))}
-
-                  <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-                    <Text style={[styles.dividerText, { color: colors.textSecondary }]}>or</Text>
-                    <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-                  </View>
-                </>
-              )}
-
-              <Button
-                title="Sign Up with Email"
-                onPress={() => setStep('EMAIL_INPUT')}
-                style={styles.landingButton}
-                icon={<Mail size={20} color={colors.white} strokeWidth={2.2} style={styles.buttonIcon} />}
-              />
-            </View>
-
-            <Text style={[styles.terms, { color: colors.textSecondary }]}>
-              By continuing, you agree to our{' '}
-              <Text style={[styles.link, { color: colors.primaryText }]}>Terms of Service</Text> and{' '}
-              <Text style={[styles.link, { color: colors.primaryText }]}>Privacy Policy</Text>
-            </Text>
+        <View style={[styles.landingBody, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={styles.greeting}>
+            <Text style={[styles.bigTitle, { color: colors.text }]}>Hi Swipeer</Text>
+            <Text style={[styles.secondaryText, { color: colors.textSecondary }]}>Sign in to continue your journey</Text>
           </View>
-        </ScrollView>
+
+          <View style={styles.landingActions}>
+            {(appleSignInAvailable || googleSignInAvailable) && (
+              <>
+                {/* Apple first, as Apple's guidelines ask. */}
+                {appleSignInAvailable && <AppleSignInButton onPress={handleAppleLogin} disabled={loading} />}
+                {googleSignInAvailable && (Platform.OS === 'web' ? (
+                  <GoogleWebButton onAccount={continueWithGoogle} />
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.googleButton, { backgroundColor: colors.white, borderColor: colors.border }, loading && styles.busy]}
+                    onPress={handleGoogleLogin}
+                    disabled={loading}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with Google"
+                    accessibilityState={{ disabled: loading, busy: loading }}
+                  >
+                    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={lightColors.text} strokeWidth={2.6} strokeLinecap="round" accessibilityElementsHidden importantForAccessibility="no">
+                      <Path d="M20 12a8 8 0 1 1-2.34-5.66" />
+                      <Path d="M12 12h8" />
+                    </Svg>
+                    <Text style={styles.googleButtonText}>Continue with Google</Text>
+                  </TouchableOpacity>
+                ))}
+
+                <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+                  <Text style={[styles.dividerText, { color: colors.textSecondary }]}>or</Text>
+                  <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+                </View>
+              </>
+            )}
+
+            <Button
+              title="Sign Up with Email"
+              onPress={() => setStep('EMAIL_INPUT')}
+              style={styles.landingButton}
+              icon={<Mail size={20} color={colors.white} strokeWidth={2.2} style={styles.buttonIcon} />}
+            />
+          </View>
+
+          <Text style={[styles.terms, { color: colors.textSecondary }]}>
+            By continuing, you agree to our{' '}
+            <Text style={[styles.link, { color: colors.primaryText }]}>Terms of Service</Text> and{' '}
+            <Text style={[styles.link, { color: colors.primaryText }]}>Privacy Policy</Text>
+          </Text>
+        </View>
       </View>
     );
   }
@@ -666,52 +628,6 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  landingScroll: {
-    flexGrow: 1,
-  },
-  hero: {
-    borderBottomLeftRadius: radius.card,
-    borderBottomRightRadius: radius.card,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
-  shadeTop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
-  shadeBottom: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '55%',
-  },
-  heroContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 28,
-    gap: 12,
-  },
-  brandMark: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.45,
-    shadowRadius: 20,
-  },
-  heroTitle: {
-    ...font('extrabold', 42, 46),
-    letterSpacing: -1,
-    color: glass.content,
-  },
-  heroSubtitle: {
-    ...font('semibold', 17),
-    color: glass.contentSecondary,
   },
   landingBody: {
     paddingTop: 26,
