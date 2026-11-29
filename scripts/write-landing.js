@@ -4,6 +4,7 @@
 // scripts/stamp-sw.js, so the service worker's build id covers the landing.
 //
 //   dist/index.html      the export's app shell, moved to dist/app/index.html
+//   dist/robots.txt, dist/sitemap.xml   what search engines may list
 //   web/landing/         the landing's source, written as dist/index.html and
 //                        dist/assets/landing/landing.<hash>.css|js
 //
@@ -90,6 +91,25 @@ async function main() {
   }, 'index.html');
   fs.writeFileSync(shell, html);
   console.log(`Wrote the landing page (QR code: ${appUrl}); the web app is at /app`);
+
+  writeSearchFiles();
+}
+
+// The pages search engines may list: the landing and the static pages
+// (scripts/write-pages.js). The app and personal links (invites, payments,
+// redeem codes) stay out.
+const PUBLIC_PAGES = ['/', '/help', '/terms', '/privacy'];
+const PRIVATE_PATHS = ['/app', '/event-invite/', '/invite/', '/events', '/payments/', '/redeem'];
+
+function writeSearchFiles() {
+  const robots = ['User-agent: *', 'Allow: /', ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`), '', `Sitemap: ${webUrl}/sitemap.xml`, ''];
+  fs.writeFileSync(path.join(out, 'robots.txt'), robots.join('\n'));
+  const urls = PUBLIC_PAGES.map((p) => `  <url><loc>${webUrl}${p}</loc></url>`);
+  fs.writeFileSync(
+    path.join(out, 'sitemap.xml'),
+    ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', ''].join('\n'),
+  );
+  console.log('Wrote robots.txt and sitemap.xml');
 }
 
 main().catch((err) => {
