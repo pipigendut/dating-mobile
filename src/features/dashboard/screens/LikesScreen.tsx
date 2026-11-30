@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, Image, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, StatusBar, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, Image, FlatList, TouchableOpacity, ActivityIndicator, StatusBar, useWindowDimensions } from 'react-native';
+import { RefreshControl } from '../../../shared/components/RefreshControl';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Star, X, Clock, CheckCircle2, Zap, Crown, Lock } from 'lucide-react-native';

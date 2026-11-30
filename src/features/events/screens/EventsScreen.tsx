@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { RefreshControl } from '../../../shared/components/RefreshControl';
 import { useNavigation } from '@react-navigation/native';
 import { CalendarHeart, X } from 'lucide-react-native';
 

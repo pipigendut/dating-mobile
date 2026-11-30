@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Image, ActivityIndicator, Modal, Share, KeyboardAvoidingView, Platform, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Image, ActivityIndicator, Modal, Share, KeyboardAvoidingView, Platform } from 'react-native';
+import { RefreshControl } from '../../../shared/components/RefreshControl';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Users, Plus, Check, X, Share2, Crown, LogOut, Trash2 } from 'lucide-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
