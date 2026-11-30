@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Public events and join requests · Swipee mockup (Omi style, light)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+/* The app's light theme (its default), from src/shared/theme/theme.ts */
+.light { --bg: #F6F5F3; --surface: #FFFFFF; --surface-2: #ECEAE6; --line: #E8E5E1; --text: #17181C; --text-2: #5B5F6B; --red: #DC2626; --red-soft: rgba(220,38,38,0.10); --red-text: #B91C1C; }
+.light .label { color: var(--text-2); }
+.light .card { background: var(--surface); border-color: var(--line); }
+.cap { color: #FFFFFF; }
+/* An event card always wears its own event's colors. */
+.evcard { background: var(--ev-bg); color: var(--ev-text); border: 1px solid var(--ev-line); border-radius: 22px; overflow: hidden; }
+.evcard .row, .ev .row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ev-text-2); }
+.status { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 12px; font-weight: 800; box-sizing: border-box; white-space: nowrap; }
+.status i { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+.kind { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; font-size: 12px; font-weight: 800; box-sizing: border-box; }
+.ev-out { height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--ev-line-strong); background: transparent; color: var(--ev-text); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.ev-fill { height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--ev-primary); color: var(--ev-on-primary); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.ev-wait { height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--ev-soft); color: var(--ev-text); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ev-text-2); }
+.new { box-shadow: 0 0 0 2px #EF4444; }
+.toast { position: absolute; left: 16px; right: 16px; top: 10px; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 18px; font-size: 14px; font-weight: 600; z-index: 3; box-shadow: 0 12px 32px rgba(0,0,0,0.25); }
+/* Inside an event: the event's colors */
+.ev { background: var(--ev-bg); color: var(--ev-text); }
+.ev .label { color: var(--ev-text-2); }
+.ev-card { background: var(--ev-surface); border: 1px solid var(--ev-line); border-radius: 22px; }
+.ev-field { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 999px; background: var(--ev-bg); border: 1px solid var(--ev-line); box-sizing: border-box; font-size: 14px; font-weight: 600; color: var(--ev-text-2); }
+.ev-chip { height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; border: 1px solid var(--ev-line); background: var(--ev-bg); color: var(--ev-text); font-size: 13px; font-weight: 700; box-sizing: border-box; }
+.ev-chip[aria-pressed="true"] { background: var(--ev-primary); border-color: var(--ev-primary); color: var(--ev-on-primary); }
+.req { display: flex; align-items: center; gap: 10px; min-height: 60px; border-top: 1px solid var(--ev-line); }
+.req:first-child { border-top: 0; }
+.req .av { width: 40px; height: 40px; border-radius: 999px; flex-shrink: 0; }
+.req .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.req .who b { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req .who span { font-size: 12px; font-weight: 600; color: var(--ev-text-2); }
+.box { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--ev-line-strong); flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.box[aria-checked="true"] { background: var(--ev-primary); border-color: var(--ev-primary); }
+.act { width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--ev-line); background: var(--ev-bg); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.bar { position: absolute; left: 10px; right: 10px; bottom: 16px; padding: 12px; border-radius: 24px; background: var(--ev-surface); border: 1px solid var(--ev-line); display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+</style>
+</head>
+<body>
+<!-- Public and private events, join requests, the share link. Light theme (the app's default); inside an event, its own colors. -->
+<div class="frames">
+
+  <!-- 1. Event mode for everyone: the user's events, then public ones to request -->
+  <figure>
+    <figcaption class="cap">Events: open to everyone, public ones to request</figcaption>
+    <div class="screen light">
+      <header style="padding: 18px 16px 6px"><h1 class="title">Events</h1></header>
+      <div style="padding: 8px 10px 0; display: flex; flex-direction: column; gap: 10px">
+        <h2 class="label" style="margin: 4px 6px 0">Your events</h2>
+        <article class="evcard" style="--ev-bg:#1E1B4B; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.72); --ev-line:rgba(255,255,255,0.15); --ev-primary:#F59E0B; --ev-on-primary:#111827">
+          <div style="background: var(--ev-primary); color: var(--ev-on-primary); padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+            <div style="display: flex; gap: 6px"><span class="status" style="border: 1.5px solid rgba(17,24,39,0.55)"><i style="background: #15803D"></i>Happening now</span><span class="kind" style="border: 1.5px solid rgba(17,24,39,0.55)"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Private</span></div>
+            <h3 style="margin: 0; font-size: 20px; line-height: 25px; font-weight: 800">Jakarta Jazz Night</h3>
+          </div>
+          <div style="padding: 12px 16px 14px"><div class="row">Sat, 5 Jul, 19:00 – 22:00 · Kemang</div></div>
+        </article>
+
+        <h2 class="label" style="margin: 8px 6px 0">Public events</h2>
+        <article class="evcard new" style="--ev-bg:#F0FDF4; --ev-text:#111827; --ev-text-2:rgba(17,24,39,0.7); --ev-line:rgba(17,24,39,0.15); --ev-line-strong:rgba(17,24,39,0.3); --ev-primary:#10B981; --ev-on-primary:#111827; --ev-soft:rgba(16,185,129,0.16)">
+          <div style="background: var(--ev-primary); color: var(--ev-on-primary); padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+            <div style="display: flex; gap: 6px"><span class="status" style="border: 1.5px solid rgba(17,24,39,0.55)"><i></i>Coming up</span><span class="kind" style="border: 1.5px solid rgba(17,24,39,0.55)"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Public</span></div>
+            <h3 style="margin: 0; font-size: 20px; line-height: 25px; font-weight: 800">Sunday Run Club</h3>
+          </div>
+          <div style="padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 10px">
+            <div class="row">Sun, 6 Jul, 06:00 – 08:00 · GBK · 18 / 30</div>
+            <button type="button" class="ev-fill" style="width: 100%">Request to join</button>
+          </div>
+        </article>
+        <article class="evcard new" style="--ev-bg:#FFF7ED; --ev-text:#111827; --ev-text-2:rgba(17,24,39,0.7); --ev-line:rgba(17,24,39,0.15); --ev-line-strong:rgba(17,24,39,0.3); --ev-primary:#F97316; --ev-on-primary:#111827; --ev-soft:rgba(249,115,22,0.16)">
+          <div style="padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 10px">
+            <h3 style="margin: 0; font-size: 18px; font-weight: 800">Board Game Mixer</h3>
+            <div class="row">Fri, 11 Jul, 19:00 · Senopati · 30 / 30</div>
+            <button type="button" class="ev-wait" style="width: 100%" disabled><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Requested</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2. A public event you're not in: the event, and the request states -->
+  <figure>
+    <figcaption class="cap">Public event: request, requested, rejected</figcaption>
+    <div class="screen ev" style="--ev-bg:#F0FDF4; --ev-surface:#FFFFFF; --ev-text:#111827; --ev-text-2:rgba(17,24,39,0.7); --ev-line:rgba(17,24,39,0.12); --ev-line-strong:rgba(17,24,39,0.3); --ev-primary:#10B981; --ev-on-primary:#111827; --ev-soft:rgba(16,185,129,0.16)">
+      <header style="background: var(--ev-primary); color: var(--ev-on-primary); padding: 18px 16px 16px; border-radius: 0 0 28px 28px; display: flex; align-items: center; gap: 10px">
+        <span class="round" style="width: 40px; height: 40px; border: 1.5px solid rgba(17,24,39,0.5); flex-shrink: 0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span>
+        <h1 style="flex: 1; margin: 0; font-size: 22px; font-weight: 800">Sunday Run Club</h1>
+      </header>
+      <div style="padding: 12px 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+          <div class="row">Sun, 6 Jul, 06:00 – 08:00</div>
+          <div class="row">Gelora Bung Karno, Jakarta</div>
+          <div class="row">18 / 30 people</div>
+          <p style="margin: 4px 0 0; font-size: 15px; line-height: 22px">An easy 5K around GBK, then coffee. All paces welcome.</p>
+        </section>
+        <section class="ev-card new" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="label">To request</h2>
+          <button type="button" class="ev-fill" style="width: 100%">Request to join</button>
+          <p class="note">The organizers decide. We'll let you know.</p>
+        </section>
+        <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="label">Requested</h2>
+          <button type="button" class="ev-wait" style="width: 100%" disabled><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Requested</button>
+          <button type="button" style="height: 36px; border: 0; background: transparent; color: var(--ev-text-2); font-size: 14px; font-weight: 700; text-decoration: underline">Cancel request</button>
+        </section>
+        <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="label">Not approved</h2>
+          <button type="button" class="ev-out" style="width: 100%; opacity: 0.5" disabled>Request again at 14:30</button>
+          <p class="note">The organizers didn't approve your request. You can ask again in an hour.</p>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 3. Opened from the share link (a private event too) -->
+  <figure>
+    <figcaption class="cap">Opened from the share link (private event)</figcaption>
+    <div class="screen ev" style="--ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.72); --ev-line:rgba(255,255,255,0.15); --ev-line-strong:rgba(255,255,255,0.35); --ev-primary:#F59E0B; --ev-on-primary:#111827; --ev-soft:rgba(245,158,11,0.18)">
+      <div class="photo" style="height: 250px; background: #C7B9C4; border-radius: 0 0 28px 28px">
+        <div class="person"><svg role="img" aria-label="Event cover" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
+        <div class="shade-bottom" style="height: 70%"></div>
+        <span class="kind glass" style="position: absolute; top: 14px; left: 14px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Private</span>
+        <h1 style="position: absolute; left: 16px; right: 16px; bottom: 14px; margin: 0; font-size: 26px; font-weight: 800; color: #FFFFFF">Jakarta Jazz Night</h1>
+      </div>
+      <div style="padding: 12px 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+          <div class="row">Sat, 5 Jul, 19:00 – 22:00</div>
+          <div class="row">Kemang Jazz Lounge, Jakarta</div>
+          <div class="row">22 / 30 people</div>
+        </section>
+        <section class="ev-card new" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <p style="margin: 0; font-size: 15px; font-weight: 700; line-height: 21px">Someone shared this event with you.</p>
+          <button type="button" class="ev-fill" style="width: 100%">Request to join</button>
+          <p class="note">It's private: only the people the organizers approve can join.</p>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 4. Organizers: Manage → Requests, search, filter, select -->
+  <figure>
+    <figcaption class="cap">Manage: requests, search, filter, bulk</figcaption>
+    <div class="screen ev" style="--ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.72); --ev-line:rgba(255,255,255,0.15); --ev-line-strong:rgba(255,255,255,0.4); --ev-primary:#F59E0B; --ev-on-primary:#111827">
+      <header style="background: var(--ev-primary); color: var(--ev-on-primary); padding: 18px 16px 16px; border-radius: 0 0 28px 28px; display: flex; align-items: center; gap: 10px">
+        <span class="round" style="width: 40px; height: 40px; border: 1.5px solid rgba(17,24,39,0.5); flex-shrink: 0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span>
+        <h1 style="flex: 1; margin: 0; font-size: 22px; font-weight: 800">Jakarta Jazz Night</h1>
+      </header>
+      <div style="padding: 12px 10px 110px; display: flex; flex-direction: column; gap: 10px">
+        <section class="ev-card new" style="padding: 16px 14px 8px 16px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 class="label">Requests (12)</h2><span class="note">8 places left</span></div>
+          <label class="ev-field"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" placeholder="Search name or @username" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 14px 'Plus Jakarta Sans', sans-serif; color: var(--ev-text)"></label>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <button type="button" class="ev-chip" aria-pressed="true">Age 21–30 <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button type="button" class="ev-chip" aria-pressed="false">All genders <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 6px 0 2px"><span class="box" role="checkbox" aria-checked="false" aria-label="Select all 7 shown"></span><span class="note" style="font-weight: 700">Select all 7 shown</span></div>
+          <div>
+            <div class="req"><span class="box" role="checkbox" aria-checked="true" aria-label="Select Rina"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="av" style="background: #CDBFB2"></span><span class="who"><b>Rina, 27</b><span>@rina.putri · Woman</span></span><button type="button" class="act" aria-label="Reject Rina"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><button type="button" class="act" aria-label="Approve Rina" style="background: var(--ev-primary); border-color: var(--ev-primary)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+            <div class="req"><span class="box" role="checkbox" aria-checked="true" aria-label="Select Budi"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="av" style="background: #B9C2C9"></span><span class="who"><b>Budi, 29</b><span>@budi4821 · Man</span></span><button type="button" class="act" aria-label="Reject Budi"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><button type="button" class="act" aria-label="Approve Budi" style="background: var(--ev-primary); border-color: var(--ev-primary)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+            <div class="req"><span class="box" role="checkbox" aria-checked="false" aria-label="Select Sari"></span><span class="av" style="background: #C7B9C4"></span><span class="who"><b>Sari, 24</b><span>@sari.w · Woman</span></span><button type="button" class="act" aria-label="Reject Sari"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><button type="button" class="act" aria-label="Approve Sari" style="background: var(--ev-primary); border-color: var(--ev-primary)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+            <div class="req"><span class="box" role="checkbox" aria-checked="false" aria-label="Select Dimas"></span><span class="av" style="background: #BFC8BB"></span><span class="who"><b>Dimas, 30</b><span>@dimas.a · Man</span></span><button type="button" class="act" aria-label="Reject Dimas"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><button type="button" class="act" aria-label="Approve Dimas" style="background: var(--ev-primary); border-color: var(--ev-primary)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+          </div>
+        </section>
+      </div>
+      <div class="bar" role="toolbar" aria-label="2 selected">
+        <span style="flex: 1; padding-left: 6px; font-size: 14px; font-weight: 800">2 selected</span>
+        <button type="button" class="ev-out" style="height: 42px; --ev-line-strong: rgba(255,255,255,0.4)">Reject</button>
+        <button type="button" class="ev-fill" style="height: 42px">Approve</button>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 5. After a bulk approve that runs into the quota -->
+  <figure>
+    <figcaption class="cap">Bulk approve past the quota</figcaption>
+    <div class="screen ev" style="--ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.72); --ev-line:rgba(255,255,255,0.15); --ev-line-strong:rgba(255,255,255,0.4); --ev-primary:#F59E0B; --ev-on-primary:#111827">
+      <div class="toast" role="status" style="background: #2A2752; border: 1px solid var(--ev-line); flex-direction: column; align-items: flex-start; gap: 2px"><span style="display: flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Approved 8</span><span style="padding-left: 28px; font-size: 13px; color: var(--ev-text-2)">2 still waiting: the event is full. Raise the quota to approve them.</span></div>
+      <header style="background: var(--ev-primary); color: var(--ev-on-primary); padding: 18px 16px 16px; border-radius: 0 0 28px 28px; display: flex; align-items: center; gap: 10px">
+        <span class="round" style="width: 40px; height: 40px; border: 1.5px solid rgba(17,24,39,0.5); flex-shrink: 0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span>
+        <h1 style="flex: 1; margin: 0; font-size: 22px; font-weight: 800">Jakarta Jazz Night</h1>
+      </header>
+      <div style="padding: 12px 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="ev-card" style="padding: 16px 14px 8px 16px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 class="label">Requests (2)</h2><span class="note">Full · 30 / 30</span></div>
+          <div>
+            <div class="req"><span class="box" role="checkbox" aria-checked="false" aria-label="Select Maya"></span><span class="av" style="background: #D8CFC6"></span><span class="who"><b>Maya, 26</b><span>@maya.l · Woman</span></span><button type="button" class="act" aria-label="Reject Maya"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><button type="button" class="act" aria-label="Approve Maya (the event is full)" disabled style="opacity: 0.4"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+            <div class="req"><span class="box" role="checkbox" aria-checked="false" aria-label="Select Raka"></span><span class="av" style="background: #CDBFB2"></span><span class="who"><b>Raka, 29</b><span>@raka.pratama · Man</span></span><button type="button" class="act" aria-label="Reject Raka"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><button type="button" class="act" aria-label="Approve Raka (the event is full)" disabled style="opacity: 0.4"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 6. Manage → Invite: username invites and the share link (single-use links are gone) -->
+  <figure>
+    <figcaption class="cap">Manage: invite and the share link</figcaption>
+    <div class="screen ev" style="--ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.72); --ev-line:rgba(255,255,255,0.15); --ev-line-strong:rgba(255,255,255,0.4); --ev-primary:#F59E0B; --ev-on-primary:#111827">
+      <header style="background: var(--ev-primary); color: var(--ev-on-primary); padding: 18px 16px 16px; border-radius: 0 0 28px 28px; display: flex; align-items: center; gap: 10px">
+        <span class="round" style="width: 40px; height: 40px; border: 1.5px solid rgba(17,24,39,0.5); flex-shrink: 0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span>
+        <h1 style="flex: 1; margin: 0; font-size: 22px; font-weight: 800">Jakarta Jazz Night</h1>
+      </header>
+      <div style="padding: 12px 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="label">Invite someone</h2>
+          <label class="ev-field" style="height: 48px"><span style="font-weight: 700">@</span><input type="text" placeholder="Their Swipee username" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 15px 'Plus Jakarta Sans', sans-serif; color: var(--ev-text)"></label>
+          <button type="button" class="ev-fill" style="width: 100%; height: 48px">Send invitation</button>
+          <p class="note">They join as soon as they accept.</p>
+        </section>
+        <section class="ev-card new" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="label">Share link</h2>
+          <div class="ev-field" style="height: 48px; color: var(--ev-text)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">swipee.pipigendut.space/e/k3Xa9…</span></div>
+          <div style="display: flex; gap: 8px">
+            <button type="button" class="ev-out" style="flex: 1; height: 48px">Copy</button>
+            <button type="button" class="ev-fill" style="flex: 1; height: 48px">Share</button>
+          </div>
+          <p class="note">Anyone with the link can ask to join; you approve them under Requests.</p>
+          <button type="button" style="height: 36px; border: 0; background: transparent; color: var(--ev-text-2); font-size: 14px; font-weight: 700; text-decoration: underline">Make a new link (this one stops working)</button>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

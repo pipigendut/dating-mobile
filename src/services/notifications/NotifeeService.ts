@@ -74,6 +74,9 @@ function channelForType(type: NotificationType): typeof CHANNEL_ID[keyof typeof 
     case 'event_comment':
     case 'event_results':
     case 'event_message':
+    case 'event_request':
+    case 'event_request_approved':
+    case 'event_request_rejected':
       return CHANNEL_ID.EVENTS;
     case 'new_message':
     default:            return CHANNEL_ID.MESSAGES;
@@ -93,6 +96,10 @@ const EMOJI_PREFIX: Record<NotificationType, string> = {
   event_comment: '💬',
   event_results: '🏆',
   event_message: '💬',
+  event_request: '🙋',
+  // The title already carries its emoji (from the server).
+  event_request_approved: '',
+  event_request_rejected: '',
 };
 
 export class NotifeeService {

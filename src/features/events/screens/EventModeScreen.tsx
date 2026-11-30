@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -8,10 +8,18 @@ import { ChevronLeft } from 'lucide-react-native';
 
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font } from '../../../shared/theme/theme';
-import { apiMessage, useAcceptEventInvite, useDeclineEventInvite, useEvent } from '../../../services/api/event';
+import {
+  apiMessage,
+  useAcceptEventInvite,
+  useCancelRequest,
+  useDeclineEventInvite,
+  useEvent,
+  useRequestToJoin,
+} from '../../../services/api/event';
 import { useEventModeStore } from '../../../store/useEventModeStore';
 import EventCard from '../components/EventCard';
 import EventStatusBar from '../components/EventStatusBar';
+import JoinRequestButton from '../components/JoinRequestButton';
 import { EventTabBar } from '../components/EventTabBar';
 import StatusPill from '../components/StatusPill';
 import { EventProvider, useEventContext } from '../EventThemeContext';
@@ -126,6 +134,37 @@ function InvitedView({ inviteId }: { inviteId: string }) {
   );
 }
 
+/** A public event someone is not in: the event, and a request to join. */
+function VisitorView() {
+  const { event, theme } = useEventContext();
+  const insets = useSafeAreaInsets();
+  const request = useRequestToJoin();
+  const cancel = useCancelRequest();
+  const fail = (title: string) => (err: unknown) => showAlert(title, apiMessage(err, 'Please try again.'));
+  return (
+    <ScrollView
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={[styles.visitor, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}
+    >
+      <EventCard event={event} large />
+      <View style={[styles.visitorCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Text style={[styles.visitorCount, { color: theme.textSecondary }]}>
+          {event.participant_count} / {event.quota} people
+        </Text>
+        {!!event.description && <Text style={[styles.visitorText, { color: theme.text }]}>{event.description}</Text>}
+      </View>
+      <JoinRequestButton
+        theme={theme}
+        request={event.my_request}
+        busy={request.isPending || cancel.isPending}
+        onRequest={() => request.mutate(event.id, { onError: fail('Could not send your request') })}
+        onCancel={() => cancel.mutate(event.id, { onError: fail('Could not cancel') })}
+        explain
+      />
+    </ScrollView>
+  );
+}
+
 /**
  * Event mode: the event's own screens and tab bar, in its colors. The
  * floating button becomes the Swipee icon here, to go back to the app.
@@ -176,6 +215,11 @@ export default function EventModeScreen() {
           <EventHeader />
           <InvitedView inviteId={event.invite_id} />
         </View>
+      ) : event.my_role === 'visitor' ? (
+        <View style={{ flex: 1, backgroundColor: theme.background }}>
+          <EventHeader />
+          <VisitorView />
+        </View>
       ) : (
         // Profiles and chats open over the tabs, still inside the event.
         <Stack.Navigator id="EventStack" screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
@@ -208,6 +252,10 @@ const styles = StyleSheet.create({
   invited: { flex: 1, paddingHorizontal: 16 },
   invitedMain: { flex: 1, justifyContent: 'center', gap: 18 },
   invitedText: { ...font('semibold', 16, 22), textAlign: 'center' },
+  visitor: { paddingHorizontal: 10, paddingTop: 12, gap: 10 },
+  visitorCard: { borderRadius: 22, borderWidth: 1, padding: 16, gap: 8 },
+  visitorCount: { ...font('bold', 14) },
+  visitorText: { ...font('medium', 15, 22) },
   invitedActions: { gap: 6 },
   join: {
     height: 54,

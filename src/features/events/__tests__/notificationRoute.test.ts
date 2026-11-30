@@ -31,6 +31,16 @@ describe('eventDestination', () => {
     });
   });
 
+  it('opens Manage for a new request to join, and the event for its answer', () => {
+    expect(eventDestination({ notification_type: 'event_request', event_id: eventId })).toEqual({
+      eventId,
+      screen: 'EventHome',
+      params: { screen: 'EventManage' },
+    });
+    expect(eventDestination({ notification_type: 'event_request_approved', event_id: eventId })).toEqual({ eventId });
+    expect(eventDestination({ notification_type: 'event_request_rejected', event_id: eventId })).toEqual({ eventId });
+  });
+
   it('falls back to the event home when the target is missing or unknown', () => {
     expect(eventDestination({ notification_type: 'event_match', event_id: eventId })).toEqual({ eventId });
     expect(eventDestination({ notification_type: 'event_comment', event_id: eventId })).toEqual({ eventId });

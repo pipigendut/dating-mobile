@@ -1,100 +1,97 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { CalendarHeart } from 'lucide-react-native';
 
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font } from '../../../shared/theme/theme';
-import { apiMessage, useAcceptInviteLink, useInviteLinkPreview } from '../../../services/api/event';
+import { showAlert } from '../../../shared/alert/showAlert';
+import { apiMessage, useCancelRequest, useRequestByShareLink, useShareLinkPreview } from '../../../services/api/event';
 import EventCard from '../components/EventCard';
+import JoinRequestButton from '../components/JoinRequestButton';
 import { eventTheme } from '../theme';
 
-/** An event invite link: the event, then Join. */
+/**
+ * An event's share link: the event, then a request to join (the organizers
+ * approve). Someone already in it, invited or organizing opens the event.
+ */
 export default function EventInviteLinkScreen() {
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
   const token: string = route.params?.token ?? '';
-  const { data, isLoading, error } = useInviteLinkPreview(token);
-  const accept = useAcceptInviteLink();
+  const { data: event, isLoading, error } = useShareLinkPreview(token);
+  const request = useRequestByShareLink();
+  const cancel = useCancelRequest();
+  const fail = (title: string) => (err: unknown) => showAlert(title, apiMessage(err, 'Please try again.'));
 
-  const join = () =>
-    accept.mutate(token, {
-      onSuccess: ({ event_id }) => navigation.replace('EventMode', { eventId: event_id }),
-    });
-
-  const problem = error
-    ? apiMessage(error, 'This invitation link is not valid.')
-    : accept.error
-      ? apiMessage(accept.error, 'Could not join. Please try again.')
-      : data && !data.usable
-        ? 'This invitation link was already used, has expired, or was withdrawn. Ask the organizer for a new one.'
-        : null;
-
-  const theme = data ? eventTheme(data.event.primary_color, data.event.secondary_color) : null;
+  const theme = event ? eventTheme(event.primary_color, event.secondary_color) : null;
+  const inside = event && event.my_role !== 'visitor';
+  const closed = event && !['published', 'ongoing'].includes(event.status);
 
   return (
     <ScreenLayout withPadding>
-      <View style={styles.main}>
+      <ScrollView contentContainerStyle={styles.main}>
         <View style={styles.intro}>
           <View style={[styles.icon, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <CalendarHeart size={28} color={colors.text} strokeWidth={2} />
           </View>
           <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-            Event invitation
+            {event?.visibility === 'private' ? 'A private event' : 'An event for you'}
           </Text>
         </View>
         {isLoading ? (
           <ActivityIndicator color={colors.primary} />
+        ) : error || !event || !theme ? (
+          <Text style={[styles.problem, { color: colors.textSecondary }]}>
+            {apiMessage(error, 'This link no longer works. Ask the organizer for the current one.')}
+          </Text>
         ) : (
           <>
-            {data && <EventCard event={data.event} large />}
-            {!!problem && <Text style={[styles.problem, { color: colors.textSecondary }]}>{problem}</Text>}
+            <EventCard event={event} large />
+            {inside ? (
+              <TouchableOpacity
+                style={[styles.open, { backgroundColor: theme.primary }]}
+                onPress={() => navigation.replace('EventMode', { eventId: event.id })}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.openText, { color: theme.onPrimary }]}>Open the event</Text>
+              </TouchableOpacity>
+            ) : closed ? (
+              <Text style={[styles.problem, { color: colors.textSecondary }]}>This event no longer takes new people.</Text>
+            ) : (
+              <>
+                <Text style={[styles.lead, { color: colors.text }]}>Someone shared this event with you.</Text>
+                <JoinRequestButton
+                  theme={theme}
+                  request={event.my_request}
+                  busy={request.isPending || cancel.isPending}
+                  onRequest={() => request.mutate(token, { onError: fail('Could not send your request') })}
+                  onCancel={() => cancel.mutate(event.id, { onError: fail('Could not cancel') })}
+                  explain
+                />
+              </>
+            )}
           </>
         )}
-      </View>
-      {!isLoading && (
-        <View style={styles.actions}>
-          {!problem && data && theme && (
-            <TouchableOpacity
-              style={[styles.button, styles.join, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
-              onPress={join}
-              disabled={accept.isPending}
-              accessibilityRole="button"
-              accessibilityState={{ busy: accept.isPending }}
-            >
-              {accept.isPending ? (
-                <ActivityIndicator color={theme.onPrimary} />
-              ) : (
-                <Text style={[styles.joinText, { color: theme.onPrimary }]}>Join the event</Text>
-              )}
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity onPress={() => navigation.navigate('Main')} style={styles.button} accessibilityRole="button">
-            <Text style={[styles.laterText, { color: colors.textSecondary }]}>Not now</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+      </ScrollView>
+      <TouchableOpacity onPress={() => navigation.navigate('Main')} style={styles.later} accessibilityRole="button">
+        <Text style={[styles.laterText, { color: colors.textSecondary }]}>Not now</Text>
+      </TouchableOpacity>
     </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  main: { flex: 1, justifyContent: 'center', gap: 22 },
+  main: { flexGrow: 1, justifyContent: 'center', gap: 18, paddingVertical: 24 },
   intro: { alignItems: 'center', gap: 14 },
   icon: { width: 64, height: 64, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   title: { ...font('extrabold', 28, 34), letterSpacing: -0.5, textAlign: 'center' },
+  lead: { ...font('bold', 15, 21), textAlign: 'center' },
   problem: { ...font('medium', 15, 22), textAlign: 'center' },
-  actions: { gap: 6, paddingBottom: 28 },
-  button: { height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  join: {
-    height: 54,
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
-  },
-  joinText: { ...font('extrabold', 16) },
+  open: { height: 54, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  openText: { ...font('extrabold', 16) },
+  later: { height: 48, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
   laterText: { ...font('bold', 15) },
 });

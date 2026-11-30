@@ -5,7 +5,21 @@ import { PublicProfile } from '../../shared/types/entity';
 import { nextPageOf, Page } from './page';
 
 export type EventStatus = 'published' | 'ongoing' | 'ended' | 'cancelled';
-export type EventRole = 'organizer' | 'participant' | 'invited';
+/**
+ * visitor: not in the event and not invited, looking at a public event (or a
+ * private one opened from its share link); they can request to join.
+ */
+export type EventRole = 'organizer' | 'participant' | 'invited' | 'visitor';
+
+/** public: listed for everyone, who request to join. private: invitations and the share link. */
+export type EventVisibility = 'public' | 'private';
+
+/** Where the user's request to join stands; absent when they can request. */
+export interface JoinRequestState {
+  status: 'pending' | 'rejected';
+  /** When a rejected person can ask again. */
+  retry_at?: string;
+}
 
 export interface EventSummary {
   id: string;
@@ -15,6 +29,7 @@ export interface EventSummary {
   starts_at: string;
   ends_at: string;
   status: EventStatus;
+  visibility: EventVisibility;
   primary_color: string;
   secondary_color: string;
 }
@@ -26,7 +41,16 @@ export interface EventDetail extends EventSummary {
   participant_count: number;
   my_role: EventRole;
   invite_id?: string;
+  /** A visitor's request, when pending or rejected within the cooldown. */
+  my_request?: JoinRequestState;
+  /** Requests waiting for an answer (organizers). */
+  pending_requests: number;
   organizers: { user_id: string; name: string }[];
+}
+
+export interface PublicEvent {
+  event: EventSummary;
+  my_request?: JoinRequestState;
 }
 
 export interface EventInvitation {
@@ -39,18 +63,15 @@ export interface MyEvents {
   invitations: EventInvitation[];
   participating: EventSummary[];
   organizing: EventSummary[];
-}
-
-export interface InviteLinkPreview {
-  event: EventSummary;
-  usable: boolean;
+  /** Public events the user is not in, to request. */
+  public: PublicEvent[];
 }
 
 export const eventKeys = {
   all: ['events'] as const,
   mine: ['events', 'mine'] as const,
   detail: (id: string) => ['events', 'detail', id] as const,
-  link: (token: string) => ['events', 'link', token] as const,
+  share: (token: string) => ['events', 'share', token] as const,
 };
 
 export const eventApi = {
@@ -59,10 +80,14 @@ export const eventApi = {
   acceptInvite: async (inviteId: string) =>
     (await apiClient.post<{ event_id: string }>(`/event-invites/${inviteId}/accept`)).data,
   declineInvite: (inviteId: string) => apiClient.post(`/event-invites/${inviteId}/decline`),
-  previewLink: async (token: string) =>
-    (await apiClient.get<InviteLinkPreview>(`/event-invites/links/${encodeURIComponent(token)}`)).data,
-  acceptLink: async (token: string) =>
-    (await apiClient.post<{ event_id: string }>(`/event-invites/links/${encodeURIComponent(token)}/accept`)).data,
+  /** The event a share link leads to, as the user sees it (a visitor when not in it). */
+  previewShare: async (token: string) =>
+    (await apiClient.get<EventDetail>(`/event-invites/links/${encodeURIComponent(token)}`)).data,
+  requestByShare: async (token: string) =>
+    (await apiClient.post<JoinRequestState>(`/event-invites/links/${encodeURIComponent(token)}/request`)).data,
+  /** Asks to join a public event; its organizers approve or reject. */
+  request: async (id: string) => (await apiClient.post<JoinRequestState>(`/events/${id}/requests`)).data,
+  cancelRequest: (id: string) => apiClient.delete(`/events/${id}/requests`),
 };
 
 /** The user's invitations and events. Refreshed when the app comes back. */
@@ -71,8 +96,29 @@ export const useMyEvents = (enabled = true) =>
 
 export const useEvent = (id: string) => useQuery({ queryKey: eventKeys.detail(id), queryFn: () => eventApi.get(id) });
 
-export const useInviteLinkPreview = (token: string) =>
-  useQuery({ queryKey: eventKeys.link(token), queryFn: () => eventApi.previewLink(token), retry: false });
+export const useShareLinkPreview = (token: string) =>
+  useQuery({ queryKey: eventKeys.share(token), queryFn: () => eventApi.previewShare(token), retry: false });
+
+/** A change to the user's request to join: refresh every event view. */
+function useRequestMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.all }),
+  });
+}
+export const useRequestToJoin = () => useRequestMutation(eventApi.request);
+export const useCancelRequest = () => useRequestMutation(eventApi.cancelRequest);
+export const useRequestByShareLink = () => useRequestMutation(eventApi.requestByShare);
+
+/** The time of day (or date, when not today) a rejected person can ask again. */
+export function retryLabel(iso: string): string {
+  const at = new Date(iso);
+  const today = at.toDateString() === new Date().toDateString();
+  return today
+    ? at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
 
 function useJoin<V>(join: (v: V) => Promise<{ event_id: string }>) {
   const queryClient = useQueryClient();
@@ -83,7 +129,6 @@ function useJoin<V>(join: (v: V) => Promise<{ event_id: string }>) {
 }
 
 export const useAcceptEventInvite = () => useJoin(eventApi.acceptInvite);
-export const useAcceptInviteLink = () => useJoin(eventApi.acceptLink);
 
 export const useDeclineEventInvite = () => {
   const queryClient = useQueryClient();
@@ -154,22 +199,43 @@ export interface EventResults {
   mine?: EventResult;
 }
 
+/** An organizer inviting one account by its username. */
 export interface OrganizerInvite {
   id: string;
-  kind: 'direct' | 'link';
   status: 'pending' | 'accepted' | 'declined' | 'revoked';
   expired: boolean;
   created_at: string;
   expires_at: string;
   invitee?: { user_id: string; name: string };
-  used_by?: { user_id: string; name: string };
 }
 
-export interface InviteLink {
-  invite_id: string;
-  url: string;
-  token: string;
-  expires_at: string;
+/** A pending request to join, as organizers see it (with the requester's @username). */
+export interface JoinRequest {
+  id: string;
+  created_at: string;
+  via: 'list' | 'link';
+  user_id: string;
+  entity_id: string;
+  name: string;
+  username: string;
+  age: number;
+  gender?: { name: string; icon: string };
+  photo_url?: string;
+  is_verified: boolean;
+}
+
+export interface JoinRequestFilter {
+  q?: string;
+  min_age?: number;
+  max_age?: number;
+  gender?: string;
+}
+
+export interface RequestDecision {
+  approved: number;
+  rejected: number;
+  /** Approvals left pending: the event was full. */
+  full: number;
 }
 
 const E = (id: string) => `/events/${id}`;
@@ -201,7 +267,14 @@ export const eventInsideApi = {
   /** Invites the account with this username (normalized); 404 when there is none. */
   inviteByUsername: async (id: string, username: string) =>
     (await apiClient.post<OrganizerInvite>(`${E(id)}/invites`, { username })).data,
-  createLink: async (id: string) => (await apiClient.post<InviteLink>(`${E(id)}/invite-links`)).data,
+  /** The event's share link (made on first use): whoever opens it can request to join. */
+  shareLink: async (id: string) => (await apiClient.get<{ url: string }>(`${E(id)}/share-link`)).data,
+  /** A new share link; the old one stops working. */
+  newShareLink: async (id: string) => (await apiClient.post<{ url: string }>(`${E(id)}/share-link`)).data,
+  requests: async (id: string, filter: JoinRequestFilter) =>
+    (await apiClient.get<Page<JoinRequest>>(`${E(id)}/requests`, { params: { ...filter, page_size: 100 } })).data,
+  decideRequests: async (id: string, requestIds: string[], approve: boolean) =>
+    (await apiClient.post<RequestDecision>(`${E(id)}/requests/decide`, { request_ids: requestIds, approve })).data,
   revokeInvite: (id: string, inviteId: string) => apiClient.delete(`${E(id)}/invites/${inviteId}`),
   setQuota: (id: string, quota: number) => apiClient.patch(`${E(id)}/quota`, { quota }),
   removeParticipant: (id: string, entityId: string) => apiClient.delete(`${E(id)}/participants/${entityId}`),
@@ -216,6 +289,8 @@ export const insideKeys = {
   matches: (id: string) => ['events', 'detail', id, 'matches'] as const,
   results: (id: string) => ['events', 'detail', id, 'results'] as const,
   invites: (id: string) => ['events', 'detail', id, 'invites'] as const,
+  shareLink: (id: string) => ['events', 'detail', id, 'share-link'] as const,
+  requests: (id: string, filter: JoinRequestFilter) => ['events', 'detail', id, 'requests', filter] as const,
 };
 
 /**
@@ -251,6 +326,10 @@ export const useEventResults = (id: string, enabled: boolean) =>
   useQuery({ queryKey: insideKeys.results(id), queryFn: () => eventInsideApi.results(id), enabled });
 export const useOrganizerInvites = (id: string, enabled: boolean) =>
   useQuery({ queryKey: insideKeys.invites(id), queryFn: () => eventInsideApi.invites(id), enabled });
+export const useShareLink = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: insideKeys.shareLink(id), queryFn: () => eventInsideApi.shareLink(id), enabled });
+export const useJoinRequests = (id: string, filter: JoinRequestFilter, enabled: boolean) =>
+  useQuery({ queryKey: insideKeys.requests(id, filter), queryFn: () => eventInsideApi.requests(id, filter), enabled });
 
 /** A change inside the event: refresh everything about it. */
 export function useEventMutation<V, R>(id: string, fn: (v: V) => Promise<R>) {

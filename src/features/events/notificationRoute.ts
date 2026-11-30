@@ -8,9 +8,10 @@ export interface EventNotificationData {
 
 /**
  * Where an event notification leads inside event mode: a match or message
- * to its chat, a comment to the profile it is on, the results to Info. The
- * screen opens over the event's tabs (initial: false), so Back stays in the
- * event.
+ * to its chat, a comment to the profile it is on, the results to Info, a new
+ * request to join (for organizers) to Manage. The screen opens over the
+ * event's tabs (initial: false), so Back stays in the event. An approved or
+ * rejected request opens the event itself.
  */
 export function eventDestination(data: EventNotificationData): Record<string, unknown> {
   const eventId = data.event_id;
@@ -23,6 +24,8 @@ export function eventDestination(data: EventNotificationData): Record<string, un
       return data.entity_id ? into('EventProfile', { entityId: data.entity_id }) : { eventId };
     case 'event_results':
       return { eventId, screen: 'EventHome', params: { screen: 'EventInfo' } };
+    case 'event_request':
+      return { eventId, screen: 'EventHome', params: { screen: 'EventManage' } };
     default:
       return { eventId };
   }

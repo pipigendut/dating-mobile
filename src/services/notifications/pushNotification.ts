@@ -11,12 +11,16 @@ export type NotificationType =
   | 'verification_result'
   // A moderator reviewed a report the user made (the outcome is not shared).
   | 'report_reviewed'
-  // Events: an invitation, a match, a comment, the results, a chat message.
+  // Events: an invitation, a match, a comment, the results, a chat message;
+  // a request to join (to organizers), and its answer (to the requester).
   | 'event_invite'
   | 'event_match'
   | 'event_comment'
   | 'event_results'
-  | 'event_message';
+  | 'event_message'
+  | 'event_request'
+  | 'event_request_approved'
+  | 'event_request_rejected';
 
 export interface NotificationData {
   notification_type?: NotificationType;
@@ -75,6 +79,9 @@ export function openNotification(data: NotificationData, navigation: any) {
     case 'event_comment':
     case 'event_results':
     case 'event_message':
+    case 'event_request':
+    case 'event_request_approved':
+    case 'event_request_rejected':
       if (data.event_id) {
         navigation.navigate('EventMode', eventDestination(data));
       } else {
@@ -113,6 +120,9 @@ export function pushTitle(type: NotificationType): string {
     case 'event_comment': return 'New comment';
     case 'event_results': return 'The ranking is out';
     case 'event_message': return 'New message';
+    case 'event_request': return 'New request to join';
+    case 'event_request_approved': return "You're in 🎉";
+    case 'event_request_rejected': return 'Request not approved';
     case 'new_message':
     default: return 'New Message';
   }
@@ -130,6 +140,9 @@ export function pushBody(type: NotificationType): string {
     case 'event_comment':
     case 'event_results':
     case 'event_message':
+    case 'event_request':
+    case 'event_request_approved':
+    case 'event_request_rejected':
       return 'Open the event to see it.';
     case 'new_message':
     default: return 'You have a new message.';

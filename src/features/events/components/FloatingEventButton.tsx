@@ -21,7 +21,7 @@ const EVENT_ROUTES = new Set(['Events', 'EventInviteLink']);
  * A floating button, like iOS's AssistiveTouch: it can be dragged and rests
  * on the left or right edge (remembered). In the app it opens Events (with a
  * badge for pending invitations); inside Events it becomes the Swipee icon
- * and leads back. It only shows for users who have events or invitations.
+ * and leads back. Every signed-in user has it: event mode lists public events.
  */
 export default function FloatingEventButton() {
   const navigation = useNavigation<any>();
@@ -59,7 +59,6 @@ export default function FloatingEventButton() {
   // Event mode (and every screen inside it) sets activeEventId.
   const inEvents = !!activeEventId || (!!route && EVENT_ROUTES.has(route));
   const invitations = data?.invitations.length ?? 0;
-  const hasEvents = invitations + (data?.participating.length ?? 0) + (data?.organizing.length ?? 0) > 0;
 
   const minY = insets.top + MARGIN;
   const maxY = height - insets.bottom - SIZE - 80; // above the tab bar
@@ -110,7 +109,9 @@ export default function FloatingEventButton() {
 
   const style = useAnimatedStyle(() => ({ left: x.value, top: y.value }));
 
-  if (!active || (!hasEvents && !inEvents)) return null;
+  // Event mode is for everyone (public events to request), so the button
+  // always shows for a signed-in user.
+  if (!active) return null;
 
   return (
     <GestureDetector gesture={gesture}>

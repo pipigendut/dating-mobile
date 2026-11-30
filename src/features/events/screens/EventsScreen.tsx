@@ -13,18 +13,21 @@ import {
   useAcceptEventInvite,
   useDeclineEventInvite,
   useMyEvents,
+  useRequestToJoin,
 } from '../../../services/api/event';
 import EventCard from '../components/EventCard';
+import JoinRequestButton from '../components/JoinRequestButton';
 import { eventTheme } from '../theme';
 import { showAlert } from '../../../shared/alert/showAlert';
 
-/** Invitations, events you take part in, and events you organize. */
+/** Invitations, your events, the events you organize, and public events to request. */
 export default function EventsScreen() {
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
   const { data, isLoading, isError, refetch, isRefetching } = useMyEvents();
   const accept = useAcceptEventInvite();
   const decline = useDeclineEventInvite();
+  const request = useRequestToJoin();
   const [working, setWorking] = useState<string | null>(null);
 
   const open = (event: EventSummary) => navigation.navigate('EventMode', { eventId: event.id });
@@ -34,6 +37,13 @@ export default function EventsScreen() {
     accept.mutate(inviteId, {
       onSuccess: ({ event_id }) => navigation.navigate('EventMode', { eventId: event_id }),
       onError: (err) => showAlert('Could not join', apiMessage(err, 'Please try again.')),
+      onSettled: () => setWorking(null),
+    });
+  };
+  const onRequest = (eventId: string) => {
+    setWorking(eventId);
+    request.mutate(eventId, {
+      onError: (err) => showAlert('Could not send your request', apiMessage(err, 'Please try again.')),
       onSettled: () => setWorking(null),
     });
   };
@@ -59,7 +69,8 @@ export default function EventsScreen() {
       </View>
     );
 
-  const empty = data && !data.invitations.length && !data.participating.length && !data.organizing.length;
+  const empty =
+    data && !data.invitations.length && !data.participating.length && !data.organizing.length && !data.public.length;
 
   return (
     <ScreenLayout>
@@ -93,7 +104,7 @@ export default function EventsScreen() {
               </View>
               <Text style={[styles.emptyTitle, { color: colors.text }]}>No events yet</Text>
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                When an organizer invites you to an event, it shows here.
+                Public events, and events you&apos;re invited to, show here.
               </Text>
             </View>
           )}
@@ -142,6 +153,28 @@ export default function EventsScreen() {
           )}
           {section('Your events', data?.participating ?? [])}
           {section('You organize', data?.organizing ?? [])}
+          {!!data?.public.length && (
+            <View style={styles.section}>
+              <Text style={[styles.label, { color: colors.textSecondary }]} accessibilityRole="header">
+                Public events
+              </Text>
+              {data.public.map(({ event, my_request }) => (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  onPress={() => open(event)}
+                  footer={
+                    <JoinRequestButton
+                      theme={eventTheme(event.primary_color, event.secondary_color)}
+                      request={my_request}
+                      busy={working === event.id}
+                      onRequest={() => onRequest(event.id)}
+                    />
+                  }
+                />
+              ))}
+            </View>
+          )}
         </ScrollView>
       )}
     </ScreenLayout>
