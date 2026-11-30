@@ -5,6 +5,8 @@ const own: OwnProfile = {
   id: 'u1',
   entity_id: 'e1',
   email: 'ayu@example.com',
+  username: 'ayu.lestari',
+  username_next_change_at: '2026-12-30T10:00:00Z',
   status: 'active',
   full_name: 'Ayu Lestari',
   date_of_birth: '1998-01-01T00:00:00Z',
@@ -39,6 +41,8 @@ describe('mapUserResponseToData', () => {
     expect(mapUserResponseToData(own)).toMatchObject({
       id: 'u1',
       entityId: 'e1',
+      username: 'ayu.lestari',
+      usernameNextChangeAt: '2026-12-30T10:00:00Z',
       fullName: 'Ayu Lestari',
       age: 28,
       heightCm: 165,

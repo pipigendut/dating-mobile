@@ -10,6 +10,10 @@ export interface OwnProfile {
   entity_id: string;
   /** Absent for an account without one. */
   email?: string;
+  /** Shown to its owner only: organizers invite by it (see shared/username). */
+  username: string;
+  /** When the username can be changed again; absent when it can be now. */
+  username_next_change_at?: string;
   status: 'onboarding' | 'active' | 'banned';
   full_name: string;
   date_of_birth: string;

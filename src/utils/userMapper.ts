@@ -10,6 +10,8 @@ export const mapUserResponseToData = (data: OwnProfile): UserData => ({
   id: data.id,
   entityId: data.entity_id,
   email: data.email,
+  username: data.username,
+  usernameNextChangeAt: data.username_next_change_at,
   status: data.status,
   fullName: data.full_name,
   dateOfBirth: data.date_of_birth,

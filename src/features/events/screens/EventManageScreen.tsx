@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Link2, Mail, Minus, Plus, Play, Square, UserMinus, X } from 'lucide-react-native';
+import { Link2, Minus, Plus, Play, Square, UserMinus, UserPlus, X } from 'lucide-react-native';
 
 import { font } from '../../../shared/theme/theme';
 import {
@@ -17,6 +17,7 @@ import PersonAvatar from '../components/PersonAvatar';
 import StatusPill from '../components/StatusPill';
 import { useEventContext } from '../EventThemeContext';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { isValidUsername, normalizeUsername, USERNAME_MAX, usernameInput } from '../../../shared/username';
 
 const toast = (m: string) => useToastStore.getState().showToast(m, 'success');
 
@@ -29,13 +30,15 @@ function inviteLabel(i: OrganizerInvite): string {
 export default function EventManageScreen() {
   const { event, theme } = useEventContext();
   const bottom = useEventTabBarSpace();
-  const [email, setEmail] = useState('');
+  // The invitee's username, as they gave it to the organizer.
+  const [username, setUsername] = useState('');
+  const [notFound, setNotFound] = useState<string>();
   const [quota, setQuota] = useState(event.quota);
   useEffect(() => setQuota(event.quota), [event.quota]);
   const { data: invites } = useOrganizerInvites(event.id, true);
   const participants = useEventParticipants(event.id);
 
-  const invite = useEventMutation(event.id, (e: string) => eventInsideApi.inviteByEmail(event.id, e));
+  const invite = useEventMutation(event.id, (name: string) => eventInsideApi.inviteByUsername(event.id, name));
   const link = useEventMutation(event.id, () => eventInsideApi.createLink(event.id));
   const revoke = useEventMutation(event.id, (id: string) => eventInsideApi.revokeInvite(event.id, id));
   const saveQuota = useEventMutation(event.id, (q: number) => eventInsideApi.setQuota(event.id, q));
@@ -177,28 +180,57 @@ export default function EventManageScreen() {
           'Invite',
           <>
             {full && <Text style={[styles.hint, { color: theme.textSecondary }]}>The event is full. Raise the quota to invite more people.</Text>}
-            <TextInput
-              style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: theme.border }]}
-              placeholder="Their Swipee account email"
-              placeholderTextColor={theme.textSecondary}
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              accessibilityLabel="Email"
-            />
+            <View
+              style={[
+                styles.input,
+                styles.handle,
+                { backgroundColor: theme.background, borderColor: notFound ? '#F87171' : theme.border },
+                notFound && styles.handleBad,
+              ]}
+            >
+              <Text style={[styles.handleAt, { color: theme.textSecondary }]}>@</Text>
+              <TextInput
+                style={[styles.handleInput, { color: theme.text }]}
+                placeholder="Their Swipee username"
+                placeholderTextColor={theme.textSecondary}
+                value={username}
+                onChangeText={(text) => {
+                  setUsername(usernameInput(text));
+                  setNotFound(undefined);
+                }}
+                maxLength={USERNAME_MAX}
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                accessibilityLabel="Username"
+                accessibilityHint={notFound}
+              />
+            </View>
+            {notFound && <Text style={[styles.hint, styles.hintPad, styles.notFound]}>{notFound}</Text>}
             {button(
               'Send invitation',
-              () =>
-                invite.mutate(email.trim(), {
-                  onSuccess: () => {
-                    setEmail('');
-                    toast('Invitation sent');
+              () => {
+                const name = normalizeUsername(username);
+                invite.mutate(name, {
+                  onSuccess: (sent) => {
+                    setUsername('');
+                    toast(sent.invitee ? `Invited ${sent.invitee.name}` : 'Invitation sent');
                   },
-                  onError: fail('Could not invite'),
-                }),
-              { busy: invite.isPending, disabled: !email.includes('@') || full, icon: <Mail size={18} color={theme.onPrimary} strokeWidth={2.2} /> }
+                  onError: (err: any) =>
+                    err?.response?.status === 404
+                      ? setNotFound(`No Swipee account has the username @${name}.`)
+                      : fail('Could not invite')(err),
+                });
+              },
+              {
+                busy: invite.isPending,
+                disabled: !isValidUsername(normalizeUsername(username)) || full,
+                icon: <UserPlus size={18} color={theme.onPrimary} strokeWidth={2.2} />,
+              }
             )}
+            <Text style={[styles.hint, styles.hintPad, { color: theme.textSecondary }]}>
+              Ask them for their username: it&apos;s on their own profile.
+            </Text>
             {button('Share a single-use link', shareLink, {
               busy: link.isPending,
               ghost: true,
@@ -315,6 +347,11 @@ const styles = StyleSheet.create({
   step: { width: 48, height: 48, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   quota: { ...font('extrabold', 28), flex: 1, textAlign: 'center' },
   input: { ...font('medium', 15), height: 48, borderWidth: 1, borderRadius: 999, paddingHorizontal: 16 },
+  handle: { flexDirection: 'row', alignItems: 'center' },
+  handleBad: { borderWidth: 1.5 },
+  handleAt: { ...font('bold', 15), marginRight: 2 },
+  handleInput: { ...font('semibold', 15), flex: 1, minWidth: 0, height: '100%', padding: 0 },
+  notFound: { color: '#FCA5A5', ...font('semibold', 13, 18) },
   hint: { ...font('medium', 13, 18) },
   hintPad: { marginTop: -8, marginHorizontal: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },

@@ -198,8 +198,9 @@ export const eventInsideApi = {
   // Organizers.
   invites: async (id: string) =>
     (await apiClient.get<Page<OrganizerInvite>>(`${E(id)}/invites`, { params: { page_size: 100 } })).data,
-  inviteByEmail: async (id: string, email: string) =>
-    (await apiClient.post<OrganizerInvite>(`${E(id)}/invites`, { email })).data,
+  /** Invites the account with this username (normalized); 404 when there is none. */
+  inviteByUsername: async (id: string, username: string) =>
+    (await apiClient.post<OrganizerInvite>(`${E(id)}/invites`, { username })).data,
   createLink: async (id: string) => (await apiClient.post<InviteLink>(`${E(id)}/invite-links`)).data,
   revokeInvite: (id: string, inviteId: string) => apiClient.delete(`${E(id)}/invites/${inviteId}`),
   setQuota: (id: string, quota: number) => apiClient.patch(`${E(id)}/quota`, { quota }),

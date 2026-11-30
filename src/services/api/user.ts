@@ -16,6 +16,8 @@ export interface ProfilePhotoRequest {
 /** PATCH /users/profile: only the fields sent change. */
 export interface UpdateProfileRequest {
   full_name?: string;
+  /** A new username (see shared/username); allowed once every 30 days. */
+  username?: string;
   date_of_birth?: string; // YYYY-MM-DD
   status?: 'onboarding' | 'active';
   gender?: string;

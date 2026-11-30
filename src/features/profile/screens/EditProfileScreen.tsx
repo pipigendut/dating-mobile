@@ -21,6 +21,16 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
 import { Colors, font, glass, radius } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { authErrorCode } from '../../../services/api/auth';
+import {
+  formatChangeDate,
+  isValidUsername,
+  normalizeUsername,
+  USERNAME_MAX,
+  USERNAME_RULES,
+  usernameErrorMessage,
+  usernameInput,
+} from '../../../shared/username';
 
 
 export default function EditProfileScreen() {
@@ -46,6 +56,11 @@ export default function EditProfileScreen() {
 
   // Form State - Always use camelCase (Mapped by useUserStore)
   const [name, setName] = useState(userData.fullName || '');
+  const [username, setUsername] = useState(userData.username || '');
+  const [usernameError, setUsernameError] = useState<string>();
+  // Changed in the last 30 days: locked until this date.
+  const usernameLockedUntil =
+    userData.usernameNextChangeAt && new Date(userData.usernameNextChangeAt) > new Date() ? userData.usernameNextChangeAt : undefined;
   const [bio, setBio] = useState(userData.bio || '');
   const [height, setHeight] = useState(userData.heightCm || 170);
   const [relationshipType, setRelationshipType] = useState<string[]>(
@@ -65,6 +80,7 @@ export default function EditProfileScreen() {
   useEffect(() => {
     if (userData) {
       setName(userData.fullName || '');
+      setUsername(userData.username || '');
       setBio(userData.bio || '');
       setHeight(userData.heightCm || 170);
       setRelationshipType(userData.relationshipType ? [userData.relationshipType.id] : []);
@@ -89,6 +105,17 @@ export default function EditProfileScreen() {
     },
     onError: (error: any) => {
       setUploading(false);
+      // A refused username shows under its field; nothing was saved.
+      const refused = usernameErrorMessage(
+        authErrorCode(error),
+        normalizeUsername(username),
+        error?.response?.data?.errors?.next_change_at
+      );
+      if (refused) {
+        setUsernameError(refused);
+        showToast('Check your username', 'error');
+        return;
+      }
       showToast(error.message || 'Failed to update profile', 'error');
     },
   });
@@ -96,6 +123,12 @@ export default function EditProfileScreen() {
   const handleSave = async () => {
     if (interests.length < 3) {
       showToast('Pick at least 3 interests', 'info');
+      return;
+    }
+    const newUsername = normalizeUsername(username);
+    const usernameChanged = !usernameLockedUntil && newUsername !== userData.username;
+    if (usernameChanged && !isValidUsername(newUsername)) {
+      setUsernameError(usernameErrorMessage('username_invalid', newUsername));
       return;
     }
     try {
@@ -128,6 +161,7 @@ export default function EditProfileScreen() {
 
       const payload: UpdateProfileRequest = {
         full_name: name,
+        ...(usernameChanged && { username: newUsername }),
         bio: bio,
         height_cm: height,
         interests: interests,
@@ -342,6 +376,47 @@ export default function EditProfileScreen() {
             placeholderTextColor={colors.textSecondary}
             accessibilityLabel="Name"
           />
+        </View>
+
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.genderRow}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Username</Text>
+            {usernameLockedUntil && <Lock size={15} color={colors.textSecondary} accessibilityLabel="Locked for now" />}
+          </View>
+          <View
+            style={[
+              styles.input,
+              styles.handle,
+              inputColors(colors),
+              usernameError && { borderColor: colors.error, borderWidth: 1.5 },
+              usernameLockedUntil && styles.handleLocked,
+            ]}
+          >
+            <Text style={[styles.handleAt, { color: colors.textSecondary }]}>@</Text>
+            <TextInput
+              style={[styles.handleInput, { color: colors.text }]}
+              value={username}
+              onChangeText={(text) => {
+                setUsername(usernameInput(text));
+                setUsernameError(undefined);
+              }}
+              editable={!usernameLockedUntil}
+              maxLength={USERNAME_MAX}
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              placeholder="username"
+              placeholderTextColor={colors.textSecondary}
+              accessibilityLabel="Username"
+              accessibilityHint={usernameError}
+            />
+          </View>
+          <Text style={[styles.handleHint, { color: usernameError ? colors.error : colors.textSecondary }]}>
+            {usernameError ??
+              (usernameLockedUntil
+                ? `You can change it again on ${formatChangeDate(usernameLockedUntil)}.`
+                : `${USERNAME_RULES} You can change it once every 30 days.`)}
+          </Text>
         </View>
 
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -618,6 +693,11 @@ const styles = StyleSheet.create({
   genderText: {
     ...font('bold', 16),
   },
+  handle: { flexDirection: 'row', alignItems: 'center' },
+  handleLocked: { opacity: 0.6 },
+  handleAt: { ...font('bold', 15), marginRight: 2 },
+  handleInput: { ...font('semibold', 15), flex: 1, minWidth: 0, height: '100%', padding: 0 },
+  handleHint: { ...font('medium', 12, 17), marginTop: -4 },
   input: {
     ...font('semibold', 15),
     height: 48,

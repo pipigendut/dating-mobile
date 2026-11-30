@@ -28,6 +28,10 @@ export interface UserData {
   id?: string;
   entityId?: string;
   email?: string;
+  /** Shown to its owner only: organizers invite by it. */
+  username?: string;
+  /** When the username can be changed again; absent when it can be now. */
+  usernameNextChangeAt?: string;
   fullName?: string;
   dateOfBirth?: string;
   age?: number;

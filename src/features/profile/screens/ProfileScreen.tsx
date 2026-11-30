@@ -21,6 +21,7 @@ import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal'
 import VerifyAccountModal from '../components/VerifyAccountModal';
 import RedeemCodeModal from '../components/RedeemCodeModal';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
+import UsernameChip from '../components/UsernameChip';
 
 export default function ProfileScreen() {
   const navigation = useNavigation<any>();
@@ -144,7 +145,8 @@ export default function ProfileScreen() {
                 </Text>
                 {isVerified && <BadgeCheck size={24} color={glass.content} fill={VERIFIED_BLUE} />}
               </View>
-              <Text style={styles.heroHint}>This is how others see your card.</Text>
+              {!!userData.username && <UsernameChip username={userData.username} />}
+              <Text style={styles.heroHint}>Others see your card without your username.</Text>
             </View>
             <View style={styles.heroActions}>
               <TouchableOpacity
