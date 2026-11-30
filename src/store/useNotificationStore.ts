@@ -20,6 +20,8 @@ interface NotificationState {
 
   setPushEnabled: (enabled: boolean) => void;
   setSetting: (settingId: string, value: boolean) => Promise<void>;
+  /** Turns on every kind of notification the server offers (Allow on Discover's prompt). */
+  enableAllKinds: () => Promise<void>;
   /** Load settings from backend and sync with local stash if needed */
   initialize: () => Promise<void>;
   /** Helper to check if a specific type is enabled */
@@ -49,6 +51,12 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     } catch (e) {
       console.error('[NotificationStore] Failed to sync setting to backend:', e);
     }
+  },
+
+  enableAllKinds: async () => {
+    await get().initialize();
+    const off = get().settings.filter((s) => s.is_enable && !s.is_user_enable);
+    await Promise.all(off.map((s) => get().setSetting(s.id, true)));
   },
 
   initialize: async () => {

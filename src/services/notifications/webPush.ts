@@ -41,6 +41,19 @@ const browserCanPush = () =>
 export const webPushAvailable = configured && browserCanPush();
 
 /**
+ * Why this browser gets no push: the build has no web push set up, an iPhone
+ * only gets it in the app added to the Home Screen, or the browser has none.
+ */
+export type PushUnavailable = 'not_configured' | 'needs_home_screen' | 'browser';
+
+export function webPushUnavailable(): PushUnavailable | null {
+  if (!configured) return 'not_configured';
+  if (typeof window === 'undefined') return 'browser';
+  if (isIOS() && !installed()) return 'needs_home_screen';
+  return browserCanPush() ? null : 'browser';
+}
+
+/**
  * This browser's push token, once the user allowed notifications. Undefined
  * when the app's service worker is not running (development builds have none).
  */

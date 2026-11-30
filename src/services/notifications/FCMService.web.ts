@@ -1,10 +1,13 @@
 import { deviceApi } from '../api/device';
 import type { PushPermission } from './FCMService';
-import { webPushAvailable, webPushToken } from './webPush';
+import { webPushAvailable, webPushToken, webPushUnavailable, type PushUnavailable } from './webPush';
 
 // Push through Firebase Cloud Messaging's web push; the service worker
 // (public/sw.js) shows the notifications.
 export const pushSupported = webPushAvailable;
+
+/** Why this browser gets no push, or null when it does. */
+export const pushUnavailable: PushUnavailable | null = webPushUnavailable();
 
 /** Browsers only let a tap ask for permission, so the app never asks on its own. */
 export const asksOnLaunch = false;

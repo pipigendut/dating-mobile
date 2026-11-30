@@ -34,6 +34,7 @@ import { asksOnLaunch, FCMService } from '../../../services/notifications/FCMSer
 import { useHideTabBar, useTabBarSpace } from '../../../app/navigation/FloatingTabBar';
 import { CARD_MARGIN, CARD_TOP } from '../deck/SwipeDeck';
 import { LocationGate } from '../components/LocationGate';
+import { PushPrompt } from '../components/PushPrompt';
 import { DEFAULT_FILTERS } from '../filters';
 import { useLocationGate } from '../hooks/useLocationGate';
 
@@ -238,62 +239,65 @@ export default function HomeScreen() {
     const activeBg = onPhoto ? glass.content : colors.text;
     const activeText = onPhoto ? '#17181C' : colors.background;
     return (
-      <View style={styles.header}>
-        <GlassButton
-          size={HEADER_CONTROL}
-          style={control}
-          hitSlop={2}
-          onPress={() => setIsFilterOpen(true)}
-          accessibilityLabel="Filters"
-        >
-          <SlidersHorizontal size={19} color={content} strokeWidth={2.2} />
-        </GlassButton>
+      <View>
+        <View style={styles.header}>
+          <GlassButton
+            size={HEADER_CONTROL}
+            style={control}
+            hitSlop={2}
+            onPress={() => setIsFilterOpen(true)}
+            accessibilityLabel="Filters"
+          >
+            <SlidersHorizontal size={19} color={content} strokeWidth={2.2} />
+          </GlassButton>
 
-        <View
-          style={[styles.tabTrack, onPhoto ? styles.tabTrackGlass : control]}
-          accessibilityRole="tablist"
-          accessibilityLabel="Who to see"
-          onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-        >
-          {tabWidth > 0 && (
-            <Animated.View
-              style={[
-                styles.tabIndicator,
-                { width: tabWidth, backgroundColor: activeBg, transform: [{ translateX: indicatorTranslateX }] },
-              ]}
-            />
-          )}
-          {TABS.map((tab, index) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <TouchableOpacity
-                key={tab.key}
-                style={styles.tabButton}
-                onPress={() => handleTabPress(tab.key, index)}
-                activeOpacity={0.8}
-                hitSlop={{ top: 4, bottom: 4 }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isActive }}
-                accessibilityLabel={tab.label}
-              >
-                <Text
-                  style={[styles.tabLabel, isActive ? styles.tabLabelActive : null, { color: isActive ? activeText : inactive }]}
-                  numberOfLines={1}
+          <View
+            style={[styles.tabTrack, onPhoto ? styles.tabTrackGlass : control]}
+            accessibilityRole="tablist"
+            accessibilityLabel="Who to see"
+            onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+          >
+            {tabWidth > 0 && (
+              <Animated.View
+                style={[
+                  styles.tabIndicator,
+                  { width: tabWidth, backgroundColor: activeBg, transform: [{ translateX: indicatorTranslateX }] },
+                ]}
+              />
+            )}
+            {TABS.map((tab, index) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <TouchableOpacity
+                  key={tab.key}
+                  style={styles.tabButton}
+                  onPress={() => handleTabPress(tab.key, index)}
+                  activeOpacity={0.8}
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isActive }}
+                  accessibilityLabel={tab.label}
                 >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+                  <Text
+                    style={[styles.tabLabel, isActive ? styles.tabLabelActive : null, { color: isActive ? activeText : inactive }]}
+                    numberOfLines={1}
+                  >
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-        <BoostButton
-          isActive={isBoostActive}
-          isChecking={isCheckingBoost}
-          size={HEADER_CONTROL}
-          tone={onPhoto ? 'glass' : 'surface'}
-          onPress={handleBoostPress}
-        />
+          <BoostButton
+            isActive={isBoostActive}
+            isChecking={isCheckingBoost}
+            size={HEADER_CONTROL}
+            tone={onPhoto ? 'glass' : 'surface'}
+            onPress={handleBoostPress}
+          />
+        </View>
+        <PushPrompt onPhoto={onPhoto} />
       </View>
     );
   };

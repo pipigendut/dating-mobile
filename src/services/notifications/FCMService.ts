@@ -19,6 +19,9 @@ const messagingInstance = getMessaging();
 
 export const pushSupported = true;
 
+/** Why push is not available here; the apps always have it. */
+export const pushUnavailable: 'not_configured' | 'needs_home_screen' | 'browser' | null = null;
+
 /** The app may ask for permission on its own (the web only asks from a tap). */
 export const asksOnLaunch = true;
 
