@@ -43,7 +43,13 @@ export default function EventCard({
           <Image source={{ uri: event.cover_url }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
           <LinearGradient colors={SHADE_TOP} style={styles.shadeTop} pointerEvents="none" />
           <LinearGradient colors={SHADE_BOTTOM} locations={[0, 0.32, 1]} style={styles.shadeBottom} pointerEvents="none" />
-          <StatusPill label={status} color={glass.content} dotColor={theme.primary} style={[styles.glassPill, styles.coverPill]} />
+          <StatusPill
+            label={status}
+            color={glass.content}
+            dotColor={theme.primary}
+            live={event.status === 'ongoing'}
+            style={[styles.glassPill, styles.coverPill]}
+          />
           <Text style={[titleStyle, styles.coverTitle]} numberOfLines={2}>
             {event.title}
           </Text>
@@ -53,6 +59,7 @@ export default function EventCard({
           <StatusPill
             label={status}
             color={theme.onPrimary}
+            live={event.status === 'ongoing'}
             style={[styles.smallPill, styles.outlinePill, { borderColor: theme.onPrimaryBorder }]}
           />
           <Text style={[titleStyle, { color: theme.onPrimary }]} numberOfLines={2}>

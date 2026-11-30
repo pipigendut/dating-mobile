@@ -60,7 +60,12 @@ export default function EventInfoScreen() {
 
       <View style={[styles.cards, !event.cover_url && styles.cardsTop]}>
         <View style={[styles.card, styles.statusCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <StatusPill label={STATUS_LABEL[event.status]} color={theme.onPrimary} style={{ backgroundColor: theme.primary }} />
+          <StatusPill
+            label={STATUS_LABEL[event.status]}
+            color={theme.onPrimary}
+            live={event.status === 'ongoing'}
+            style={{ backgroundColor: theme.primary }}
+          />
           {row(<Calendar {...iconProps} />, formatEventRange(event.starts_at, event.ends_at))}
           {!!event.location && row(<MapPin {...iconProps} />, event.location)}
           {event.my_role === 'organizer' && row(<Users {...iconProps} />, `${event.participant_count} of ${event.quota} places taken`)}

@@ -54,6 +54,7 @@ function EventHeader() {
       <StatusPill
         label={STATUS_LABEL[event.status]}
         color={theme.onPrimary}
+        live={event.status === 'ongoing'}
         style={[styles.headerStatus, { borderColor: theme.onPrimaryBorder }]}
       />
     </View>
