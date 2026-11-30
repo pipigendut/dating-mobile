@@ -271,8 +271,33 @@ export default function SharedSwipeDeck({
             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
               {deck.error ? 'Check your connection and try again.' : emptySubtitle}
             </Text>
+            {/* The last card was passed: the buttons under the cards are gone
+                with it, so its rewind is offered here. */}
+            {lastWasPass && (
+              <TouchableOpacity
+                style={[styles.emptyRewind, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                onPress={handleRewind}
+                disabled={rewinding}
+                accessibilityRole="button"
+                accessibilityLabel={canRewind ? 'Rewind last pass' : 'Rewind last pass (Premium)'}
+                accessibilityState={{ busy: rewinding }}
+              >
+                {rewinding ? (
+                  <ActivityIndicator size="small" color={colors.text} />
+                ) : (
+                  <>
+                    {canRewind ? (
+                      <RotateCcw size={18} color={darkColors.amber} strokeWidth={2.6} />
+                    ) : (
+                      <Lock size={16} color={colors.textSecondary} strokeWidth={2.6} />
+                    )}
+                    <Text style={[styles.emptyRewindText, { color: colors.text }]}>Rewind last pass</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
-              style={[styles.refreshButton, { backgroundColor: colors.primary }]}
+              style={[styles.refreshButton, { backgroundColor: colors.primary }, lastWasPass && styles.refreshAfterRewind]}
               onPress={handleRefresh}
               accessibilityRole="button"
             >
@@ -480,6 +505,23 @@ const styles = StyleSheet.create({
   emptySubtitle: {
     ...font('regular', 16, 22),
     textAlign: 'center',
+  },
+  emptyRewind: {
+    marginTop: 20,
+    minHeight: 48,
+    paddingHorizontal: 22,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  emptyRewindText: {
+    ...font('extrabold', 15),
+  },
+  refreshAfterRewind: {
+    marginTop: 10,
   },
   refreshButton: {
     marginTop: 20,
