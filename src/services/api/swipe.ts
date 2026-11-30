@@ -25,13 +25,21 @@ export interface SwipeFilter {
   swiper_entity_id: string; // REQUIRED: The entity (user or group) that is swiping
 }
 
-export interface IncomingLikeResponse {
-  entity: EntityResponse;
+interface IncomingLikeBase {
   is_crush: boolean;
   is_boosted: boolean;
   swipe_time: string;
   target_entity_id: string; // the entity (user or group) this like was sent to
 }
+
+/**
+ * A like you received. Without the see_likes plan feature it is locked: the
+ * server leaves out who sent it, and blurred_photos (tiny JPEG data URLs, one
+ * per person) stand in.
+ */
+export type IncomingLikeResponse =
+  | (IncomingLikeBase & { locked: false; entity: EntityResponse })
+  | (IncomingLikeBase & { locked: true; blurred_photos: string[] });
 
 export interface SentLikeResponse {
   entity: EntityResponse;
@@ -44,6 +52,7 @@ export interface SentLikeResponse {
 
 export interface LikesSummaryResponse {
   count: number;
+  /** The latest liker's photo, blurred by the server (a tiny JPEG data URL), or "". */
   last_photo: string;
 }
 
