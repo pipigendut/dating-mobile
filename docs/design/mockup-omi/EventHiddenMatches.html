@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Matches revealed at the end · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+body { background: #1A1B1F; }
+.cap { margin: 0 0 10px; height: 20px; font-size: 14px; line-height: 20px; font-weight: 700; color: #FFFFFF; }
+.ev { background: var(--ev-bg); color: var(--ev-text); --ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-line-strong:rgba(255,255,255,0.35); --ev-primary:#F59E0B; --ev-primary-soft:rgba(245,158,11,0.16); --ev-on-primary:#111827; }
+.ev .label { color: var(--ev-text-2); }
+.ev-card { background: var(--ev-surface); border: 1px solid var(--ev-line); border-radius: 22px; }
+.status { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 12px; font-weight: 800; box-sizing: border-box; white-space: nowrap; }
+.status i { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+.top { background: var(--ev-primary); color: var(--ev-on-primary); padding: 18px 16px 16px; border-radius: 0 0 28px 28px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.top h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 800; }
+.ev-nav { position: absolute; left: 12px; right: 12px; bottom: 16px; height: 68px; box-sizing: border-box; border-radius: 26px; background: var(--ev-surface); border: 1px solid var(--ev-line); display: flex; justify-content: space-around; align-items: center; padding: 0 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.ev-nav a { width: 72px; height: 52px; border-radius: 16px; display: flex; flex-direction: column; gap: 3px; align-items: center; justify-content: center; color: var(--ev-text-2); font-size: 11px; font-weight: 700; }
+.ev-nav a[aria-current="page"] { background: var(--ev-primary-soft); color: var(--ev-primary); }
+.fill { height: 52px; border-radius: 999px; border: 0; background: var(--ev-primary); color: var(--ev-on-primary); font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; }
+.out { height: 52px; border-radius: 999px; border: 1.5px solid var(--ev-primary); background: transparent; color: var(--ev-primary); font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; }
+.note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ev-text-2); }
+.new { box-shadow: 0 0 0 2px #EF4444; }
+.av { width: 44px; height: 44px; border-radius: 999px; flex-shrink: 0; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--ev-line); }
+.row:first-child { border-top: 0; }
+.row .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.row b { font-size: 15px; font-weight: 800; }
+.row span { font-size: 13px; font-weight: 600; color: var(--ev-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.time { font-size: 12px; font-weight: 700; color: var(--ev-text-2); }
+.pair { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-top: 1px solid var(--ev-line); }
+.pair:first-child { border-top: 0; }
+.pair .p { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-size: 14px; font-weight: 800; }
+.pair .p i { width: 30px; height: 30px; border-radius: 999px; flex-shrink: 0; }
+.field { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 999px; background: var(--ev-bg); border: 1px solid var(--ev-line); font-size: 14px; font-weight: 600; color: var(--ev-text-2); }
+.stat { flex: 1; padding: 12px; border-radius: 16px; background: var(--ev-bg); display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-size: 22px; font-weight: 800; }
+.stat span { font-size: 12px; font-weight: 700; color: var(--ev-text-2); }
+</style>
+</head>
+<body>
+<!-- Event mode: chat without a match; likes and matches stay hidden until the event ends; organizers see every match. -->
+<div class="frames">
+
+  <!-- 1. Someone's profile while the event runs -->
+  <figure>
+    <figcaption class="cap">During: someone's profile</figcaption>
+    <div class="screen ev">
+      <div class="photo" style="height: 470px; background: #B9C2C9">
+        <div class="shade-top"></div>
+        <div class="shade-bottom" style="height: 55%"></div>
+        <span class="glass round" style="position: absolute; top: 14px; left: 14px; width: 44px; height: 44px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span>
+        <div style="position: absolute; left: 16px; bottom: 20px; font-size: 32px; font-weight: 800; color: #FFFFFF">Dimas <span style="font-weight: 600">29</span></div>
+      </div>
+      <div style="padding: 14px 12px; display: flex; flex-direction: column; gap: 10px">
+        <div class="new" style="display: flex; gap: 10px; border-radius: 999px">
+          <button type="button" class="out"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Liked</button>
+          <button type="button" class="fill"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Message</button>
+        </div>
+        <p class="note" style="text-align: center">Likes stay private. Matches are revealed when the event ends.</p>
+        <section class="ev-card" style="padding: 16px"><h2 class="label">About me</h2><p style="margin: 8px 0 0; font-size: 15px; line-height: 22px">Sax player on weekends, coffee snob on weekdays.</p></section>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2. Matches tab while the event runs: empty -->
+  <figure>
+    <figcaption class="cap">During: Matches tab</figcaption>
+    <div class="screen ev">
+      <header class="top"><h1>Jakarta Jazz Night</h1><span class="status" style="border: 1.5px solid rgba(17,24,39,0.6)"><i></i>Happening now</span></header>
+      <div style="padding: 120px 28px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+        <span class="round new" style="width: 72px; height: 72px; background: var(--ev-primary-soft)"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800">Matches are a surprise</h2>
+        <p class="note" style="font-size: 15px; line-height: 22px">They're revealed when the event ends. Keep liking the people you'd like to meet.</p>
+      </div>
+      <nav aria-label="Event" class="ev-nav">
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/></svg>Participants</a>
+        <a aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Matches</a>
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Chats</a>
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Info</a>
+      </nav>
+    </div>
+  </figure>
+
+  <!-- 3. Chats tab while the event runs: anyone you messaged -->
+  <figure>
+    <figcaption class="cap">During: Chats, no match needed</figcaption>
+    <div class="screen ev">
+      <header class="top"><h1>Jakarta Jazz Night</h1><span class="status" style="border: 1.5px solid rgba(17,24,39,0.6)"><i></i>Happening now</span></header>
+      <h2 class="title" style="padding: 18px 16px 12px; font-size: 24px; line-height: 30px">Chats</h2>
+      <div class="ev-card new" style="margin: 0 10px">
+        <div class="row"><i class="av" style="background:#B9C2C9"></i><div class="t"><b>Dimas</b><span>See you at the bar after the set?</span></div><span class="time">2m</span></div>
+        <div class="row"><i class="av" style="background:#C7B9C4"></i><div class="t"><b>Sari</b><span>You: Haha same, the drummer was 🔥</span></div><span class="time">18m</span></div>
+        <div class="row"><i class="av" style="background:#BFC8BB"></i><div class="t"><b>Raka</b><span>Hi! Loved your comment</span></div><span class="time">40m</span></div>
+      </div>
+      <p class="note" style="padding: 12px 20px">Message anyone taking part. Chats close when the event ends, except with your matches.</p>
+      <nav aria-label="Event" class="ev-nav">
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/></svg>Participants</a>
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Matches</a>
+        <a aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Chats</a>
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Info</a>
+      </nav>
+    </div>
+  </figure>
+
+  <!-- 4. After the event: matches revealed, their chats stay open -->
+  <figure>
+    <figcaption class="cap">After: matches revealed</figcaption>
+    <div class="screen ev">
+      <div class="toast new" style="position: absolute; left: 12px; right: 12px; top: 10px; z-index: 3; padding: 14px 16px; border-radius: 18px; background: #FFFFFF; color: #111827; font-size: 14px; font-weight: 700; box-shadow: 0 12px 32px rgba(0,0,0,0.3)">🎉 You have 2 matches from Jakarta Jazz Night</div>
+      <header class="top" style="padding-top: 74px"><h1>Jakarta Jazz Night</h1><span class="status" style="border: 1.5px solid rgba(17,24,39,0.6)"><i></i>Ended</span></header>
+      <h2 class="title" style="padding: 18px 16px 12px; font-size: 24px; line-height: 30px">Your matches (2)</h2>
+      <div class="ev-card" style="margin: 0 10px">
+        <div class="row"><i class="av" style="background:#B9C2C9"></i><div class="t"><b>Dimas, 29</b><span>See you at the bar after the set?</span></div><span class="status" style="background: var(--ev-primary); color: var(--ev-on-primary)">Chat</span></div>
+        <div class="row"><i class="av" style="background:#BFC8BB"></i><div class="t"><b>Raka, 31</b><span>Say hi: your chat is open</span></div><span class="status" style="background: var(--ev-primary); color: var(--ev-on-primary)">Chat</span></div>
+      </div>
+      <p class="note" style="padding: 12px 20px">Chats with your matches stay open. Other chats from the event are read-only now.</p>
+      <nav aria-label="Event" class="ev-nav">
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/></svg>Participants</a>
+        <a aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Matches</a>
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Chats</a>
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Info</a>
+      </nav>
+    </div>
+  </figure>
+
+  <!-- 5. Organizers: every match, in Manage -->
+  <figure>
+    <figcaption class="cap">Organizers: Manage → Matches</figcaption>
+    <div class="screen ev">
+      <header class="top"><h1>Manage</h1><span class="status" style="border: 1.5px solid rgba(17,24,39,0.6)"><i></i>Happening now</span></header>
+      <div style="padding: 12px 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="ev-card new" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <h2 class="label">Matches</h2>
+          <div style="display: flex; gap: 8px">
+            <div class="stat"><b>18</b><span>matches</span></div>
+            <div class="stat"><b>21</b><span>of 30 have one</span></div>
+          </div>
+          <div class="field"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Search a name</div>
+          <div>
+            <div class="pair"><span class="p"><i style="background:#CDBFB2"></i>Ayu</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#F59E0B"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><span class="p" style="justify-content: flex-end">Dimas<i style="background:#B9C2C9"></i></span><span class="time" style="width: 42px; text-align: right">20:41</span></div>
+            <div class="pair"><span class="p"><i style="background:#C7B9C4"></i>Sari</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#F59E0B"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><span class="p" style="justify-content: flex-end">Raka<i style="background:#BFC8BB"></i></span><span class="time" style="width: 42px; text-align: right">21:05</span></div>
+            <div class="pair"><span class="p"><i style="background:#D8CFC6"></i>Nadia</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#F59E0B"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><span class="p" style="justify-content: flex-end">Bima<i style="background:#CDBFB2"></i></span><span class="time" style="width: 42px; text-align: right">21:12</span></div>
+          </div>
+          <button type="button" style="height: 40px; border: 0; background: transparent; color: var(--ev-text); font-size: 14px; font-weight: 800; text-decoration: underline">Show all 18</button>
+          <p class="note">Only organizers see this. Participants find out when the event ends.</p>
+        </section>
+      </div>
+      <nav aria-label="Event" class="ev-nav">
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/></svg>Participants</a>
+        <a><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Info</a>
+        <a aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Manage</a>
+      </nav>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

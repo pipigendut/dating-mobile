@@ -173,7 +173,38 @@ export interface EventProfile {
   entity_id: string;
   profile: PublicProfile;
   liked_by_me: boolean;
+  /** Your chat with them, if you have one. */
+  conversation_id?: string;
+  /** You matched: only once the event has ended (matches are a surprise until then). */
   match?: EventMatch;
+}
+
+/** One of your chats in an event: with anyone taking part, no match needed. */
+export interface EventChat {
+  conversation_id: string;
+  person: EventPersonCard;
+  last_message?: string;
+  last_message_at?: string;
+  /** You matched (only once the event has ended). */
+  matched: boolean;
+  /** You can write: the event runs, or it ended and you matched. */
+  open: boolean;
+}
+
+/** A match, for the organizers. */
+export interface EventMatchPair {
+  match_id: string;
+  matched_at: string;
+  a: EventPersonCard;
+  b: EventPersonCard;
+}
+
+export interface EventMatchPairPage extends Page<EventMatchPair> {
+  /** Matches in the whole event. */
+  matches: number;
+  /** Participants with at least one match. */
+  with_match: number;
+  participants: number;
 }
 
 export interface EventComment {
@@ -248,10 +279,15 @@ export const eventInsideApi = {
     (await apiClient.get<Page<EventParticipant>>(`${E(id)}/participants`, { params: { page, page_size: PARTICIPANTS_PAGE } })).data,
   profile: async (id: string, entityId: string) =>
     (await apiClient.get<EventProfile>(`${E(id)}/participants/${entityId}`)).data,
-  like: async (id: string, entityId: string) =>
-    (await apiClient.post<{ matched: boolean; conversation_id?: string }>(`${E(id)}/participants/${entityId}/like`)).data,
+  /** The answer never says whether it made a match: that is revealed when the event ends. */
+  like: (id: string, entityId: string) => apiClient.post(`${E(id)}/participants/${entityId}/like`),
   unlike: (id: string, entityId: string) => apiClient.delete(`${E(id)}/participants/${entityId}/like`),
+  /** Empty until the event ends. */
   matches: async (id: string) => (await apiClient.get<EventMatch[]>(`${E(id)}/matches`)).data,
+  chats: async (id: string) => (await apiClient.get<EventChat[]>(`${E(id)}/chats`)).data,
+  /** Your chat with a participant, started if needed. */
+  openChat: async (id: string, entityId: string) =>
+    (await apiClient.post<{ conversation_id: string }>(`${E(id)}/participants/${entityId}/chat`)).data,
   comments: async (id: string, entityId: string) =>
     (await apiClient.get<Page<EventComment>>(`${E(id)}/participants/${entityId}/comments`, { params: { page_size: 100 } })).data,
   addComment: async (id: string, entityId: string, body: string, parentId?: string) =>
@@ -280,6 +316,9 @@ export const eventInsideApi = {
   removeParticipant: (id: string, entityId: string) => apiClient.delete(`${E(id)}/participants/${entityId}`),
   start: (id: string) => apiClient.post(`${E(id)}/start`),
   end: (id: string) => apiClient.post(`${E(id)}/end`),
+  /** Every match in the event, with totals; q matches either name. */
+  matchPairs: async (id: string, q: string, page = 1) =>
+    (await apiClient.get<EventMatchPairPage>(`${E(id)}/match-pairs`, { params: { q: q || undefined, page, page_size: 30 } })).data,
 };
 
 export const insideKeys = {
@@ -287,6 +326,8 @@ export const insideKeys = {
   profile: (id: string, entityId: string) => ['events', 'detail', id, 'profile', entityId] as const,
   comments: (id: string, entityId: string) => ['events', 'detail', id, 'comments', entityId] as const,
   matches: (id: string) => ['events', 'detail', id, 'matches'] as const,
+  chats: (id: string) => ['events', 'detail', id, 'chats'] as const,
+  matchPairs: (id: string, q: string) => ['events', 'detail', id, 'match-pairs', q] as const,
   results: (id: string) => ['events', 'detail', id, 'results'] as const,
   invites: (id: string) => ['events', 'detail', id, 'invites'] as const,
   shareLink: (id: string) => ['events', 'detail', id, 'share-link'] as const,
@@ -322,6 +363,18 @@ export const useEventComments = (id: string, entityId: string) =>
   useQuery({ queryKey: insideKeys.comments(id, entityId), queryFn: () => eventInsideApi.comments(id, entityId) });
 export const useEventMatches = (id: string, enabled = true) =>
   useQuery({ queryKey: insideKeys.matches(id), queryFn: () => eventInsideApi.matches(id), enabled });
+export const useEventChats = (id: string) =>
+  useQuery({ queryKey: insideKeys.chats(id), queryFn: () => eventInsideApi.chats(id) });
+/** The event's matches for organizers, page by page. */
+export function useMatchPairs(id: string, q: string, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: insideKeys.matchPairs(id, q),
+    queryFn: ({ pageParam }) => eventInsideApi.matchPairs(id, q, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf,
+    enabled,
+  });
+}
 export const useEventResults = (id: string, enabled: boolean) =>
   useQuery({ queryKey: insideKeys.results(id), queryFn: () => eventInsideApi.results(id), enabled });
 export const useOrganizerInvites = (id: string, enabled: boolean) =>

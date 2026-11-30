@@ -14,7 +14,7 @@ export type NotificationType =
   // Events: an invitation, a match, a comment, the results, a chat message;
   // a request to join (to organizers), and its answer (to the requester).
   | 'event_invite'
-  | 'event_match'
+  | 'event_matches'
   | 'event_comment'
   | 'event_results'
   | 'event_message'
@@ -75,7 +75,7 @@ export function openNotification(data: NotificationData, navigation: any) {
       navigation.navigate('Events');
       break;
 
-    case 'event_match':
+    case 'event_matches':
     case 'event_comment':
     case 'event_results':
     case 'event_message':
@@ -116,7 +116,7 @@ export function pushTitle(type: NotificationType): string {
     case 'verification_result': return 'Verification update';
     case 'report_reviewed': return 'We reviewed your report';
     case 'event_invite': return "You're invited to an event";
-    case 'event_match': return "It's a match!";
+    case 'event_matches': return 'Your matches are in';
     case 'event_comment': return 'New comment';
     case 'event_results': return 'The ranking is out';
     case 'event_message': return 'New message';
@@ -136,7 +136,7 @@ export function pushBody(type: NotificationType): string {
     case 'verification_result': return 'Your face verification was reviewed. Tap to see the result.';
     case 'report_reviewed': return 'Thanks for helping keep Swipee safe.';
     case 'event_invite': return 'Open Swipee to see the event.';
-    case 'event_match':
+    case 'event_matches':
     case 'event_comment':
     case 'event_results':
     case 'event_message':

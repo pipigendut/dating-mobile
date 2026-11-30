@@ -8,7 +8,7 @@ import { BadgeCheck, ChevronLeft, Image as ImageIcon, Lock, Send } from 'lucide-
 import { useWebSocket } from '../../../app/providers/WebSocketProvider';
 import type { Message } from '../../../services/api/chat';
 import type { Gif } from '../../../services/api/gif/types';
-import { useEventMatches } from '../../../services/api/event';
+import { useEventChats } from '../../../services/api/event';
 import { uploadMedia } from '../../../services/mediaUpload';
 import { compressImage } from '../../../shared/utils/imageCompressor';
 import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
@@ -24,9 +24,10 @@ import { showAlert } from '../../../shared/alert/showAlert';
 const EMPTY: Message[] = [];
 
 /**
- * A chat with an event match, in the event's colors. Messages go through the
- * same socket and store as the app's chats; the server refuses new ones once
- * the event is not running (read-only then).
+ * A chat with someone at the event (no match needed), in the event's colors.
+ * Messages go through the same socket and store as the app's chats. It is
+ * open while the event runs; after it ends only a match's chat stays open,
+ * the others are read-only.
  */
 export default function EventChatScreen() {
   const { event, theme } = useEventContext();
@@ -35,12 +36,13 @@ export default function EventChatScreen() {
   const insets = useSafeAreaInsets();
   const params = route.params as { conversationId: string; name?: string; photo?: string; verified?: boolean };
   const { conversationId } = params;
-  // Opened from a notification, only the chat is known: find who it is with.
-  const { data: matches } = useEventMatches(event.id, !params.name);
-  const match = matches?.find((m) => m.conversation_id === conversationId);
-  const name = params.name ?? match?.person.name ?? '';
-  const photo = params.photo ?? match?.person.photo_url;
-  const verified = params.verified ?? !!match?.person.is_verified;
+  // Who it is with (opened from a notification, only the chat is known) and
+  // whether it is still open.
+  const { data: chats } = useEventChats(event.id);
+  const chat = chats?.find((c) => c.conversation_id === conversationId);
+  const name = params.name ?? chat?.person.name ?? '';
+  const photo = params.photo ?? chat?.person.photo_url;
+  const verified = params.verified ?? !!chat?.person.is_verified;
   const myId = useUserStore((s) => s.userData.id);
   const messages = useChatStore((s) => s.messages[conversationId] ?? EMPTY);
   const { fetchMessages, setActiveConversationId, refreshMessageMedia, isLoading } = useChatStore();
@@ -49,7 +51,7 @@ export default function EventChatScreen() {
   const [showGifs, setShowGifs] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const lastRefresh = useRef(0);
-  const open = event.status === 'ongoing' && event.my_role === 'participant';
+  const open = event.my_role === 'participant' && (event.status === 'ongoing' || !!chat?.open);
 
   useEffect(() => {
     fetchMessages(conversationId);

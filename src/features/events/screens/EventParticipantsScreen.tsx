@@ -3,17 +3,56 @@ import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity,
 import { RefreshControl } from '../../../shared/components/RefreshControl';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BadgeCheck, Heart } from 'lucide-react-native';
+import { BadgeCheck, ChevronRight, Heart } from 'lucide-react-native';
 
 import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
-import { EventParticipant, useEventParticipants } from '../../../services/api/event';
+import { EventParticipant, useEventComments, useEventParticipants } from '../../../services/api/event';
+import { useUserStore } from '../../../store/useUserStore';
+import PersonAvatar from '../components/PersonAvatar';
 import { useEventTabBarSpace } from '../components/EventTabBar';
 import { useEventContext } from '../EventThemeContext';
 
 const GUTTER = 10;
 const SHADE = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)'] as const;
 
-/** Everyone taking part (not you, not the organizers), as a grid of photos. */
+/**
+ * The participant's own profile in the event, above the grid: the way to read
+ * and reply to the comments others leave on it.
+ */
+function MyProfileCard() {
+  const { event, theme } = useEventContext();
+  const navigation = useNavigation<any>();
+  const me = useUserStore((s) => s.userData);
+  const entityId = me.entityId ?? '';
+  const { data } = useEventComments(event.id, entityId);
+  const count = (data?.items ?? []).reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0);
+  const photo = me.photos?.find((p) => p.isMain)?.url ?? me.photos?.[0]?.url;
+
+  return (
+    <TouchableOpacity
+      style={[styles.mine, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      onPress={() => navigation.navigate('EventProfile', { entityId })}
+      accessibilityRole="button"
+      accessibilityLabel={`Your profile, ${count} ${count === 1 ? 'comment' : 'comments'}`}
+    >
+      <View style={[styles.mineAvatar, { borderColor: theme.primary }]}>
+        <PersonAvatar name={me.fullName ?? ''} uri={photo} size={44} />
+      </View>
+      <View style={styles.mineText}>
+        <Text style={[styles.mineTitle, { color: theme.text }]}>Your profile</Text>
+        <Text style={[styles.mineNote, { color: theme.textSecondary }]}>See and reply to comments</Text>
+      </View>
+      {count > 0 && (
+        <View style={[styles.count, { backgroundColor: theme.primary }]}>
+          <Text style={[styles.countText, { color: theme.onPrimary }]}>{count}</Text>
+        </View>
+      )}
+      <ChevronRight size={20} color={theme.text} strokeWidth={2.4} />
+    </TouchableOpacity>
+  );
+}
+
+/** Everyone taking part (not you, not the organizers), as a grid of photos; your own profile above it. */
 export default function EventParticipantsScreen() {
   const { event, theme } = useEventContext();
   const navigation = useNavigation<any>();
@@ -76,6 +115,7 @@ export default function EventParticipantsScreen() {
           {event.status === 'published' && (
             <Text style={[styles.note, { color: theme.textSecondary }]}>Likes open when the event starts</Text>
           )}
+          {event.my_role === 'participant' && <MyProfileCard />}
         </View>
       }
       ListEmptyComponent={<Text style={[styles.empty, { color: theme.textSecondary }]}>Nobody else has joined yet.</Text>}
@@ -111,4 +151,11 @@ const styles = StyleSheet.create({
   caption: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { ...font('extrabold', 16), color: glass.content, flexShrink: 1 },
   empty: { ...font('medium', 15), textAlign: 'center', marginTop: 40 },
+  mine: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, marginHorizontal: -6, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1 },
+  mineAvatar: { borderWidth: 2, borderRadius: 999, padding: 0 },
+  mineText: { flex: 1, minWidth: 0, gap: 2 },
+  mineTitle: { ...font('extrabold', 16) },
+  mineNote: { ...font('semibold', 13) },
+  count: { minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  countText: { ...font('extrabold', 12) },
 });

@@ -70,7 +70,7 @@ function channelForType(type: NotificationType): typeof CHANNEL_ID[keyof typeof 
     case 'report_reviewed':
       return CHANNEL_ID.ACCOUNT;
     case 'event_invite':
-    case 'event_match':
+    case 'event_matches':
     case 'event_comment':
     case 'event_results':
     case 'event_message':
@@ -92,7 +92,7 @@ const EMOJI_PREFIX: Record<NotificationType, string> = {
   verification_result: '',
   report_reviewed: '',
   event_invite: '🎉',
-  event_match: '💘',
+  event_matches: '💘',
   event_comment: '💬',
   event_results: '🏆',
   event_message: '💬',

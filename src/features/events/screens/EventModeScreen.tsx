@@ -29,16 +29,17 @@ import { eventTheme } from '../theme';
 import EventChatScreen from './EventChatScreen';
 import EventInfoScreen from './EventInfoScreen';
 import EventManageScreen from './EventManageScreen';
-import { eventMatchList } from './EventMatchesScreen';
+import { EventChatsTab, EventMatchesTab } from './EventMatchesScreen';
 import EventParticipantsScreen from './EventParticipantsScreen';
 import EventProfileScreen from './EventProfileScreen';
+import ManageInviteScreen from './ManageInviteScreen';
+import ManageMatchesScreen from './ManageMatchesScreen';
+import ManageParticipantsScreen from './ManageParticipantsScreen';
+import ManageRequestsScreen from './ManageRequestsScreen';
 import { showAlert } from '../../../shared/alert/showAlert';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
-
-const MatchesTab = eventMatchList(false);
-const ChatsTab = eventMatchList(true);
 
 function EventHeader() {
   const { event, theme } = useEventContext();
@@ -83,8 +84,8 @@ function EventTabs() {
         }}
       >
         <Tab.Screen name="EventParticipants" component={EventParticipantsScreen} options={{ title: 'Participants' }} />
-        {!organizer && <Tab.Screen name="EventMatches" component={MatchesTab} options={{ title: 'Matches' }} />}
-        {!organizer && <Tab.Screen name="EventChats" component={ChatsTab} options={{ title: 'Chats' }} />}
+        {!organizer && <Tab.Screen name="EventMatches" component={EventMatchesTab} options={{ title: 'Matches' }} />}
+        {!organizer && <Tab.Screen name="EventChats" component={EventChatsTab} options={{ title: 'Chats' }} />}
         {/* With a cover, Info opens on it instead of the bar. */}
         <Tab.Screen name="EventInfo" component={EventInfoScreen} options={{ title: 'Info', headerShown: !event.cover_url }} />
         {organizer && <Tab.Screen name="EventManage" component={EventManageScreen} options={{ title: 'Manage' }} />}
@@ -148,8 +149,9 @@ function VisitorView() {
     >
       <EventCard event={event} large />
       <View style={[styles.visitorCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        {/* How many have joined is for members: a visitor sees the size only. */}
         <Text style={[styles.visitorCount, { color: theme.textSecondary }]}>
-          {event.participant_count} / {event.quota} people
+          Quota {event.quota} {event.quota === 1 ? 'person' : 'people'}
         </Text>
         {!!event.description && <Text style={[styles.visitorText, { color: theme.text }]}>{event.description}</Text>}
       </View>
@@ -226,6 +228,11 @@ export default function EventModeScreen() {
           <Stack.Screen name="EventHome" component={EventTabs} />
           <Stack.Screen name="EventProfile" component={EventProfileScreen} />
           <Stack.Screen name="EventChat" component={EventChatScreen} />
+          {/* Organizers: the pages Manage's menu opens. */}
+          <Stack.Screen name="ManageRequests" component={ManageRequestsScreen} />
+          <Stack.Screen name="ManageInvite" component={ManageInviteScreen} />
+          <Stack.Screen name="ManageParticipants" component={ManageParticipantsScreen} />
+          <Stack.Screen name="ManageMatches" component={ManageMatchesScreen} />
         </Stack.Navigator>
       )}
     </EventProvider>

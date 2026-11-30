@@ -81,9 +81,9 @@ export default function EventInfoScreen() {
         {card(
           'How it works',
           <Text style={[styles.muted, { color: theme.textSecondary }]}>
-            While the event is on, like the people you would like to meet and leave comments on their profiles. When two
-            of you like each other, it is a match and you can chat here. When the event ends, the ranking of likes is
-            shown and everything becomes read-only.
+            While the event is on, like the people you would like to meet, comment on their profiles and message anyone
+            taking part. Likes stay private: when two of you like each other it is a match, revealed when the event
+            ends, along with the ranking of likes. Then chats with your matches stay open; the rest becomes read-only.
           </Text>
         )}
       </View>

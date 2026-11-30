@@ -21,7 +21,7 @@ const AGES: { label: string; min?: number; max?: number }[] = [
 /**
  * Pending requests to join, for organizers: search by name or @username,
  * filter by age and gender, approve or reject one, or select several for the
- * bar at the bottom of Manage.
+ * bar at the bottom of the Requests page.
  */
 export default function JoinRequestsCard({
   selected,
@@ -57,7 +57,13 @@ export default function JoinRequestsCard({
   const { data, isLoading } = useJoinRequests(event.id, filter, true);
   const rows = data?.items ?? [];
   const filtered = !!(q || age.min || age.max || gender);
-  if (!filtered && !isLoading && !rows.length) return null;
+  if (!filtered && !isLoading && !rows.length) {
+    return (
+      <View style={[styles.card, styles.emptyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Text style={[styles.note, { color: theme.textSecondary }]}>No requests waiting. New ones show up here.</Text>
+      </View>
+    );
+  }
 
   const allShown = rows.length > 0 && rows.every((r) => selected.has(r.id));
   const pickAge = () =>
@@ -190,6 +196,7 @@ const styles = StyleSheet.create({
   chipText: { ...font('bold', 13) },
   loading: { paddingVertical: 16 },
   empty: { paddingVertical: 12, textAlign: 'center' },
+  emptyCard: { paddingBottom: 16 },
   selectAll: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },

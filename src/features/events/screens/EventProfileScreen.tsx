@@ -17,7 +17,6 @@ import {
   useEventProfile,
 } from '../../../services/api/event';
 import { useReportStore } from '../../../store/useReportStore';
-import { useToastStore } from '../../../store/useToastStore';
 import { useUserStore } from '../../../store/useUserStore';
 import EventStatusBar from '../components/EventStatusBar';
 import PersonAvatar from '../components/PersonAvatar';
@@ -71,6 +70,7 @@ export default function EventProfileScreen() {
     eventInsideApi.addComment(event.id, entityId, v.body, v.parentId)
   );
   const remove = useEventMutation(event.id, (commentId: string) => eventInsideApi.deleteComment(event.id, commentId));
+  const openChat = useEventMutation(event.id, () => eventInsideApi.openChat(event.id, entityId));
 
   if (isLoading) return <ActivityIndicator style={[styles.fill, { backgroundColor: theme.background }]} color={theme.primaryText} />;
   if (error || !p) {
@@ -93,22 +93,26 @@ export default function EventProfileScreen() {
   const photoView = (i: number) => (
     <ProfilePhoto key={photos[i].id} url={photos[i].url} width={width - 20} onOpen={() => viewer.open(i)} style={styles.photo} />
   );
+  // A like never says whether it made a match: matches are revealed when the
+  // event ends.
   const toggleLike = () =>
     like.mutate(p.liked_by_me, {
-      onSuccess: (res) => {
-        if (res && 'matched' in res && res.matched) {
-          useToastStore.getState().showToast(`It's a match with ${p.profile.full_name}!`, 'success');
-        }
-      },
       onError: (err) => showAlert('Could not update', apiMessage(err, 'Please try again.')),
     });
-  const unlike = () =>
-    p.match
-      ? showAlert('Take back your like?', 'Your match and its chat end.', [
-          { text: 'Keep', style: 'cancel' },
-          { text: 'Take back', style: 'destructive', onPress: toggleLike },
-        ])
-      : toggleLike();
+  const chatWith = (conversationId: string) =>
+    navigation.navigate('EventChat', {
+      conversationId,
+      name: p.profile.full_name,
+      photo: photos[0]?.url,
+      verified: p.profile.is_verified,
+    });
+  const message = () =>
+    p.conversation_id
+      ? chatWith(p.conversation_id)
+      : openChat.mutate(undefined, {
+          onSuccess: (res) => chatWith(res.conversation_id),
+          onError: (err) => showAlert('Could not open the chat', apiMessage(err, 'Please try again.')),
+        });
 
   const submit = () => {
     const body = draft.trim();
@@ -132,20 +136,62 @@ export default function EventProfileScreen() {
   const reportComment = (c: EventComment) =>
     openReport({ entityId: c.author.entity_id, name: c.author.name, eventId: event.id, commentId: c.id });
 
+  // Names in this thread, longest first, so "@Ayu Lestari" wins over "@Ayu".
+  const names = [...new Set((comments?.items ?? []).flatMap((c) => [c, ...(c.replies ?? [])]).map((c) => c.author.name))].sort(
+    (a, b) => b.length - a.length
+  );
+  // A reply starting with @Name (as Reply writes it) shows the name in bold.
+  const mention = (body: string) => names.find((n) => body.startsWith(`@${n}`));
+  // The tag a draft starts with ("@Name "), if any.
+  const leadingTag = (text: string) => {
+    const n = names.find((name) => text.startsWith(`@${name} `));
+    return n ? `@${n} ` : '';
+  };
+  const startReply = (c: EventComment, isReply: boolean) => {
+    setReplyTo({ ...c, id: isReply ? (c.parent_id ?? c.id) : c.id });
+    // Tag the person replied to, as on Instagram; not yourself. It replaces
+    // the tag of an earlier Reply tap.
+    const tag = c.author.user_id === me?.id ? '' : `@${c.author.name} `;
+    setDraft((d) => tag + d.slice(leadingTag(d).length));
+  };
+  const cancelReply = () => {
+    setDraft((d) => d.slice(leadingTag(d).length));
+    setReplyTo(null);
+  };
+
   const commentView = (c: EventComment, reply = false) => (
     <View key={c.id} style={styles.thread}>
       <View style={[styles.comment, reply && styles.reply]}>
         <PersonAvatar name={c.author.name} uri={c.author.photo_url} size={reply ? 30 : 36} />
         <View style={styles.commentBody}>
+          <View style={styles.commentHead}>
+            <Text style={[styles.author, { color: theme.text }]} numberOfLines={1}>
+              {c.author.name}
+            </Text>
+            {c.author.user_id === p.profile.id && (
+              <Text style={[styles.authorTag, { color: theme.primaryText }]} accessibilityLabel="profile owner">
+                Author
+              </Text>
+            )}
+            <Text style={[styles.meta, { color: theme.textSecondary }]}>{timeAgo(c.created_at)}</Text>
+          </View>
           <Text style={[styles.commentText, { color: theme.text }]}>
-            <Text style={styles.author}>{c.author.name} </Text>
-            {c.body}
+            {(() => {
+              const n = mention(c.body);
+              return n ? (
+                <>
+                  <Text style={[styles.mention, { color: theme.primaryText }]}>@{n}</Text>
+                  {c.body.slice(n.length + 1)}
+                </>
+              ) : (
+                c.body
+              );
+            })()}
           </Text>
           <View style={styles.commentMeta}>
-            <Text style={[styles.meta, { color: theme.textSecondary }]}>{timeAgo(c.created_at)}</Text>
             {running && participant && (
               <TouchableOpacity
-                onPress={() => setReplyTo(reply ? { ...c, id: c.parent_id ?? c.id } : c)}
+                onPress={() => startReply(c, reply)}
                 hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Reply to ${c.author.name}`}
@@ -279,39 +325,62 @@ export default function EventProfileScreen() {
 
           {participant && !isMe && (
             <View style={styles.likeBlock}>
-              <TouchableOpacity
-                style={[
-                  styles.likeButton,
-                  p.liked_by_me ? { borderColor: theme.primaryText, borderWidth: 1.5 } : { backgroundColor: theme.primary },
-                  !running && styles.dimmed,
-                ]}
-                disabled={!running || like.isPending}
-                onPress={p.liked_by_me ? unlike : toggleLike}
-                accessibilityRole="button"
-                accessibilityLabel={p.liked_by_me ? 'Liked' : 'Like'}
-                accessibilityState={{ selected: p.liked_by_me, disabled: !running, busy: like.isPending }}
-              >
-                {like.isPending ? (
-                  <ActivityIndicator color={p.liked_by_me ? theme.primaryText : theme.onPrimary} />
-                ) : (
-                  <>
-                    <Heart
-                      size={20}
-                      color={p.liked_by_me ? theme.primaryText : theme.onPrimary}
-                      fill={p.liked_by_me ? theme.primaryText : 'none'}
-                      strokeWidth={2.2}
-                    />
-                    <Text style={[styles.likeText, { color: p.liked_by_me ? theme.primaryText : theme.onPrimary }]}>
-                      {p.liked_by_me ? 'Liked' : 'Like'}
-                    </Text>
-                  </>
+              <View style={styles.actions}>
+                <TouchableOpacity
+                  style={[
+                    styles.likeButton,
+                    p.liked_by_me ? { borderColor: theme.primaryText, borderWidth: 1.5 } : { backgroundColor: theme.primary },
+                    !running && styles.dimmed,
+                  ]}
+                  disabled={!running || like.isPending}
+                  onPress={toggleLike}
+                  accessibilityRole="button"
+                  accessibilityLabel={p.liked_by_me ? 'Liked' : 'Like'}
+                  accessibilityState={{ selected: p.liked_by_me, disabled: !running, busy: like.isPending }}
+                >
+                  {like.isPending ? (
+                    <ActivityIndicator color={p.liked_by_me ? theme.primaryText : theme.onPrimary} />
+                  ) : (
+                    <>
+                      <Heart
+                        size={20}
+                        color={p.liked_by_me ? theme.primaryText : theme.onPrimary}
+                        fill={p.liked_by_me ? theme.primaryText : 'none'}
+                        strokeWidth={2.2}
+                      />
+                      <Text style={[styles.likeText, { color: p.liked_by_me ? theme.primaryText : theme.onPrimary }]}>
+                        {p.liked_by_me ? 'Liked' : 'Like'}
+                      </Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+                {(running || !!p.conversation_id) && !p.match && (
+                  <TouchableOpacity
+                    style={[styles.likeButton, { backgroundColor: theme.primary }]}
+                    disabled={openChat.isPending}
+                    onPress={message}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Message ${p.profile.full_name}`}
+                    accessibilityState={{ busy: openChat.isPending }}
+                  >
+                    {openChat.isPending ? (
+                      <ActivityIndicator color={theme.onPrimary} />
+                    ) : (
+                      <>
+                        <MessageCircle size={20} color={theme.onPrimary} strokeWidth={2.4} />
+                        <Text style={[styles.likeText, { color: theme.onPrimary }]}>Message</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
                 )}
-              </TouchableOpacity>
-              {!running && (
-                <Text style={[styles.note, { color: theme.textSecondary }]}>
-                  {event.status === 'published' ? 'Likes open when the event starts.' : 'The event is over: likes are closed.'}
-                </Text>
-              )}
+              </View>
+              <Text style={[styles.note, { color: theme.textSecondary }]}>
+                {running
+                  ? 'Likes stay private. Matches are revealed when the event ends.'
+                  : event.status === 'published'
+                    ? 'Likes and messages open when the event starts.'
+                    : 'The event is over: likes are closed.'}
+              </Text>
             </View>
           )}
 
@@ -372,7 +441,7 @@ export default function EventProfileScreen() {
                 <Text style={[styles.replyingText, { color: theme.textSecondary }]} numberOfLines={1}>
                   Replying to {replyTo.author.name}
                 </Text>
-                <TouchableOpacity onPress={() => setReplyTo(null)} style={styles.replyingClose} accessibilityRole="button" accessibilityLabel="Cancel reply">
+                <TouchableOpacity onPress={cancelReply} style={styles.replyingClose} accessibilityRole="button" accessibilityLabel="Cancel reply">
                   <X size={16} color={theme.textSecondary} strokeWidth={2.4} />
                 </TouchableOpacity>
               </View>
@@ -447,7 +516,8 @@ const styles = StyleSheet.create({
   },
   chatText: { ...font('extrabold', 14) },
   likeBlock: { gap: 6 },
-  likeButton: { height: 52, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  actions: { flexDirection: 'row', gap: 10 },
+  likeButton: { flex: 1, height: 52, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   likeText: { ...font('extrabold', 16) },
   dimmed: { opacity: 0.45 },
   note: { ...font('medium', 13, 18), textAlign: 'center' },
@@ -466,7 +536,10 @@ const styles = StyleSheet.create({
   reply: { paddingLeft: 46 },
   commentBody: { flex: 1, minWidth: 0 },
   commentText: { ...font('medium', 14, 20) },
-  author: { ...font('bold', 14, 20) },
+  author: { ...font('bold', 14, 20), flexShrink: 1 },
+  authorTag: { ...font('extrabold', 12) },
+  commentHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mention: { ...font('bold', 14, 20) },
   commentMeta: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4 },
   meta: { ...font('semibold', 12) },
   action: { ...font('extrabold', 12) },
