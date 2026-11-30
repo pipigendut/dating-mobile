@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { userService } from '../../../services/api/user';
 import { SlidersHorizontal } from 'lucide-react-native';
 import UserSwipeDeck from '../components/UserSwipeDeck';
@@ -35,7 +35,9 @@ import { useHideTabBar, useTabBarSpace } from '../../../app/navigation/FloatingT
 import { CARD_MARGIN, CARD_TOP } from '../deck/SwipeDeck';
 import { LocationGate } from '../components/LocationGate';
 import { PushPrompt } from '../components/PushPrompt';
-import { DEFAULT_FILTERS } from '../filters';
+import { DEFAULT_FILTERS, type DeckFilters } from '../filters';
+import { loadFilters, saveFilters } from '../savedFilters';
+import { useSubscriptionStatus } from '../../../services/api/monetization';
 import { useLocationGate } from '../hooks/useLocationGate';
 
 const TABS: { key: 'user' | 'group'; label: string }[] = [
@@ -75,7 +77,11 @@ export default function HomeScreen() {
   const announcementsShown = useRef(false);
   const [isRedeemOpen, setIsRedeemOpen] = useState(false);
   const tabBarSpace = useTabBarSpace();
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  // The filters the user set, kept on this device per account (savedFilters);
+  // the decks wait for them so they don't load once with the defaults first.
+  const [filters, setFilters] = useState<DeckFilters>(DEFAULT_FILTERS);
+  const [filtersReady, setFiltersReady] = useState(false);
+  const { data: subscription } = useSubscriptionStatus();
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const [initialPlan, setInitialPlan] = useState<'plus' | 'premium' | 'ultimate'>('premium');
   const [isCheckingBoost, setIsCheckingBoost] = useState(false);
@@ -153,12 +159,34 @@ export default function HomeScreen() {
   }, [userData?.id]);
 
 
-  useFocusEffect(
-    useCallback(() => {
-      console.log('[HomeScreen] Focused - Resetting filters to profile defaults');
-      setFilters(DEFAULT_FILTERS);
-    }, [])
-  );
+  useEffect(() => {
+    if (!userData?.id) return;
+    let live = true;
+    setFiltersReady(false);
+    // Explorer Mode is checked against the plan once it is known, below.
+    loadFilters(userData.id, true).then((saved) => {
+      if (!live) return;
+      setFilters(saved);
+      setFiltersReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [userData?.id]);
+
+  // Explorer Mode needs a plan with passport_mode: off once that plan ends.
+  const canExplore = !!subscription?.features?.passport_mode;
+  useEffect(() => {
+    if (!subscription || canExplore || !filters.explorerMode || !userData?.id) return;
+    const kept = { ...filters, explorerMode: false };
+    setFilters(kept);
+    void saveFilters(userData.id, kept);
+  }, [subscription, canExplore, filters, userData?.id]);
+
+  const applyFilters = (next: DeckFilters) => {
+    setFilters(next);
+    if (userData?.id) void saveFilters(userData.id, next);
+  };
 
 
   const handleTabPress = async (tab: 'user' | 'group', index: number) => {
@@ -328,7 +356,7 @@ export default function HomeScreen() {
             onOpenSettings={location.openSettings}
           />
         </View>
-      ) : activeTab === 'user' ? (
+      ) : !filtersReady ? null : activeTab === 'user' ? (
         <UserSwipeDeck {...deckProps} />
       ) : (
         <GroupSwipeDeck {...deckProps} />
@@ -347,7 +375,7 @@ export default function HomeScreen() {
         isOpen={isFilterOpen}
         onClose={() => setIsFilterOpen(false)}
         filters={filters}
-        onApply={setFilters}
+        onApply={applyFilters}
         onOpenSubscription={(plan) => {
           setInitialPlan(plan);
           setIsSubscriptionOpen(true);
