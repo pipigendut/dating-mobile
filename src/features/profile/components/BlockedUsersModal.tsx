@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, FlatList, Image, ActivityIndicator } from 'react-native';
 import { ChevronLeft, ShieldOff } from 'lucide-react-native';
 
+import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
@@ -71,7 +72,8 @@ export function BlockedUsersModal({ isOpen, onClose }: BlockedUsersModalProps) {
 
   return (
     <Modal visible={isOpen} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Full screen: clear of the notch or status bar and the home bar, on any phone. */}
+      <ScreenLayout>
         <View style={[styles.header, { borderBottomColor: divider }]}>
           <TouchableOpacity onPress={onClose} style={styles.backButton}>
             <ChevronLeft size={24} color={colors.text} />
@@ -105,13 +107,12 @@ export function BlockedUsersModal({ isOpen, onClose }: BlockedUsersModalProps) {
             contentContainerStyle={styles.list}
           />
         )}
-      </View>
+      </ScreenLayout>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
   header: {
     height: 60,
     flexDirection: 'row',

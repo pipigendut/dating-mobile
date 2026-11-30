@@ -16,6 +16,7 @@ import { ChevronLeft, MessageCircleOff } from 'lucide-react-native';
 import { EndedChat, useRecentEndedChats } from '../../../services/api/report';
 import { ReportForm } from '../../../shared/components/ReportSheet';
 import { DEFAULT_IMAGES } from '../../../shared/constants/images';
+import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { getImageSource } from '../../../shared/utils/image';
 
@@ -90,7 +91,8 @@ export function RecentChatsModal({ isOpen, onClose }: RecentChatsModalProps) {
       transparent
       onRequestClose={reporting ? () => setReporting(null) : close}
     >
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Full screen: clear of the notch or status bar and the home bar, on any phone. */}
+      <ScreenLayout>
         <View style={[styles.header, { borderBottomColor: divider }]}>
           <TouchableOpacity onPress={close} style={styles.backButton}>
             <ChevronLeft size={24} color={colors.text} />
@@ -149,13 +151,12 @@ export function RecentChatsModal({ isOpen, onClose }: RecentChatsModalProps) {
             />
           </KeyboardAvoidingView>
         )}
-      </View>
+      </ScreenLayout>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
   header: {
     height: 60,
     flexDirection: 'row',
