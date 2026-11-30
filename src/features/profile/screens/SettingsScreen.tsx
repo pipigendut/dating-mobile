@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, TextInput, ActivityIndicator } from 'react-native';
-import { X, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt, FileText, Download } from 'lucide-react-native';
+import { X, ChevronLeft, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt, FileText, Download } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useUserStore } from '../../../store/useUserStore';
 import { authService } from '../../../services/api/auth';
@@ -13,13 +13,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useThemeStore, ThemeMode } from '../../../store/useThemeStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
+import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useNotificationStore } from '../../../store/useNotificationStore';
-import { NotificationSettingsModal } from './NotificationSettingsModal';
-import { pushSupported } from '../../../services/notifications/FCMService';
-import { BlockedUsersModal } from './BlockedUsersModal';
-import { RecentChatsModal } from './RecentChatsModal';
-import { ActiveStatusRow } from './ActiveStatusRow';
-import { SignInMethodsSection } from './SignInMethodsSection';
+import { BlockedUsersModal } from '../components/BlockedUsersModal';
+import { RecentChatsModal } from '../components/RecentChatsModal';
+import { ActiveStatusRow } from '../components/ActiveStatusRow';
+import { SignInMethodsSection } from '../components/SignInMethodsSection';
 import { appVersion } from '../../../utils/device';
 import { HELP_URL, openPage, PRIVACY_URL, TERMS_URL } from '../../../lib/legal';
 import { showAlert } from '../../../shared/alert/showAlert';
@@ -27,12 +26,8 @@ import { dataExportErrorMessage, dataExportFileName, dataExportService } from '.
 import { deliverJsonFile, savesToDownloads } from '../../../services/jsonFile';
 
 
-interface SettingsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
+/** Settings, a screen of its own opened from the profile. */
+export default function SettingsScreen() {
   const { resetUser, userData } = useUserStore();
   const { resetChat } = useChatStore();
   const { reset: resetBoost } = useBoostStore();
@@ -40,7 +35,6 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [isAppIconModalOpen, setIsAppIconModalOpen] = useState(false);
   const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false);
   const [isRecentChatsOpen, setIsRecentChatsOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -78,7 +72,6 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     resetChat();
     resetBoost();
     queryClient.clear();
-    onClose();
   };
 
   const handleLogoutAll = () => {
@@ -174,200 +167,192 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
   return (
     <>
-      <Modal
-        visible={isOpen}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={onClose}
-      >
-        <View style={styles.overlay}>
-          <View style={[styles.content, { backgroundColor: colors.background }]}>
-            <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-              <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
-              <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close settings" hitSlop={10}>
-                <X size={24} color={colors.textSecondary} />
+      <ScreenLayout>
+        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={[styles.roundButton, { backgroundColor: colors.surface }]}
+            accessibilityRole="button"
+            accessibilityLabel="Back to profile"
+          >
+            <ChevronLeft size={24} color={colors.text} strokeWidth={2.6} />
+          </TouchableOpacity>
+          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Settings</Text>
+          <View style={styles.roundButton} />
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          {/* Account Settings */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>ACCOUNT SETTINGS</Text>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={[styles.item, { borderBottomColor: colors.border }]}>
+                <View style={styles.itemLeft}>
+                  <Shield size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Email</Text>
+                </View>
+                <Text style={[styles.itemValue, styles.email, { color: colors.textSecondary }]} numberOfLines={1}>{userData.email}</Text>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.item, { borderBottomColor: colors.border }]}
+                onPress={() => navigation.navigate('NotificationSettings')}
+              >
+                <View style={styles.itemLeft}>
+                  <Bell size={20} color={pushEnabled ? colors.primaryText : colors.textSecondary} />
+                  <View>
+                    <Text style={[styles.itemLabel, { color: colors.text }]}>Push Notifications</Text>
+                  </View>
+                </View>
+                <ChevronRight size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              <ActiveStatusRow />
+
+              <TouchableOpacity
+                style={[styles.item, { borderBottomColor: colors.border }]}
+                onPress={() => navigation.navigate('PurchaseHistory')}
+              >
+                <View style={styles.itemLeft}>
+                  <Receipt size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Purchase history</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.item, { borderBottomColor: colors.border }]}
+                onPress={handleDownloadData}
+                disabled={isExporting}
+                accessibilityRole="button"
+                accessibilityState={{ busy: isExporting, disabled: isExporting }}
+                accessibilityHint="Saves everything Swipee holds about you in one file"
+              >
+                <View style={styles.itemLeft}>
+                  <Download size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Download my data</Text>
+                </View>
+                {isExporting ? (
+                  <View style={styles.itemRight}>
+                    <ActivityIndicator size="small" color={colors.textSecondary} />
+                    <Text style={[styles.itemValue, { color: colors.textSecondary }]}>Preparing…</Text>
+                  </View>
+                ) : (
+                  <ChevronRight size={18} color={colors.textSecondary} />
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.item, { borderBottomColor: colors.border }]}
+                onPress={() => setIsBlockedModalOpen(true)}
+              >
+                <View style={styles.itemLeft}>
+                  <Ban size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Blocked</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.item, styles.lastItem]}
+                onPress={() => setIsRecentChatsOpen(true)}
+              >
+                <View style={styles.itemLeft}>
+                  <Flag size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Report a past chat</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
-
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-              {/* Account Settings */}
-              <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>ACCOUNT SETTINGS</Text>
-                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <View style={[styles.item, { borderBottomColor: colors.border }]}>
-                    <View style={styles.itemLeft}>
-                      <Shield size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Email</Text>
-                    </View>
-                    <Text style={[styles.itemValue, { color: colors.textSecondary }]}>{userData.email}</Text>
-                  </View>
-
-                  {pushSupported && (
-                    <TouchableOpacity
-                      style={[styles.item, { borderBottomColor: colors.border }]}
-                      onPress={() => setIsNotifModalOpen(true)}
-                    >
-                      <View style={styles.itemLeft}>
-                        <Bell size={20} color={pushEnabled ? colors.primaryText : colors.textSecondary} />
-                        <View>
-                          <Text style={[styles.itemLabel, { color: colors.text }]}>Push Notifications</Text>
-                        </View>
-                      </View>
-                      <ChevronRight size={18} color={colors.textSecondary} />
-                    </TouchableOpacity>
-                  )}
-
-                  <ActiveStatusRow />
-
-                  <TouchableOpacity
-                    style={[styles.item, { borderBottomColor: colors.border }]}
-                    onPress={() => {
-                      onClose();
-                      navigation.navigate('PurchaseHistory');
-                    }}
-                  >
-                    <View style={styles.itemLeft}>
-                      <Receipt size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Purchase history</Text>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.item, { borderBottomColor: colors.border }]}
-                    onPress={handleDownloadData}
-                    disabled={isExporting}
-                    accessibilityRole="button"
-                    accessibilityState={{ busy: isExporting, disabled: isExporting }}
-                    accessibilityHint="Saves everything Swipee holds about you in one file"
-                  >
-                    <View style={styles.itemLeft}>
-                      <Download size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Download my data</Text>
-                    </View>
-                    {isExporting ? (
-                      <View style={styles.itemRight}>
-                        <ActivityIndicator size="small" color={colors.textSecondary} />
-                        <Text style={[styles.itemValue, { color: colors.textSecondary }]}>Preparing…</Text>
-                      </View>
-                    ) : (
-                      <ChevronRight size={18} color={colors.textSecondary} />
-                    )}
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.item, { borderBottomColor: colors.border }]}
-                    onPress={() => setIsBlockedModalOpen(true)}
-                  >
-                    <View style={styles.itemLeft}>
-                      <Ban size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Blocked</Text>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.item, styles.lastItem]}
-                    onPress={() => setIsRecentChatsOpen(true)}
-                  >
-                    <View style={styles.itemLeft}>
-                      <Flag size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Report a past chat</Text>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Sign-in methods */}
-              <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SIGN-IN METHODS</Text>
-                <SignInMethodsSection />
-              </View>
-
-              {/* App Settings */}
-              <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>APP SETTINGS</Text>
-                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => setIsThemeModalOpen(true)}>
-                    <View style={styles.itemLeft}>
-                      <Palette size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Change Theme</Text>
-                    </View>
-                    <View style={styles.itemRight}>
-                      <Text style={[styles.itemValue, { color: colors.textSecondary }]}>{currentThemeLabel}</Text>
-                      <ChevronRight size={18} color={colors.textSecondary} />
-                    </View>
-                  </TouchableOpacity>
-
-                  {/* <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => setIsAppIconModalOpen(true)}>
-                    <View style={styles.itemLeft}>
-                      <Smartphone size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Change App Icon</Text>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity> */}
-
-                  <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => setIsDeleteModalOpen(true)}>
-                    <View style={styles.itemLeft}>
-                      <Trash2 size={20} color={colors.error} />
-                      <Text style={[styles.itemLabel, { color: colors.error }]}>Delete Account</Text>
-                    </View>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Support */}
-              <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SUPPORT</Text>
-                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openPage(HELP_URL)}>
-                    <View style={styles.itemLeft}>
-                      <HelpCircle size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Help & Support</Text>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openPage(TERMS_URL)} accessibilityRole="link">
-                    <View style={styles.itemLeft}>
-                      <FileText size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Terms of Service</Text>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => openPage(PRIVACY_URL)} accessibilityRole="link">
-                    <View style={styles.itemLeft}>
-                      <Shield size={20} color={colors.textSecondary} />
-                      <Text style={[styles.itemLabel, { color: colors.text }]}>Privacy Policy</Text>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={handleLogout}>
-                <LogOut size={20} color={colors.error} />
-                <Text style={[styles.logoutText, { color: colors.error }]}>Logout</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.logoutAllBtn}
-                onPress={handleLogoutAll}
-                accessibilityRole="button"
-                accessibilityHint="Signs you out on every phone and browser"
-              >
-                <Text style={[styles.logoutAllText, { color: colors.textSecondary }]}>Log out of all devices</Text>
-              </TouchableOpacity>
-
-              <View style={styles.footer}>
-                <Text style={[styles.version, { color: colors.textSecondary }]}>Version {appVersion()}</Text>
-                <Text style={[styles.copyright, { color: colors.textSecondary }]}>© 2024 Swipee Inc.</Text>
-              </View>
-            </ScrollView>
           </View>
-        </View>
-      </Modal>
+
+          {/* Sign-in methods */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SIGN-IN METHODS</Text>
+            <SignInMethodsSection />
+          </View>
+
+          {/* App Settings */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>APP SETTINGS</Text>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => setIsThemeModalOpen(true)}>
+                <View style={styles.itemLeft}>
+                  <Palette size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Change Theme</Text>
+                </View>
+                <View style={styles.itemRight}>
+                  <Text style={[styles.itemValue, { color: colors.textSecondary }]}>{currentThemeLabel}</Text>
+                  <ChevronRight size={18} color={colors.textSecondary} />
+                </View>
+              </TouchableOpacity>
+
+              {/* <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => setIsAppIconModalOpen(true)}>
+                <View style={styles.itemLeft}>
+                  <Smartphone size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Change App Icon</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textSecondary} />
+              </TouchableOpacity> */}
+
+              <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => setIsDeleteModalOpen(true)}>
+                <View style={styles.itemLeft}>
+                  <Trash2 size={20} color={colors.error} />
+                  <Text style={[styles.itemLabel, { color: colors.error }]}>Delete Account</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Support */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SUPPORT</Text>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openPage(HELP_URL)}>
+                <View style={styles.itemLeft}>
+                  <HelpCircle size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Help & Support</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={[styles.item, { borderBottomColor: colors.border }]} onPress={() => openPage(TERMS_URL)} accessibilityRole="link">
+                <View style={styles.itemLeft}>
+                  <FileText size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Terms of Service</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={[styles.item, styles.lastItem]} onPress={() => openPage(PRIVACY_URL)} accessibilityRole="link">
+                <View style={styles.itemLeft}>
+                  <Shield size={20} color={colors.textSecondary} />
+                  <Text style={[styles.itemLabel, { color: colors.text }]}>Privacy Policy</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={handleLogout}>
+            <LogOut size={20} color={colors.error} />
+            <Text style={[styles.logoutText, { color: colors.error }]}>Logout</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.logoutAllBtn}
+            onPress={handleLogoutAll}
+            accessibilityRole="button"
+            accessibilityHint="Signs you out on every phone and browser"
+          >
+            <Text style={[styles.logoutAllText, { color: colors.textSecondary }]}>Log out of all devices</Text>
+          </TouchableOpacity>
+
+          <View style={styles.footer}>
+            <Text style={[styles.version, { color: colors.textSecondary }]}>Version {appVersion()}</Text>
+            <Text style={[styles.copyright, { color: colors.textSecondary }]}>© 2024 Swipee Inc.</Text>
+          </View>
+        </ScrollView>
+      </ScreenLayout>
 
       <BlockedUsersModal
         isOpen={isBlockedModalOpen}
@@ -377,12 +362,6 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       <RecentChatsModal
         isOpen={isRecentChatsOpen}
         onClose={() => setIsRecentChatsOpen(false)}
-      />
-
-      {/* Push Notification Settings Modal */}
-      <NotificationSettingsModal
-        isOpen={isNotifModalOpen}
-        onClose={() => setIsNotifModalOpen(false)}
       />
 
       {/* Change App Icon Modal */}
@@ -494,26 +473,26 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
-  },
-  content: {
-    height: '80%',
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-    overflow: 'hidden',
-  },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
+    gap: 10,
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
     borderBottomWidth: 1,
   },
+  roundButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: {
-    ...font('extrabold', 22, 28),
+    ...font('extrabold', 17),
+    flex: 1,
+    textAlign: 'center',
   },
   scrollContent: {
     padding: 16,
@@ -558,6 +537,12 @@ const styles = StyleSheet.create({
   },
   itemValue: {
     ...font('medium', 14),
+  },
+  // A long address shrinks and ends in an ellipsis beside its label.
+  email: {
+    flexShrink: 1,
+    marginLeft: 16,
+    textAlign: 'right',
   },
   logoutBtn: {
     flexDirection: 'row',

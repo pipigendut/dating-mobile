@@ -15,6 +15,8 @@ import ChatScreen from '../../features/chat/screens/ChatScreen';
 import ChatDetailScreen from '../../features/chat/screens/ChatDetailScreen';
 import ProfileScreen from '../../features/profile/screens/ProfileScreen';
 import EditProfileScreen from '../../features/profile/screens/EditProfileScreen';
+import SettingsScreen from '../../features/profile/screens/SettingsScreen';
+import NotificationSettingsScreen from '../../features/profile/screens/NotificationSettingsScreen';
 import LoginScreen from '../../features/auth/screens/LoginScreen';
 import OnboardingScreen from '../../features/onboarding/screens/OnboardingScreen';
 import FaceVerificationScreen from '../../features/face-verification/screens/FaceVerificationScreen';
@@ -129,6 +131,8 @@ export default function AppNavigator() {
           <Stack.Screen name="Checkout" component={CheckoutScreen} />
           <Stack.Screen name="Pay" component={PayScreen} />
           <Stack.Screen name="PaymentResult" component={PaymentResultScreen} />
+          <Stack.Screen name="Settings" component={SettingsScreen} />
+          <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
           <Stack.Screen name="PurchaseHistory" component={PurchaseHistoryScreen} />
         </Stack.Group>
       )}

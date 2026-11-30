@@ -19,7 +19,6 @@ import BoostModal from '../components/BoostModal';
 import CrushModal from '../components/CrushModal';
 import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal';
 import VerifyAccountModal from '../components/VerifyAccountModal';
-import SettingsModal from '../components/SettingsModal';
 import RedeemCodeModal from '../components/RedeemCodeModal';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
 
@@ -33,7 +32,6 @@ export default function ProfileScreen() {
   const [showCrush, setShowCrush] = useState(false);
   const [showSubscription, setShowSubscription] = useState(false);
   const [showVerify, setShowVerify] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showRedeem, setShowRedeem] = useState(false);
 
@@ -134,7 +132,7 @@ export default function ProfileScreen() {
             pointerEvents="none"
           />
           <View style={styles.heroTop}>
-            <GlassButton onPress={() => setShowSettings(true)} accessibilityLabel="Settings">
+            <GlassButton onPress={() => navigation.navigate('Settings')} accessibilityLabel="Settings">
               <SettingsIcon size={20} color={glass.content} />
             </GlassButton>
           </View>
@@ -344,7 +342,6 @@ export default function ProfileScreen() {
         onClose={() => setShowSubscription(false)}
       />
       <VerifyAccountModal isOpen={showVerify} onClose={() => setShowVerify(false)} />
-      <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
       <RedeemCodeModal isOpen={showRedeem} onClose={() => setShowRedeem(false)} />
       <Modal visible={showPreview} animationType="slide" onRequestClose={() => setShowPreview(false)}>
         {showPreview && (
