@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { MapPin, MapPinOff } from 'lucide-react-native';
 
 import { Button } from '../../../shared/components/ui/Button';
@@ -36,6 +36,35 @@ const COPY: Partial<Record<LocationGateStatus, Copy>> = {
   },
 };
 
+/**
+ * In a browser there is no settings page to open: the copy says where to
+ * allow location on the phone it runs on, and the button checks again.
+ */
+function webCopy(status: LocationGateStatus): Copy | undefined {
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const iPhone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document);
+  const android = /Android/.test(ua);
+  if (status === 'blocked') {
+    return {
+      title: 'Location is off for Swipee',
+      text: iPhone
+        ? 'On your iPhone, open Settings › Privacy & Security › Location Services, turn it on, and set Safari Websites to “While Using the App”. Then come back and try again.'
+        : android
+          ? 'Tap the lock or ⋮ menu › Site settings › Location › Allow (for the installed app: long-press its icon › App info › Permissions › Location). Make sure your phone’s location is on, then try again.'
+          : 'Allow location for this site in your browser’s site settings, then try again.',
+      action: 'Try again',
+    };
+  }
+  if (status === 'services_off') {
+    return {
+      title: 'Location isn’t available here',
+      text: 'This browser can’t share your location. Open Swipee over https in Safari or Chrome, then try again.',
+      action: 'Try again',
+    };
+  }
+  return undefined;
+}
+
 interface Props {
   status: LocationGateStatus;
   onAllow: () => void;
@@ -49,7 +78,7 @@ interface Props {
  */
 export function LocationGate({ status, onAllow, onRetry, onOpenSettings }: Props) {
   const { colors } = useTheme();
-  const copy = COPY[status];
+  const copy = (Platform.OS === 'web' && webCopy(status)) || COPY[status];
 
   if (!copy) {
     return (

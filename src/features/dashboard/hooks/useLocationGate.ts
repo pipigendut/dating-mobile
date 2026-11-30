@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 import {
   currentPlace,
@@ -54,7 +54,14 @@ export function useLocationGate() {
 
   const run = useCallback(
     async (ask: boolean) => {
-      const access = ask ? await requestLocationAccess() : await locationAccess();
+      let access: Awaited<ReturnType<typeof locationAccess>>;
+      try {
+        access = ask ? await requestLocationAccess() : await locationAccess();
+      } catch (err) {
+        // A failed check must not leave the button doing nothing.
+        console.warn('[location] checking access failed', err);
+        access = 'ask';
+      }
       if (access !== 'granted') {
         ready.current = false;
         setStatus(access);
@@ -99,6 +106,8 @@ export function useLocationGate() {
     status,
     allow: () => run(true),
     retry: () => run(false),
-    openSettings: () => Linking.openSettings(),
+    // A browser has no settings page to open: the gate says where to allow
+    // it, and this checks again once the user has.
+    openSettings: () => (Platform.OS === 'web' ? run(true) : Linking.openSettings()),
   };
 }

@@ -2,6 +2,12 @@ import * as Location from 'expo-location';
 import { getDistance } from 'geolib';
 import { Platform } from 'react-native';
 
+import { browserAccess, browserEnv, BrowserPositionError, readPosition, requestBrowserAccess } from './browserLocation';
+
+// The web app and the installed PWA read the browser's Geolocation API
+// directly (see browserLocation); the apps use expo-location.
+const onWeb = Platform.OS === 'web';
+
 /**
  * Whether the app may read the device's location: granted; not yet (the
  * system can still ask); or blocked (the user said no and the system won't
@@ -13,11 +19,13 @@ const toAccess = (r: Location.LocationPermissionResponse): LocationAccess =>
   r.status === 'granted' ? 'granted' : r.canAskAgain ? 'ask' : 'blocked';
 
 export async function locationAccess(): Promise<LocationAccess> {
+  if (onWeb) return browserAccess(browserEnv());
   return toAccess(await Location.getForegroundPermissionsAsync());
 }
 
 /** Shows the system prompt (when it still can) and returns the result. */
 export async function requestLocationAccess(): Promise<LocationAccess> {
+  if (onWeb) return requestBrowserAccess(browserEnv());
   return toAccess(await Location.requestForegroundPermissionsAsync());
 }
 
@@ -30,13 +38,23 @@ export interface Place {
 
 /** Why the position could not be read, for the message shown. */
 export class LocationError extends Error {
-  constructor(public readonly reason: 'services_off' | 'unavailable') {
+  constructor(public readonly reason: 'blocked' | 'services_off' | 'unavailable') {
     super(reason);
   }
 }
 
 /** The device's position and the city and country it is in. */
 export async function currentPlace(): Promise<Place> {
+  if (onWeb) {
+    let coords: GeolocationCoordinates;
+    try {
+      coords = await readPosition(browserEnv());
+    } catch (err) {
+      throw new LocationError(err instanceof BrowserPositionError ? err.reason : 'unavailable');
+    }
+    const { city, country } = await nameOf(coords.latitude, coords.longitude);
+    return { latitude: coords.latitude, longitude: coords.longitude, city, country };
+  }
   if (!(await Location.hasServicesEnabledAsync())) {
     throw new LocationError('services_off');
   }
