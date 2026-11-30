@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, ScrollView, TouchableOpacity, Switch, Dimensions } from 'react-native';
-import { Globe } from 'lucide-react-native';
+import { Globe, X } from 'lucide-react-native';
 import Slider from '@react-native-community/slider';
 import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import { Button } from '../../../shared/components/ui/Button';
@@ -107,8 +107,14 @@ export default function FilterModal({
         <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
           <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
             <Text style={[styles.title, { color: colors.text }]}>Search filters</Text>
-            <TouchableOpacity onPress={handleReset}>
-              <Text style={[styles.resetText, { color: colors.primary }]}>Reset</Text>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.close, { backgroundColor: colors.surface2 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Close filters"
+              hitSlop={8}
+            >
+              <X size={20} color={colors.text} strokeWidth={2.6} />
             </TouchableOpacity>
           </View>
 
@@ -322,8 +328,10 @@ export default function FilterModal({
             </View>
           </ScrollView>
 
+          {/* Apply takes 70% of the row, Reset the rest. */}
           <View style={[styles.footer, { borderTopColor: colors.border }]}>
-            <Button title="Apply Filters" onPress={handleApply} />
+            <Button title="Apply Filters" onPress={handleApply} style={styles.apply} />
+            <Button title="Reset" variant="outline" onPress={handleReset} style={styles.reset} />
           </View>
 
           <LocationSearchModal
@@ -394,9 +402,12 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
   },
-  resetText: {
-    fontSize: 16,
-    fontWeight: 'bold',
+  close: {
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollContent: {
     padding: 20,
@@ -532,7 +543,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   footer: {
+    flexDirection: 'row',
+    gap: 10,
     padding: 20,
     borderTopWidth: 1,
+  },
+  // minWidth 0 and a slimmer padding keep the 70:30 split on narrow phones.
+  apply: {
+    flex: 7,
+    minWidth: 0,
+  },
+  reset: {
+    flex: 3,
+    minWidth: 0,
+    paddingHorizontal: 8,
   },
 });
