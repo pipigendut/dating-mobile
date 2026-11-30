@@ -101,13 +101,14 @@ export default function LikesScreen() {
   const incomingData = incomingPayload?.pages.flat().filter(Boolean) || [];
   const sentData = sentPayload?.pages.flat().filter(Boolean) || [];
 
-  // Robust subscription check with multiple fallbacks
-  const planName = status?.plan_name?.toLowerCase() || userData.subscription?.planName?.toLowerCase() || '';
-  const isUnlocked = planName === 'premium' || planName === 'ultimate' || !!status?.features?.['see_likes'];
+  // Who liked you is a plan feature (admins choose which plans have it).
+  const isUnlocked = !!status?.features?.['see_likes'];
 
   const displayedIncoming = isUnlocked ? incomingData : incomingData.slice(0, 6);
 
-  const [selectedProfile, setSelectedProfile] = useState<{ profile: Profile; swiperEntityId: string } | null>(null);
+  // The profile open in full. One that liked you can be answered with a like
+  // or a pass; one you already liked (sent) only opens to look at.
+  const [selectedProfile, setSelectedProfile] = useState<{ profile: Profile; swiperEntityId: string; sent?: boolean } | null>(null);
   const [isDetailMode, setIsDetailMode] = useState(false);
   useHideTabBar(isDetailMode);
   const confirmBlock = useConfirmBlock();
@@ -283,7 +284,17 @@ export default function LikesScreen() {
     if (!item || !item.entity) return null;
     const profile = mapEntityToProfile(item.entity);
     return (
-      <View style={[styles.sentItemCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <TouchableOpacity
+        style={[styles.sentItemCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        onPress={() => {
+          if (!profile) return;
+          setSelectedProfile({ profile, swiperEntityId: item.swiper_entity_id, sent: true });
+          setIsDetailMode(true);
+        }}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`${profile?.name || 'Profile'}. Open profile`}
+      >
         {profile?.type === 'group' && profile?.members ? (
           <GroupGridPhoto
             members={profile.members}
@@ -321,7 +332,7 @@ export default function LikesScreen() {
         >
           <X size={20} color={colors.primaryText} />
         </TouchableOpacity>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -478,7 +489,7 @@ export default function LikesScreen() {
           onLike={() => handleAction('LIKE')}
           onPass={() => handleAction('PASS')}
           onCrush={() => handleAction('CRUSH')}
-          showActions={true}
+          showActions={!selectedProfile.sent}
           onBlock={() => confirmBlock(selectedProfile.profile, () => setIsDetailMode(false))}
           onReport={() =>
             openReport({
