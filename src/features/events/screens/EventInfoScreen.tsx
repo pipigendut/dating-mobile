@@ -2,8 +2,9 @@ import React from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Calendar, MapPin, Users } from 'lucide-react-native';
+import { Calendar, ChevronLeft, MapPin, Users } from 'lucide-react-native';
 
+import { GlassButton } from '../../../shared/components/ui/Glass';
 import { font, glass } from '../../../shared/theme/theme';
 import EventRanking from '../components/EventRanking';
 import EventStatusBar from '../components/EventStatusBar';
@@ -11,6 +12,7 @@ import { useEventTabBarSpace } from '../components/EventTabBar';
 import StatusPill from '../components/StatusPill';
 import { useEventContext } from '../EventThemeContext';
 import { formatEventRange, STATUS_LABEL } from '../format';
+import { useBackToEvents } from '../useBackToEvents';
 
 const SHADE_TOP = ['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)'] as const;
 const SHADE_BOTTOM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)'] as const;
@@ -20,6 +22,7 @@ export default function EventInfoScreen() {
   const { event, theme } = useEventContext();
   const insets = useSafeAreaInsets();
   const bottom = useEventTabBarSpace();
+  const back = useBackToEvents();
 
   const row = (icon: React.ReactNode, text: string) => (
     <View style={styles.row}>
@@ -49,6 +52,9 @@ export default function EventInfoScreen() {
           <Text style={styles.heroTitle} numberOfLines={2} accessibilityRole="header">
             {event.title}
           </Text>
+          <GlassButton size={44} style={[styles.heroBack, { top: insets.top + 14 }]} onPress={back} accessibilityLabel="Back to events">
+            <ChevronLeft size={22} color={glass.content} strokeWidth={2.6} />
+          </GlassButton>
         </View>
       ) : null}
 
@@ -84,6 +90,7 @@ const styles = StyleSheet.create({
   hero: { borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden', justifyContent: 'flex-end' },
   shadeTop: { position: 'absolute', left: 0, right: 0, top: 0 },
   shadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%' },
+  heroBack: { position: 'absolute', left: 14 },
   heroTitle: { ...font('extrabold', 28, 34), letterSpacing: -0.5, color: glass.content, marginHorizontal: 18, marginBottom: 16 },
   cards: { paddingHorizontal: 10, paddingTop: 10, gap: 10 },
   cardsTop: { paddingTop: 12 },

@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChevronLeft } from 'lucide-react-native';
 
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font } from '../../../shared/theme/theme';
@@ -15,6 +16,7 @@ import { EventTabBar } from '../components/EventTabBar';
 import StatusPill from '../components/StatusPill';
 import { EventProvider, useEventContext } from '../EventThemeContext';
 import { STATUS_LABEL } from '../format';
+import { useBackToEvents } from '../useBackToEvents';
 import { eventTheme } from '../theme';
 import EventChatScreen from './EventChatScreen';
 import EventInfoScreen from './EventInfoScreen';
@@ -33,9 +35,19 @@ const ChatsTab = eventMatchList(true);
 function EventHeader() {
   const { event, theme } = useEventContext();
   const insets = useSafeAreaInsets();
+  const back = useBackToEvents();
   return (
     <View style={[styles.header, { backgroundColor: theme.primary, paddingTop: insets.top + 18 }]}>
       <EventStatusBar light={theme.onPrimary === '#FFFFFF'} />
+      <TouchableOpacity
+        onPress={back}
+        style={[styles.headerBack, { borderColor: theme.onPrimaryBorder }]}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel="Back to events"
+      >
+        <ChevronLeft size={22} color={theme.onPrimary} strokeWidth={2.6} />
+      </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: theme.onPrimary }]} numberOfLines={1} accessibilityRole="header">
         {event.title}
       </Text>
@@ -189,7 +201,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
   },
-  headerTitle: { ...font('extrabold', 22, 28), letterSpacing: -0.3, flexShrink: 1 },
+  headerBack: { width: 40, height: 40, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  headerTitle: { ...font('extrabold', 22, 28), letterSpacing: -0.3, flexShrink: 1, flexGrow: 1 },
   headerStatus: { borderWidth: 1.5, alignSelf: 'center', flexShrink: 0 },
   invited: { flex: 1, paddingHorizontal: 16 },
   invitedMain: { flex: 1, justifyContent: 'center', gap: 18 },

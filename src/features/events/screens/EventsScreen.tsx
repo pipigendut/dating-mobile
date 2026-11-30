@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { RefreshControl } from '../../../shared/components/RefreshControl';
 import { useNavigation } from '@react-navigation/native';
-import { CalendarHeart, X } from 'lucide-react-native';
+import { CalendarHeart } from 'lucide-react-native';
 
 import { ScreenLayout } from '../../../shared/components/layout/ScreenLayout';
 import { useTheme } from '../../../shared/hooks/useTheme';
@@ -67,14 +67,6 @@ export default function EventsScreen() {
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
           Events
         </Text>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={[styles.close, { backgroundColor: colors.surface }]}
-          accessibilityRole="button"
-          accessibilityLabel="Close events"
-        >
-          <X size={20} color={colors.text} strokeWidth={2.6} />
-        </TouchableOpacity>
       </View>
       {isLoading ? (
         <ActivityIndicator style={styles.center} color={colors.primary} />
@@ -166,7 +158,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   title: { ...font('extrabold', 28, 34), letterSpacing: -0.5 },
-  close: { width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 120, gap: 10 },
   section: { gap: 10 },
   label: {
