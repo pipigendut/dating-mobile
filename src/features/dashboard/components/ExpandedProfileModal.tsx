@@ -14,12 +14,12 @@ import type { PublicProfile } from '../../../shared/types/entity';
 import { font, glass, radius, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { GlassButton, GlassChip } from '../../../shared/components/ui/Glass';
 import { placeOf } from './profileFacts';
+import { ProfilePhoto, usePhotoViewer } from '../../../shared/components/ProfilePhotos';
 
 const { width, height: screenHeight } = Dimensions.get('window');
 const GUTTER = 10;
 const HERO_HEIGHT = Math.min(600, screenHeight * 0.72);
 const PHOTO_WIDTH = width - GUTTER * 2;
-const PHOTO_HEIGHT = PHOTO_WIDTH * 1.25; // 4:5
 
 interface Props {
   profile: Profile;
@@ -36,8 +36,9 @@ interface Props {
 
 /**
  * A profile in full: the photos one under another with what they wrote and
- * their basics in between, so it reads top to bottom. A group shows its
- * members' photos side by side and a tab per member.
+ * their basics in between, so it reads top to bottom; a tap on any photo opens
+ * it full screen to zoom. A group shows its members' photos side by side and a
+ * tab per member.
  */
 export default function ExpandedProfileModal({
   profile,
@@ -77,6 +78,7 @@ export default function ExpandedProfileModal({
   }, [onClose]);
 
   const photos = isGroup ? [] : (profile.photos ?? []);
+  const viewer = usePhotoViewer(photos);
   const hasActions = showActions && !!(onLike || onPass || onCrush);
   const interests = [...(person.interests ?? [])].sort((a, b) => Number(mine.has(b)) - Number(mine.has(a)));
   const sharesAny = interests.some((i) => mine.has(i));
@@ -91,7 +93,7 @@ export default function ExpandedProfileModal({
         {isGroup ? (
           <GroupHeader profile={profile} members={members} onClose={onClose} top={insets.top} />
         ) : (
-          <HeroPhoto profile={profile} onClose={onClose} top={insets.top} />
+          <HeroPhoto profile={profile} onClose={onClose} top={insets.top} onOpen={() => viewer.open(0)} />
         )}
 
         <View style={styles.body}>
@@ -140,7 +142,7 @@ export default function ExpandedProfileModal({
 
           <Basics person={person} />
 
-          {photos[1] && <Photo url={photos[1]} />}
+          {photos[1] && <ProfilePhoto url={photos[1]} width={PHOTO_WIDTH} onOpen={() => viewer.open(1)} />}
 
           {interests.length > 0 && (
             <Section title="Interests">
@@ -168,7 +170,7 @@ export default function ExpandedProfileModal({
           )}
 
           {photos.slice(2).map((url, i) => (
-            <Photo key={`${url}-${i}`} url={url} />
+            <ProfilePhoto key={`${url}-${i}`} url={url} width={PHOTO_WIDTH} onOpen={() => viewer.open(i + 2)} />
           ))}
 
           {(onReport || onBlock) && (
@@ -246,6 +248,7 @@ export default function ExpandedProfileModal({
           </View>
         </View>
       )}
+      {viewer.viewer}
     </View>
   );
 }
@@ -294,16 +297,38 @@ function Shades() {
   );
 }
 
-/** The first photo, with who they are over it, as on the card. */
-function HeroPhoto({ profile, onClose, top }: { profile: Profile; onClose: () => void; top: number }) {
+/**
+ * Their first photo, with who they are over it, as on the card. A tap opens it
+ * full screen; the other photos follow down the page.
+ */
+function HeroPhoto({
+  profile,
+  onClose,
+  top,
+  onOpen,
+}: {
+  profile: Profile;
+  onClose: () => void;
+  top: number;
+  onOpen: () => void;
+}) {
   const { colors } = useTheme();
+  const photos = profile.photos ?? [];
   const verified = !!profile.verified;
   const place = placeOf(profile);
   return (
     <View style={[styles.hero, { backgroundColor: colors.surface2 }]}>
-      <Image source={getImageSource(profile.photos?.[0], DEFAULT_IMAGES.SWIPE_PLACEHOLDER)} style={styles.heroImage} />
+      <Image source={getImageSource(photos[0], DEFAULT_IMAGES.SWIPE_PLACEHOLDER)} style={styles.heroImage} />
+      {photos.length > 0 && (
+        <TouchableOpacity
+          style={StyleSheet.absoluteFill}
+          activeOpacity={0.9}
+          onPress={onOpen}
+          accessibilityRole="imagebutton"
+          accessibilityLabel="Open photo full screen"
+        />
+      )}
       <Shades />
-      <ProgressBars count={profile.photos?.length ?? 0} active={0} top={top} />
       <CloseButton onClose={onClose} top={top} />
       <View style={styles.heroInfo} pointerEvents="none">
         <View style={styles.heroNameRow}>
@@ -390,11 +415,6 @@ function GroupHeader({
       </View>
     </View>
   );
-}
-
-function Photo({ url }: { url: string }) {
-  const { colors } = useTheme();
-  return <Image source={getImageSource(url)} style={[styles.photo, { backgroundColor: colors.surface2 }]} />;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -593,12 +613,6 @@ const styles = StyleSheet.create({
   },
   bio: {
     ...font('semibold', 18, 26),
-  },
-  photo: {
-    width: PHOTO_WIDTH,
-    height: PHOTO_HEIGHT,
-    borderRadius: 24,
-    resizeMode: 'cover',
   },
   chips: {
     flexDirection: 'row',

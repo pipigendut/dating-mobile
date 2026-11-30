@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BadgeCheck, ChevronLeft, Flag, Heart, MapPin, MessageCircle, Send, Trash2, X } from 'lucide-react-native';
 
+import { ProfilePhoto, usePhotoViewer } from '../../../shared/components/ProfilePhotos';
 import { GlassButton, GlassChip } from '../../../shared/components/ui/Glass';
 import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import {
@@ -36,7 +37,11 @@ function timeAgo(iso: string): string {
   return `${Math.floor(s / 86400)}d`;
 }
 
-/** A participant's profile inside the event: photos, like, match, comments. */
+/**
+ * A participant's profile inside the event: like, match, comments. Like the
+ * profile in Swipe mode, the first photo is the hero and the others run down
+ * the page between the sections; any photo opens full screen to zoom.
+ */
 export default function EventProfileScreen() {
   const { event, theme } = useEventContext();
   const navigation = useNavigation<any>();
@@ -52,8 +57,8 @@ export default function EventProfileScreen() {
   const { data: comments } = useEventComments(event.id, entityId);
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<EventComment | null>(null);
-  const [photo, setPhoto] = useState(0);
   const [composerHeight, setComposerHeight] = useState(0);
+  const viewer = usePhotoViewer(p?.profile.photos?.map((ph) => ph.url) ?? []);
 
   const running = event.status === 'ongoing';
   const participant = event.my_role === 'participant';
@@ -85,6 +90,9 @@ export default function EventProfileScreen() {
   }
 
   const photos = p.profile.photos?.length ? p.profile.photos : [];
+  const photoView = (i: number) => (
+    <ProfilePhoto key={photos[i].id} url={photos[i].url} width={width - 20} onOpen={() => viewer.open(i)} style={styles.photo} />
+  );
   const toggleLike = () =>
     like.mutate(p.liked_by_me, {
       onSuccess: (res) => {
@@ -187,21 +195,17 @@ export default function EventProfileScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View
-          style={[styles.hero, { height: heroHeight, backgroundColor: theme.primary }]}
-          accessibilityLabel={hasPhotos ? `${p.profile.full_name}'s photos, ${photo + 1} of ${photos.length}` : undefined}
-        >
+        <View style={[styles.hero, { height: heroHeight, backgroundColor: theme.primary }]}>
           {hasPhotos && (
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={(e) => setPhoto(Math.round(e.nativeEvent.contentOffset.x / width))}
+            <TouchableOpacity
+              activeOpacity={0.95}
+              onPress={() => viewer.open(0)}
+              style={StyleSheet.absoluteFill}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={`Open ${p.profile.full_name}'s photo full screen`}
             >
-              {photos.map((ph) => (
-                <Image key={ph.id} source={{ uri: ph.url }} style={{ width, height: heroHeight }} />
-              ))}
-            </ScrollView>
+              <Image source={{ uri: photos[0].url }} style={{ width, height: heroHeight }} />
+            </TouchableOpacity>
           )}
           {hasPhotos && (
             <>
@@ -209,7 +213,7 @@ export default function EventProfileScreen() {
               <LinearGradient colors={SHADE_BOTTOM} locations={[0, 0.32, 1]} style={styles.shadeBottom} pointerEvents="none" />
             </>
           )}
-          <View style={[styles.heroInfo, { bottom: photos.length > 1 ? 44 : 24 }]} pointerEvents="none">
+          <View style={[styles.heroInfo, { bottom: 24 }]} pointerEvents="none">
             <View style={styles.nameRow}>
               <Text style={[styles.name, { color: onHero }]} numberOfLines={1}>
                 {p.profile.full_name}
@@ -227,13 +231,6 @@ export default function EventProfileScreen() {
               />
             )}
           </View>
-          {photos.length > 1 && (
-            <View style={styles.dots} pointerEvents="none">
-              {photos.map((ph, i) => (
-                <View key={ph.id} style={[styles.dot, i === photo ? styles.dotActive : styles.dotIdle]} />
-              ))}
-            </View>
-          )}
           <GlassButton
             size={44}
             style={[styles.heroButton, { top: insets.top + 14, left: 14 }]}
@@ -327,6 +324,8 @@ export default function EventProfileScreen() {
             </View>
           )}
 
+          {photos.length > 1 && photoView(1)}
+
           {!!p.profile.interests?.length && (
             <View style={[styles.card, styles.chipsCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <Text style={[styles.label, { color: theme.textSecondary }]} accessibilityRole="header">
@@ -343,6 +342,8 @@ export default function EventProfileScreen() {
               </View>
             </View>
           )}
+
+          {photos.slice(2).map((_, i) => photoView(i + 2))}
 
           <View style={[styles.card, styles.commentsCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <Text style={[styles.label, { color: theme.textSecondary }]} accessibilityRole="header">
@@ -403,6 +404,7 @@ export default function EventProfileScreen() {
           </View>
         </View>
       )}
+      {viewer.viewer}
     </KeyboardAvoidingView>
   );
 }
@@ -422,10 +424,6 @@ const styles = StyleSheet.create({
   name: { ...font('extrabold', 34, 40), letterSpacing: -0.6, flexShrink: 1 },
   age: { ...font('regular', 30, 38) },
   cityChip: { alignSelf: 'flex-start' },
-  dots: { position: 'absolute', left: 0, right: 0, bottom: 18, flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  dot: { height: 7, borderRadius: 999 },
-  dotActive: { width: 18, backgroundColor: glass.content },
-  dotIdle: { width: 7, backgroundColor: 'rgba(255,255,255,0.45)' },
   body: { paddingHorizontal: 10, paddingTop: 12, gap: 10 },
   match: {
     flexDirection: 'row',
@@ -454,6 +452,8 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.45 },
   note: { ...font('medium', 13, 18), textAlign: 'center' },
   card: { borderRadius: 22, borderWidth: 1, padding: 18, gap: 10 },
+  // The cards' radius, so photos line up with them.
+  photo: { borderRadius: 22 },
   chipsCard: { gap: 12 },
   commentsCard: { paddingRight: 14, paddingBottom: 14, gap: 16 },
   label: { ...font('bold', 12), letterSpacing: 1, textTransform: 'uppercase' },
