@@ -23,6 +23,7 @@ import StepHeight from '../components/StepHeight';
 import StepLanguage from '../components/StepLanguage';
 import StepInterests from '../components/StepInterests';
 import StepBio from '../components/StepBio';
+import StepUse from '../components/StepUse';
 import { showAlert } from '../../../shared/alert/showAlert';
 
 interface StepProps {
@@ -35,6 +36,7 @@ interface StepProps {
 // Bio stays last: its button submits the registration. Location is asked for
 // on the Discover tab, where it is needed.
 const steps: React.ComponentType<StepProps>[] = [
+  StepUse,
   StepPhotos,
   StepGender,
   StepLookingFor,
@@ -151,6 +153,7 @@ export default function OnboardingScreen() {
         interests: updatedData.interests?.map(i => i.id),
         languages: finalLanguages,
         photos: formattedPhotos,
+        show_in_swipe: updatedData.showInSwipe,
       };
 
       let response;

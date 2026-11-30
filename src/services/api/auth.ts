@@ -53,6 +53,8 @@ export interface RegistrationProfile {
   interests?: string[];
   languages?: string[];
   photos?: PhotoRequest[];
+  /** False for people here for events only: hidden from Swipe. */
+  show_in_swipe?: boolean;
 }
 
 export interface RegisterData extends RegistrationProfile {

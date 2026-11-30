@@ -26,6 +26,7 @@ import { useNavigation } from '@react-navigation/native';
 import { chatApi } from '../../../services/api/chat';
 import { useChatStore } from '../../../store/useChatStore';
 import { useTabBarSpace, useHideTabBar } from '../../../app/navigation/FloatingTabBar';
+import HiddenFromSwipe from '../components/HiddenFromSwipe';
 
 const GUTTER = 10;
 const TILE_HEIGHT = 250;
@@ -95,7 +96,13 @@ function BlurredPhotos({ photos }: { photos: string[] }) {
   );
 }
 
+/** Likes for people in Swipe; a card to turn it on for those hidden from it. */
 export default function LikesScreen() {
+  const hidden = useUserStore((s) => s.userData.showInSwipe === false);
+  return hidden ? <HiddenFromSwipe title="Likes" /> : <Likes />;
+}
+
+function Likes() {
   const { colors, isDark } = useTheme();
   const tabBarSpace = useTabBarSpace();
   const { width } = useWindowDimensions();

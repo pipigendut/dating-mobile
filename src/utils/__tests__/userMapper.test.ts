@@ -18,6 +18,7 @@ const own: OwnProfile = {
   interests: [],
   languages: [],
   photos: [{ id: 'p1', url: 'a.jpg', is_main: true }],
+  show_in_swipe: false,
   created_at: 'c',
   updated_at: 'u',
   subscription: { plan_id: 'pl', plan_name: 'Premium', started_at: 's', expired_at: 'x', is_active: true },
@@ -48,6 +49,7 @@ describe('mapUserResponseToData', () => {
       heightCm: 165,
       relationshipType: { id: 'r1', name: 'Long-term partner' },
       photos: [{ id: 'p1', url: 'a.jpg', isMain: true }],
+      showInSwipe: false,
       subscription: { planId: 'pl', planName: 'Premium', startedAt: 's', expiredAt: 'x', isActive: true },
       consumables: [{ itemType: 'crush', amount: 2 }],
     });

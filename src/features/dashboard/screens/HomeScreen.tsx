@@ -39,6 +39,7 @@ import { DEFAULT_FILTERS, type DeckFilters } from '../filters';
 import { loadFilters, saveFilters } from '../savedFilters';
 import { useSubscriptionStatus } from '../../../services/api/monetization';
 import { useLocationGate } from '../hooks/useLocationGate';
+import HiddenFromSwipe from '../components/HiddenFromSwipe';
 
 const TABS: { key: 'user' | 'group'; label: string }[] = [
   { key: 'user', label: 'People' },
@@ -48,7 +49,13 @@ const HEADER_CONTROL = 42;
 const ANNOUNCEMENTS_DELAY_MS = 1500;
 const TRACK_PADDING = 4;
 
+/** Discover for people in Swipe; a card to turn it on for those hidden from it. */
 export default function HomeScreen() {
+  const hidden = useUserStore((s) => s.userData.showInSwipe === false);
+  return hidden ? <HiddenFromSwipe title="Discover" opensEvents /> : <Discover />;
+}
+
+function Discover() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { fetchMasterData, isLoaded } = useMasterStore();

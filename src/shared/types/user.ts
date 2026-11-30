@@ -48,6 +48,8 @@ export interface UserData {
   latitude?: number;
   longitude?: number;
   verifiedAt?: string;
+  /** False while hidden from Swipe (here for events only); see Settings. */
+  showInSwipe?: boolean;
   createdAt?: string;
   updatedAt?: string;
   subscription?: UserSubscription;
@@ -60,5 +62,7 @@ export interface UserData {
   signupToken?: string;
   /** Proves the email of an email sign-up (from its code). */
   emailToken?: string;
+  /** Picked Events on the onboarding step that asks what they're here for. */
+  usesEvents?: boolean;
   status?: string;
 }

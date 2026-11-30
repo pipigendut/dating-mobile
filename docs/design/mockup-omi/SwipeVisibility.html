@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swipe or Events · Swipee mockup (Omi style, light)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+body { background: #1A1B1F; }
+/* The app's light theme (its default), from src/shared/theme/theme.ts */
+.light { --bg: #F6F5F3; --surface: #FFFFFF; --surface-2: #ECEAE6; --line: #E8E5E1; --text: #17181C; --text-2: #5B5F6B; --red: #DC2626; --red-soft: rgba(220,38,38,0.10); --red-text: #B91C1C; }
+.cap { margin: 0 0 10px; height: 20px; font-size: 14px; line-height: 20px; font-weight: 700; color: #FFFFFF; }
+.head { display: flex; align-items: center; gap: 14px; padding: 14px 20px 12px 12px; }
+.back { width: 42px; height: 42px; border: 1px solid var(--line); background: var(--surface); flex-shrink: 0; }
+.bar { flex: 1; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 999px; background: var(--red); }
+.pct { width: 38px; text-align: right; font-size: 13px; font-weight: 800; color: var(--text-2); }
+.body { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 22px; }
+.tile { width: 60px; height: 60px; border-radius: 20px; background: var(--red-soft); }
+.foot { position: absolute; left: 20px; right: 20px; bottom: 30px; display: flex; flex-direction: column; gap: 12px; }
+.foot .btn { width: 100%; height: 54px; }
+/* A choice: tick box, name, what it means */
+.use { display: flex; align-items: flex-start; gap: 14px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); text-align: left; box-sizing: border-box; width: 100%; color: var(--text); }
+.use[aria-checked="true"] { border: 1.5px solid var(--red); background: rgba(220,38,38,0.06); }
+.use .ico { width: 44px; height: 44px; border-radius: 14px; background: var(--surface-2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.use[aria-checked="true"] .ico { background: var(--red-soft); }
+.use .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.use b { font-size: 17px; font-weight: 800; }
+.use span { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-2); }
+.tick { width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid #C9C5BF; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; margin-top: 10px; }
+.use[aria-checked="true"] .tick { background: var(--red); border-color: var(--red); }
+.hint { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-2); }
+.from { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: #1E1B4B; color: #FFFFFF; font-size: 13px; font-weight: 700; }
+.from i { width: 10px; height: 28px; border-radius: 4px; background: #F59E0B; flex-shrink: 0; }
+.btn-off { background: var(--surface-2); color: var(--text-2); box-shadow: none; }
+/* Settings rows, like SettingsScreen */
+.sec { margin: 0 0 8px 4px; }
+.rows { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.item { display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.item .t b { font-size: 15px; font-weight: 600; }
+.item .t span { font-size: 12px; line-height: 16px; color: var(--text-2); }
+.item .v { font-size: 14px; color: var(--text-2); }
+.sw { width: 50px; height: 30px; border-radius: 999px; background: var(--surface-2); position: relative; flex-shrink: 0; border: 0; padding: 0; }
+.sw::after { content: ''; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 999px; background: var(--text-2); }
+.sw[aria-checked="true"] { background: var(--red-soft); }
+.sw[aria-checked="true"]::after { left: 24px; background: var(--red); }
+.new { box-shadow: 0 0 0 2px #EF4444; }
+/* Light nav */
+.light .nav { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+.light .nav a[aria-current="page"] { color: var(--red); }
+.fab { position: absolute; right: 18px; bottom: 100px; height: 48px; padding: 0 18px; border-radius: 999px; background: #1E1B4B; color: #FFFFFF; font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 24px rgba(30,27,75,0.35); }
+</style>
+</head>
+<body>
+<!-- Swipe or Events: one profile, one switch (users.show_in_swipe). Light theme, the app's default. -->
+<div class="frames">
+
+  <!-- 1. Onboarding: what brings you here, both picked -->
+  <figure>
+    <figcaption class="cap">Onboarding: both picked</figcaption>
+    <div class="screen light">
+      <header class="head">
+        <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100"><span style="width: 10%"></span></div>
+        <span class="pct">10%</span>
+      </header>
+      <div class="body">
+        <span class="round tile"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="title">What brings you to Swipee?</h1>
+          <p class="muted" style="margin: 0; font-size: 15px">Pick one or both. You can change it later in Settings.</p>
+        </div>
+        <div role="group" aria-label="What you use Swipee for" style="display: flex; flex-direction: column; gap: 12px">
+          <button type="button" role="checkbox" aria-checked="true" class="use">
+            <span class="ico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="16" x="6" y="4" rx="2" transform="rotate(-8 12 12)"/></svg></span>
+            <span class="txt"><b>Swipe</b><span>Meet people nearby, anytime. People see your profile and can like you.</span></span>
+            <span class="tick"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+          <button type="button" role="checkbox" aria-checked="true" class="use">
+            <span class="ico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+            <span class="txt"><b>Events</b><span>Join events and meet the people there. Only people at the same event see you.</span></span>
+            <span class="tick"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+      </div>
+      <div class="foot"><button type="button" class="btn btn-red">Continue</button></div>
+    </div>
+  </figure>
+
+  <!-- 2. Onboarding from an event link: Events already picked, Swipe off -->
+  <figure>
+    <figcaption class="cap">Onboarding from an event link: Events only</figcaption>
+    <div class="screen light">
+      <header class="head">
+        <button type="button" aria-label="Back" class="round back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100"><span style="width: 10%"></span></div>
+        <span class="pct">10%</span>
+      </header>
+      <div class="body">
+        <div class="from"><i></i>You came from Jakarta Jazz Night</div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="title">What brings you to Swipee?</h1>
+          <p class="muted" style="margin: 0; font-size: 15px">Pick one or both. You can change it later in Settings.</p>
+        </div>
+        <div role="group" aria-label="What you use Swipee for" style="display: flex; flex-direction: column; gap: 12px">
+          <button type="button" role="checkbox" aria-checked="false" class="use">
+            <span class="ico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B5F6B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="16" x="6" y="4" rx="2" transform="rotate(-8 12 12)"/></svg></span>
+            <span class="txt"><b>Swipe</b><span>Meet people nearby, anytime. People see your profile and can like you.</span></span>
+            <span class="tick"></span>
+          </button>
+          <button type="button" role="checkbox" aria-checked="true" class="use">
+            <span class="ico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+            <span class="txt"><b>Events</b><span>Join events and meet the people there. Only people at the same event see you.</span></span>
+            <span class="tick"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+          <p class="hint new" role="status"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="flex-shrink: 0"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/></svg>You won't show up in Swipe. Turn it on anytime in Settings.</p>
+        </div>
+      </div>
+      <div class="foot"><button type="button" class="btn btn-red">Continue</button></div>
+    </div>
+  </figure>
+
+  <!-- 3. Settings: the switch, next to "Show when I'm active" -->
+  <figure>
+    <figcaption class="cap">Settings: Show me in Swipe</figcaption>
+    <div class="screen light">
+      <header style="padding: 18px 16px 10px; display: flex; align-items: center; gap: 10px">
+        <span class="round back" style="width: 42px; height: 42px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span>
+        <h1 class="title">Settings</h1>
+      </header>
+      <div style="padding: 8px 16px">
+        <h2 class="label sec">Account settings</h2>
+        <div class="rows">
+          <div class="item"><span class="t"><b>Email</b></span><span class="v">nadia@mail.com</span></div>
+          <div class="item"><span class="t"><b>Push Notifications</b></span><span class="v">›</span></div>
+          <div class="item new">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B5F6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="16" x="6" y="4" rx="2" transform="rotate(-8 12 12)"/></svg>
+            <span class="t"><b>Show me in Swipe</b><span>Off: people won't see you in Swipe and you won't swipe either. Events, matches and chats still work.</span></span>
+            <button type="button" role="switch" aria-checked="false" aria-label="Show me in Swipe" class="sw"></button>
+          </div>
+          <div class="item">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B5F6B" stroke-width="2" stroke-linecap="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="t"><b>Show when I'm active</b><span>Your matches see when you're online or were last active.</span></span>
+            <button type="button" role="switch" aria-checked="true" aria-label="Show when I'm active" class="sw"></button>
+          </div>
+          <div class="item"><span class="t"><b>Purchase history</b></span><span class="v">›</span></div>
+          <div class="item"><span class="t"><b>Download my data</b></span><span class="v">›</span></div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 4. The Swipe tab while hidden; the app opens on Events for these users -->
+  <figure>
+    <figcaption class="cap">Swipe tab while hidden</figcaption>
+    <div class="screen light">
+      <header style="padding: 18px 16px 6px"><h1 class="title">Discover</h1></header>
+      <div style="padding: 8px 16px">
+        <section class="card new" style="padding: 28px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; margin-top: 90px">
+          <span class="round" style="width: 64px; height: 64px; background: var(--surface-2)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#17181C" stroke-width="2" stroke-linecap="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/></svg></span>
+          <h2 style="margin: 0; font-size: 22px; font-weight: 800">You're hidden from Swipe</h2>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Turn it on to see people nearby. They'll see you too.</p>
+          <button type="button" class="btn btn-red" style="width: 100%; margin-top: 6px">Show me in Swipe</button>
+          <button type="button" class="btn" style="width: 100%; background: transparent; color: var(--text)">Go to Events</button>
+        </section>
+      </div>
+      <a class="fab"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Events</a>
+      <nav class="nav" aria-label="Main">
+        <a aria-current="page" aria-label="Swipe"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect width="12" height="16" x="6" y="4" rx="2" transform="rotate(-8 12 12)"/></svg></a>
+        <a aria-label="Likes"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></a>
+        <a aria-label="Chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></a>
+        <a aria-label="Profile"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></a>
+      </nav>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

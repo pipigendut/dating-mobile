@@ -32,6 +32,8 @@ export interface UpdateProfileRequest {
   interests?: string[];
   languages?: string[];
   photos?: ProfilePhotoRequest[];
+  /** Off: hidden from Swipe (events only). */
+  show_in_swipe?: boolean;
 }
 
 export const userService = {

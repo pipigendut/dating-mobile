@@ -3,7 +3,8 @@ import { Linking, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 import RedeemCodeModal from '../features/profile/components/RedeemCodeModal';
-import { AppLink, parseAppLink } from '../lib/appLinks';
+import { parseAppLink } from '../lib/appLinks';
+import { usePendingLinkStore } from '../store/usePendingLinkStore';
 import { useUserStore } from '../store/useUserStore';
 
 /**
@@ -18,7 +19,7 @@ export default function LinkHandler() {
   // The navigator mounts only once the app has loaded; a link waits for it.
   const [mounted, setMounted] = useState(false);
   const ready = isLoggedIn && userStatus === 'active' && mounted;
-  const [pending, setPending] = useState<AppLink | null>(null);
+  const { link: pending, setLink: setPending } = usePendingLinkStore();
   const [redeemCode, setRedeemCode] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function LinkHandler() {
       if (link) setPending(link);
     });
     return () => sub.remove();
-  }, []);
+  }, [setPending]);
 
   useEffect(() => {
     if (!ready || !pending) return;
@@ -66,7 +67,7 @@ export default function LinkHandler() {
         break;
     }
     setPending(null);
-  }, [ready, pending, navigation]);
+  }, [ready, pending, setPending, navigation]);
 
   return (
     <RedeemCodeModal

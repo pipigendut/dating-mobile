@@ -31,6 +31,7 @@ export const mapUserResponseToData = (data: OwnProfile): UserData => ({
   createdAt: data.created_at,
   updatedAt: data.updated_at,
   verifiedAt: data.verified_at,
+  showInSwipe: data.show_in_swipe,
   subscription: data.subscription && {
     planId: data.subscription.plan_id,
     planName: data.subscription.plan_name,

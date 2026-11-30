@@ -18,6 +18,7 @@ import { useNotificationStore } from '../../../store/useNotificationStore';
 import { BlockedUsersModal } from '../components/BlockedUsersModal';
 import { RecentChatsModal } from '../components/RecentChatsModal';
 import { ActiveStatusRow } from '../components/ActiveStatusRow';
+import { ShowInSwipeRow } from '../components/ShowInSwipeRow';
 import { SignInMethodsSection } from '../components/SignInMethodsSection';
 import { appVersion } from '../../../utils/device';
 import { HELP_URL, openPage, PRIVACY_URL, TERMS_URL } from '../../../lib/legal';
@@ -207,6 +208,7 @@ export default function SettingsScreen() {
                 <ChevronRight size={18} color={colors.textSecondary} />
               </TouchableOpacity>
 
+              <ShowInSwipeRow />
               <ActiveStatusRow />
 
               <TouchableOpacity

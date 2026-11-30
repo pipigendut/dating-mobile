@@ -32,6 +32,8 @@ export interface OwnProfile {
   latitude?: number;
   longitude?: number;
   verified_at?: string;
+  /** False while hidden from Swipe (events only). */
+  show_in_swipe: boolean;
   created_at: string;
   updated_at: string;
   /** Absent without a running subscription. */
