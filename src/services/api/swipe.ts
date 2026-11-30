@@ -26,6 +26,8 @@ export interface SwipeFilter {
 }
 
 interface IncomingLikeBase {
+  /** The like's own ID (not who sent it): a stable key across pages. */
+  id: string;
   is_crush: boolean;
   is_boosted: boolean;
   swipe_time: string;
@@ -42,6 +44,8 @@ export type IncomingLikeResponse =
   | (IncomingLikeBase & { locked: true; blurred_photos: string[] });
 
 export interface SentLikeResponse {
+  /** The like's own ID: a stable key across pages. */
+  id: string;
   entity: EntityResponse;
   is_crush: boolean;
   is_boosted: boolean;

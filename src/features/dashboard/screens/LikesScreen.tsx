@@ -65,6 +65,12 @@ const CountdownTimer = ({ expiresAt, colors }: { expiresAt: string, colors: Colo
   );
 };
 
+/** items without the gaps and repeats paging can leave, in order. */
+function uniqueById<T extends { id: string }>(items: (T | null | undefined)[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item): item is T => !!item && !seen.has(item.id) && !!seen.add(item.id));
+}
+
 /**
  * Who liked you, blurred by the server (a few pixels each): one photo, or a
  * group's members side by side. Scaled up and softened again here.
@@ -123,8 +129,10 @@ export default function LikesScreen() {
   const { data: status } = useSubscriptionStatus();
   const [showSubscription, setShowSubscription] = useState(false);
 
-  const incomingData = incomingPayload?.pages.flat().filter(Boolean) || [];
-  const sentData = sentPayload?.pages.flat().filter(Boolean) || [];
+  // Pages are by offset, newest first: a like that arrives while scrolling
+  // shifts the next page by one, so a like can come twice. Each shows once.
+  const incomingData = uniqueById(incomingPayload?.pages.flat() ?? []);
+  const sentData = uniqueById(sentPayload?.pages.flat() ?? []);
 
   // Who liked you is a plan feature (admins choose which plans have it).
   const isUnlocked = !!status?.features?.['see_likes'];
@@ -454,7 +462,7 @@ export default function LikesScreen() {
           data={displayedIncoming}
           renderItem={renderIncomingItem}
           // A locked like has no entity: who sent it stays on the server.
-          keyExtractor={(item, index) => ('entity' in item ? item.entity.id : `locked-${item.swipe_time}-${index}`)}
+          keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.gridRow}
           refreshControl={
@@ -482,7 +490,7 @@ export default function LikesScreen() {
           key="likes-sent-list"
           data={sentData}
           renderItem={renderSentItem}
-          keyExtractor={(item) => item.entity.id}
+          keyExtractor={(item) => item.id}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
