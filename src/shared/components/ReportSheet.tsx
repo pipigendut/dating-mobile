@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -12,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSheet } from './KeyboardSheet';
 import { Check, Flag, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,7 +31,7 @@ export default function ReportSheet() {
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardSheet style={styles.overlay}>
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
@@ -40,7 +39,7 @@ export default function ReportSheet() {
           accessibilityLabel="Close"
         />
         <ReportForm target={target} onClose={close} />
-      </KeyboardAvoidingView>
+      </KeyboardSheet>
     </Modal>
   );
 }

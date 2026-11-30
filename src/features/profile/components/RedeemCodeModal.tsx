@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardSheet } from '../../../shared/components/KeyboardSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CircleAlert, Crown, Gift, Star, Ticket, X, Zap } from 'lucide-react-native';
@@ -67,7 +67,7 @@ export default function RedeemCodeModal({ isOpen, onClose, initialCode }: Redeem
       {result ? (
         <RedeemSuccess result={result} colors={colors} insets={insets} onDone={close} />
       ) : (
-        <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
+        <KeyboardSheet style={styles.overlay}>
           <Pressable
             style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
             onPress={close}
@@ -148,7 +148,7 @@ export default function RedeemCodeModal({ isOpen, onClose, initialCode }: Redeem
             />
             <Text style={[styles.fine, { color: colors.textSecondary }]}>Codes come from Swipee promotions and partners.</Text>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardSheet>
       )}
     </Modal>
   );

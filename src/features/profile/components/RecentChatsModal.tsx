@@ -3,14 +3,13 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSheet } from '../../../shared/components/KeyboardSheet';
 import { ChevronLeft, MessageCircleOff } from 'lucide-react-native';
 
 import { EndedChat, useRecentEndedChats } from '../../../services/api/report';
@@ -132,7 +131,7 @@ export function RecentChatsModal({ isOpen, onClose }: RecentChatsModalProps) {
         )}
 
         {reporting && (
-          <KeyboardAvoidingView style={styles.formOverlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardSheet style={styles.formOverlay}>
             <TouchableOpacity
               style={StyleSheet.absoluteFill}
               activeOpacity={1}
@@ -149,7 +148,7 @@ export function RecentChatsModal({ isOpen, onClose }: RecentChatsModalProps) {
               }}
               onClose={() => setReporting(null)}
             />
-          </KeyboardAvoidingView>
+          </KeyboardSheet>
         )}
       </ScreenLayout>
     </Modal>

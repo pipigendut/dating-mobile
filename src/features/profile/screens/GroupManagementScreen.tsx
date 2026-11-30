@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Image, ActivityIndicator, Modal, Share, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Image, ActivityIndicator, Modal, Share } from 'react-native';
+import { KeyboardSheet } from '../../../shared/components/KeyboardSheet';
 import { RefreshControl } from '../../../shared/components/RefreshControl';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Users, Plus, Check, X, Share2, Crown, LogOut, Trash2 } from 'lucide-react-native';
@@ -326,10 +327,7 @@ export default function GroupManagementScreen() {
       )}
 
       <Modal visible={showCreateModal} transparent animationType="slide" onRequestClose={() => setShowCreateModal(false)}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
-        >
+        <KeyboardSheet style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.flex}
             activeOpacity={1}
@@ -388,7 +386,7 @@ export default function GroupManagementScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardSheet>
       </Modal>
     </ScreenLayout>
   );
