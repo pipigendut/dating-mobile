@@ -3,8 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <!-- viewport-fit=cover: the app draws under the notch and home bar and
-         pads itself with env(safe-area-inset-*) through react-native-safe-area-context. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+         pads itself with env(safe-area-inset-*) through react-native-safe-area-context.
+         maximum-scale=1: iOS zooms the page in when an input under 16px is
+         focused and leaves it zoomed and shifted; this stops that for every
+         input. iOS still lets people pinch-zoom. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
     <meta name="description" content="Swipee: meet people nearby and at events." />
 
@@ -37,6 +40,25 @@
         display: flex;
         height: 100%;
         flex: 1;
+      }
+      /* Installed and opened from the home screen. Since iOS 26, with the
+         status bar over the app, WebKit draws the page on the whole screen but
+         sizes the viewport the status bar's height shorter, so 100% stops
+         short and leaves a gap at the bottom. In standalone mode 100vh is the
+         whole area the app is shown in, on any device. The document is then
+         taller than that short viewport, so the root element must not scroll
+         (body's overflow above doesn't cover it). A browser tab keeps 100%:
+         there 100vh reaches under the toolbars. */
+      @media (display-mode: standalone) {
+        html,
+        body,
+        #root {
+          height: 100vh;
+        }
+        html {
+          overflow: hidden;
+          overscroll-behavior: none;
+        }
       }
     </style>
   </head>
