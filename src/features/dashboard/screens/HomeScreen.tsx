@@ -6,22 +6,17 @@ import {
   TouchableOpacity,
   Animated,
   StatusBar,
-  Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useIsFocused } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { userService } from '../../../services/api/user';
 import { SlidersHorizontal } from 'lucide-react-native';
 import UserSwipeDeck from '../components/UserSwipeDeck';
 import GroupSwipeDeck from '../components/GroupSwipeDeck';
-import AnnouncementsModal from '../components/AnnouncementsModal';
 import FilterModal from '../components/FilterModal';
 import BoostModal from '../../profile/components/BoostModal';
 import ActivateBoostModal from '../../profile/components/ActivateBoostModal';
 import { SubscriptionModal } from '../components/SubscriptionModal';
-import RedeemCodeModal from '../../profile/components/RedeemCodeModal';
-import { useDueAnnouncements } from '../../../services/api/announcement';
-import { AnnouncementTarget } from '../announcementTarget';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { useMasterStore } from '../../../store/useMasterStore';
 import { useUserStore } from '../../../store/useUserStore';
@@ -46,7 +41,6 @@ const TABS: { key: 'user' | 'group'; label: string }[] = [
   { key: 'group', label: 'Double dates' },
 ];
 const HEADER_CONTROL = 42;
-const ANNOUNCEMENTS_DELAY_MS = 1500;
 const TRACK_PADDING = 4;
 
 /** Discover for people in Swipe; a card to turn it on for those hidden from it. */
@@ -77,12 +71,6 @@ function Discover() {
   useHideTabBar(isDetailMode);
   // Discovery shows people nearby: no cards until the location is known.
   const location = useLocationGate();
-  const isDiscoverReady = location.status === 'ready';
-  const isFocused = useIsFocused();
-  const { data: announcements = [] } = useDueAnnouncements(isDiscoverReady);
-  const [isAnnouncementsOpen, setIsAnnouncementsOpen] = useState(false);
-  const announcementsShown = useRef(false);
-  const [isRedeemOpen, setIsRedeemOpen] = useState(false);
   const tabBarSpace = useTabBarSpace();
   // The filters the user set, kept on this device per account (savedFilters);
   // the decks wait for them so they don't load once with the defaults first.
@@ -102,43 +90,6 @@ function Discover() {
       fetchMasterData();
     }
   }, [isLoaded]);
-
-  // Once per visit, a moment after Discover is ready, so it does not cover the
-  // first cards as they appear.
-  React.useEffect(() => {
-    if (!isDiscoverReady || announcementsShown.current) return;
-    const timer = setTimeout(() => {
-      announcementsShown.current = true;
-      setIsAnnouncementsOpen(true);
-    }, ANNOUNCEMENTS_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [isDiscoverReady]);
-
-  const openAnnouncementTarget = (target: AnnouncementTarget) => {
-    switch (target.kind) {
-      case 'url':
-        Linking.openURL(target.url).catch((err) => console.error('[HomeScreen] Failed to open link:', err));
-        return;
-      case 'events':
-        navigation.navigate('Events');
-        return;
-      case 'event':
-        navigation.navigate('EventMode', { eventId: target.eventId });
-        return;
-      case 'plans':
-        setIsSubscriptionOpen(true);
-        return;
-      case 'likes':
-        navigation.navigate('Likes');
-        return;
-      case 'redeem':
-        setIsRedeemOpen(true);
-        return;
-      case 'profile':
-        navigation.navigate('Profile');
-        return;
-    }
-  };
 
   // Handle initial notification permission request on first landing (post-registration)
   React.useEffect(() => {
@@ -368,15 +319,6 @@ function Discover() {
       ) : (
         <GroupSwipeDeck {...deckProps} />
       )}
-
-      <AnnouncementsModal
-        announcements={announcements}
-        visible={isAnnouncementsOpen && isDiscoverReady && isFocused && !isDetailMode}
-        onClose={() => setIsAnnouncementsOpen(false)}
-        onOpenTarget={openAnnouncementTarget}
-      />
-
-      <RedeemCodeModal isOpen={isRedeemOpen} onClose={() => setIsRedeemOpen(false)} />
 
       <FilterModal
         isOpen={isFilterOpen}

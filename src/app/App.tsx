@@ -16,6 +16,7 @@ import AppServiceWorker from '../shared/components/AppServiceWorker';
 import ReportSheet from '../shared/components/ReportSheet';
 import FloatingEventButton from '../features/events/components/FloatingEventButton';
 import LinkHandler from './LinkHandler';
+import AnnouncementsHost from './AnnouncementsHost';
 import StoreIdentity from '../services/purchases/StoreIdentity';
 import ErrorFallback from '../shared/components/ErrorFallback';
 import UpdateRequiredScreen from '../shared/components/UpdateRequiredScreen';
@@ -62,6 +63,7 @@ function ThemedNavigationContainer() {
       <NotificationHandler />
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <LinkHandler />
+      <AnnouncementsHost />
       <StoreIdentity />
       <FloatingEventButton />
       <ReportSheet />
