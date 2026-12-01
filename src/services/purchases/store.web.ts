@@ -1,4 +1,4 @@
-import { ProductKind, StoreOutcome, StoreProduct, StoreState } from './types';
+import { PlanChange, ProductKind, StoreOutcome, StoreProduct, StoreState } from './types';
 
 /** The web sells through its own payment methods (checkout), not a store. */
 
@@ -14,7 +14,7 @@ export function storeProducts(_ids: string[], _kind: ProductKind): Promise<Store
   return Promise.reject(new Error(reason));
 }
 
-export function buyInStore(_id: string, _kind: ProductKind): Promise<StoreOutcome> {
+export function buyInStore(_id: string, _kind: ProductKind, _change?: PlanChange): Promise<StoreOutcome> {
   return Promise.reject(new Error(reason));
 }
 

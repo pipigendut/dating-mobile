@@ -8,11 +8,12 @@ import { Button } from '../../../shared/components/ui/Button';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
 import { useProduct } from '../../../services/api/monetization';
-import { useCreateOrder, usePaymentMethods } from '../../../services/api/payments';
+import { purchaseRule, useCreateOrder, usePaymentMethods, useQuote } from '../../../services/api/payments';
 import { apiMessage } from '../../../services/api/event';
 import { PaymentMethod } from '../../../shared/types/payment';
 import { GROUP_HINTS, methodSections } from '../checkout';
-import { durationText, formatMoney, productTitle } from '../format';
+import { durationText, formatMoney, fullDate, productTitle } from '../format';
+import { purchaseRuleText } from '../subscription';
 import { MethodMark, PayTopBar, ProductIcon, paymentStyles } from '../components/PaymentParts';
 import { leavePayment } from '../navigation';
 
@@ -24,6 +25,7 @@ export default function CheckoutScreen() {
   const { colors } = useTheme();
   const { data: offer, isLoading: productLoading } = useProduct(code);
   const { data: methods, isLoading: methodsLoading, error: methodsError, refetch } = usePaymentMethods(code);
+  const { data: quote, isLoading: quoteLoading, error: quoteError, refetch: refetchQuote } = useQuote(code);
   const createOrder = useCreateOrder();
   const [selected, setSelected] = useState<string>();
   const [failure, setFailure] = useState<string | null>(null);
@@ -36,15 +38,25 @@ export default function CheckoutScreen() {
     if (!selected && webMethods.length > 0) setSelected(webMethods[0].code);
   }, [selected, webMethods]);
 
+  // The credit covers the whole upgrade: nothing to pay, no method.
+  const free = !!quote && quote.pay === 0 && quote.kind === 'upgrade';
+  const rule = purchaseRule(quoteError);
+
   const pay = () => {
-    if (!method) return;
+    if (!method && !free) return;
     setFailure(null);
     createOrder.mutate(
-      { product: code, method: method.code },
+      { product: code, method: free ? undefined : method?.code },
       {
-        onSuccess: (order) => navigation.replace('Pay', { orderId: order.id }),
+        onSuccess: (order) =>
+          order.status === 'paid'
+            ? navigation.replace('PaymentResult', { orderId: order.id })
+            : navigation.replace('Pay', { orderId: order.id }),
         onError: (err) => {
-          const message = apiMessage(err, `${method.name} isn't responding right now. Try again, or pick another way to pay.`);
+          const r = purchaseRule(err);
+          const message = r
+            ? purchaseRuleText(r)
+            : apiMessage(err, free ? "Couldn't switch your plan. Please try again." : `${method?.name} isn't responding right now. Try again, or pick another way to pay.`);
           setFailure(message);
           AccessibilityInfo.announceForAccessibility(message);
         },
@@ -55,10 +67,28 @@ export default function CheckoutScreen() {
   const product = offer?.product;
   const title = product ? productTitle({ ...product, plan_name: offer?.plan?.name }) : '';
   const price = product ? formatMoney(product.price, product.currency) : '';
+  const total = quote && product ? formatMoney(quote.pay, product.currency) : price;
+  const blocked = !!rule;
 
   const body = () => {
-    if (productLoading || methodsLoading) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
+    if (productLoading || methodsLoading || quoteLoading) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
     if (!product) return <Text style={[styles.note, { color: colors.textSecondary }]}>This isn’t for sale any more.</Text>;
+    if (blocked) return null;
+    if (quoteError) {
+      return (
+        <View style={styles.noteBox}>
+          <Text style={[styles.note, { color: colors.textSecondary }]}>{apiMessage(quoteError, "Couldn't work out the price.")}</Text>
+          <Button title="Try again" variant="secondary" onPress={() => refetchQuote()} />
+        </View>
+      );
+    }
+    if (free) {
+      return (
+        <Text style={[styles.note, { color: colors.textSecondary }]}>
+          Nothing to pay: what is left of your {quote?.current_plan} pass covers it.
+        </Text>
+      );
+    }
     if (methodsError) {
       return (
         <View style={styles.noteBox}>
@@ -119,10 +149,32 @@ export default function CheckoutScreen() {
               <Text style={[styles.price, paymentStyles.money, { color: colors.text }]}>{price}</Text>
             </View>
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            {!!quote && quote.credit > 0 && (
+              <View style={styles.line}>
+                <Text style={[styles.lineText, styles.lineGrow, { color: colors.textSecondary }]}>
+                  What’s left of your {quote.current_plan} pass
+                </Text>
+                <Text style={[styles.lineText, paymentStyles.money, { color: colors.success }]}>
+                  − {formatMoney(Math.min(quote.credit, quote.price), product.currency)}
+                </Text>
+              </View>
+            )}
             <View style={styles.line}>
               <Text style={[styles.lineText, { color: colors.textSecondary }]}>Total</Text>
-              <Text style={[styles.lineTotal, paymentStyles.money, { color: colors.text }]}>{price}</Text>
+              <Text style={[styles.lineTotal, paymentStyles.money, { color: colors.text }]}>{total}</Text>
             </View>
+            {!!quote && quote.kind !== 'new' && !!quote.until && (
+              <Text style={[paymentStyles.sub, styles.terms, { color: colors.textSecondary }]} accessibilityLabel="What you get">
+                {quoteTerms(quote, product.days ?? 0)}
+              </Text>
+            )}
+          </View>
+        )}
+
+        {blocked && (
+          <View style={[styles.alert, { backgroundColor: colors.surface2 }]} accessibilityRole="alert">
+            <CircleAlert size={18} color={colors.textSecondary} strokeWidth={2.4} />
+            <Text style={[styles.alertText, { color: colors.text }]}>{purchaseRuleText(rule!)}</Text>
           </View>
         )}
 
@@ -136,16 +188,16 @@ export default function CheckoutScreen() {
         {body()}
       </ScrollView>
 
-      {product && method && (
+      {product && !blocked && quote && (method || free) && (
         <View style={[styles.dock, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
           <Button
-            title={failure ? 'Try again' : `Pay ${price}`}
+            title={failure ? 'Try again' : free ? `Switch to ${offer?.plan?.name ?? 'this plan'}` : `Pay ${total}`}
             onPress={pay}
             loading={createOrder.isPending}
             style={styles.bigButton}
             textStyle={styles.bigButtonText}
           />
-          <View style={styles.secure}>
+          <View style={[styles.secure, free && styles.hidden]}>
             <Lock size={12} color={colors.textSecondary} strokeWidth={2.4} />
             <Text style={[paymentStyles.fine, { color: colors.textSecondary }]}>Secure payment by Midtrans</Text>
           </View>
@@ -153,6 +205,19 @@ export default function CheckoutScreen() {
       )}
     </ScreenLayout>
   );
+}
+
+/** What buying gets, in words: when the plan then ends, and how its days come about. */
+function quoteTerms(quote: NonNullable<ReturnType<typeof useQuote>['data']>, productDays: number): string {
+  const until = fullDate(quote.until!);
+  if (quote.kind === 'extend') return `Added after your ${quote.current_plan} ends. It then runs until ${until}.`;
+  if (quote.converted) {
+    return `What’s left of your ${quote.current_plan} pass is worth the whole price, so it becomes ${quote.days} days of this plan. Starts now, until ${until}.`;
+  }
+  if (quote.days > productDays) {
+    return `Starts now, until ${until}: ${durationText(productDays)}, plus ${quote.days - productDays} days for what’s left of your ${quote.current_plan}.`;
+  }
+  return `Starts now and replaces your ${quote.current_plan}, until ${until}.`;
 }
 
 function MethodRow({ method, hint, checked, divided, onPress }: {
@@ -200,6 +265,9 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', justifyContent: 'space-between' },
   lineText: { ...font('medium', 14) },
   lineTotal: { ...font('extrabold', 14) },
+  lineGrow: { flex: 1, paddingRight: 10 },
+  terms: { marginTop: 2 },
+  hidden: { display: 'none' },
   alert: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16 },
   alertText: { ...font('semibold', 13, 19), flex: 1 },
   groupLabel: { marginHorizontal: 4, marginTop: 6, marginBottom: 8 },

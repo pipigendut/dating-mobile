@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Subscription: until when, renews when · Swipee mockup (Omi style, light)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+.cap { margin: 0 0 10px; height: 20px; font-size: 14px; line-height: 20px; font-weight: 700; color: #FFFFFF; }
+.light { --bg: #F6F5F3; --surface: #FFFFFF; --surface-2: #ECEAE6; --line: #E8E5E1; --text: #17181C; --text-2: #5B5F6B; --red: #DC2626; --red-soft: rgba(220,38,38,0.10); --amber: #B45309; --amber-soft: rgba(245,158,11,0.16); --green: #15803D; --green-soft: rgba(34,197,94,0.14); }
+.new { box-shadow: 0 0 0 2px #EF4444; }
+.head { display: flex; align-items: center; gap: 10px; padding: 18px 16px 10px; }
+.back { width: 42px; height: 42px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 12px; }
+.tile { width: 40px; height: 40px; border-radius: 14px; background: var(--amber-soft); display: flex; align-items: center; justify-content: center; color: #F59E0B; font-size: 20px; }
+.plan { height: 24px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; background: var(--red-soft); color: #B91C1C; letter-spacing: 0.5px; }
+.status { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.status.renew { background: var(--green-soft); color: var(--green); }
+.status.ends { background: var(--surface-2); color: var(--text-2); }
+.status.soon { background: var(--amber-soft); color: var(--amber); }
+.line { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-2); }
+.line b { color: var(--text); }
+dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 12px 10px; font-size: 14px; }
+dt { color: var(--text-2); font-weight: 600; }
+dd { margin: 0; font-weight: 800; text-align: right; }
+.btn2 { height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; }
+.primary { background: var(--red); color: #FFFFFF; }
+.ghost { background: var(--surface-2); color: var(--text); }
+.note { font-size: 13px; line-height: 18px; color: var(--text-2); margin: 0; }
+.sec { margin: 6px 6px 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-2); }
+.rows { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 600; }
+.item:last-child { border-bottom: 0; }
+.item span { margin-left: auto; font-size: 13px; color: var(--text-2); }
+.rule { width: 390px; color: #E5E7EB; font-size: 14px; line-height: 21px; }
+.rule h3 { margin: 22px 0 6px; font-size: 15px; color: #FFFFFF; }
+.rule ul { margin: 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<div class="frames">
+
+  <!-- 1. Profile: the plan card says until when -->
+  <figure>
+    <figcaption class="cap">Profile: the plan card, three states</figcaption>
+    <div class="screen light">
+      <header style="padding: 18px 16px 6px"><h1 class="title">Profile</h1></header>
+      <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="card new">
+          <div class="row"><span class="tile">♛</span><b style="flex: 1; font-size: 16px">Swipee Premium</b><span class="plan">ULTIMATE</span></div>
+          <span class="status renew">↻ Renews 30 Dec 2026</span>
+          <p class="note">App Store subscription. Tap to manage.</p>
+        </section>
+        <section class="card new">
+          <div class="row"><span class="tile">♛</span><b style="flex: 1; font-size: 16px">Swipee Premium</b><span class="plan">PREMIUM</span></div>
+          <span class="status ends">Active until 30 Dec 2026</span>
+          <p class="note">A 30-day pass: it does not renew. Buy again to extend.</p>
+        </section>
+        <section class="card new">
+          <div class="row"><span class="tile">♛</span><b style="flex: 1; font-size: 16px">Swipee Premium</b><span class="plan">PLUS</span></div>
+          <span class="status soon">⏳ Ends in 2 days · 3 Dec</span>
+          <p class="note">Renewal is off. Extend to keep Plus.</p>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2. Subscription page: a store subscription that renews -->
+  <figure>
+    <figcaption class="cap">Settings → Subscription: renews (store)</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Subscription</h1></div>
+      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="card">
+          <div class="row"><span class="tile">♛</span><b style="flex: 1; font-size: 20px">Ultimate</b><span class="status renew">Active</span></div>
+          <dl class="new" style="border-radius: 8px">
+            <dt>Started</dt><dd>30 Nov 2026</dd>
+            <dt>Renews on</dt><dd>30 Dec 2026</dd>
+            <dt>Billed by</dt><dd>App Store</dd>
+            <dt>Renewal</dt><dd>On, monthly</dd>
+          </dl>
+          <span class="btn2 ghost">Manage in App Store</span>
+          <p class="note">Renewal, cancelling and refunds are handled by the App Store. Cancel at least 24 hours before 30 Dec to stop the next charge; you keep Ultimate until then.</p>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 3. Subscription page: a web pass or a promo, no renewal -->
+  <figure>
+    <figcaption class="cap">Subscription: a pass or a promo (no renewal)</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Subscription</h1></div>
+      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="card">
+          <div class="row"><span class="tile">♛</span><b style="flex: 1; font-size: 20px">Premium</b><span class="status ends">Active</span></div>
+          <dl class="new" style="border-radius: 8px">
+            <dt>Started</dt><dd>30 Nov 2026</dd>
+            <dt>Active until</dt><dd>30 Dec 2026, 14:05</dd>
+            <dt>From</dt><dd>A 30-day pass (web)</dd>
+            <dt>Renewal</dt><dd>None</dd>
+          </dl>
+          <span class="btn2 primary">Extend</span>
+          <p class="note">Paid on the web, so nothing renews and nothing is charged again. Extending adds days after 30 Dec.</p>
+        </section>
+        <p class="note" style="margin: 4px 6px">From a promo code, the same, with "From: Promo WELCOME2026".</p>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 4. Store subscription cancelled; and where the row sits -->
+  <figure>
+    <figcaption class="cap">Cancelled in the store; the row in Settings</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Subscription</h1></div>
+      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="card">
+          <div class="row"><span class="tile">♛</span><b style="flex: 1; font-size: 20px">Plus</b><span class="status soon">Ends soon</span></div>
+          <dl class="new" style="border-radius: 8px">
+            <dt>Active until</dt><dd>3 Dec 2026</dd>
+            <dt>Billed by</dt><dd>Google Play</dd>
+            <dt>Renewal</dt><dd>Off</dd>
+          </dl>
+          <span class="btn2 ghost">Turn renewal back on in Google Play</span>
+          <p class="note">You cancelled renewal. Plus stays until 3 Dec, then your account goes back to free.</p>
+        </section>
+        <h2 class="sec">Account settings</h2>
+        <div class="rows">
+          <div class="item">Email<span>nadia@mail.com</span></div>
+          <div class="item new">♛ Subscription<span>Ultimate · renews 30 Dec ›</span></div>
+          <div class="item">Purchase history<span>›</span></div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 5. Web: extend or upgrade, priced with what is left -->
+  <figure>
+    <figcaption class="cap">Web: extend or upgrade a pass</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Subscription</h1></div>
+      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sec">Extend</h2>
+        <div class="rows">
+          <div class="item">Premium, 1 month<span>Rp 20.000 ›</span></div>
+          <div class="item">Premium, 1 year<span>Rp 240.000 ›</span></div>
+        </div>
+        <p class="note" style="margin: 0 6px">Adds days after 30 Dec 2026. Nothing you have is lost.</p>
+        <h2 class="sec">Upgrade</h2>
+        <div class="rows new">
+          <div class="item" style="flex-wrap: wrap">Ultimate, 1 month<span>Rp 20.000 ›</span>
+            <small style="flex-basis: 100%; color: var(--green); font-weight: 700">Rp 30.000 − Rp 10.000 left on your pass</small></div>
+        </div>
+        <p class="note" style="margin: 0 6px">Starts now. What’s left of your Premium pass comes off the price; to the same length (1 month).</p>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 6. Checkout of an upgrade, and a conversion -->
+  <figure>
+    <figcaption class="cap">Checkout: the credit, and a free conversion</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Checkout</h1></div>
+      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="card new">
+          <div class="row"><span class="tile">♛</span><b style="flex: 1">Ultimate, 1 month</b><b>Rp 30.000</b></div>
+          <dl>
+            <dt>What’s left of your Premium pass</dt><dd style="color: var(--green)">− Rp 10.000</dd>
+            <dt>Total</dt><dd>Rp 20.000</dd>
+          </dl>
+          <p class="note">Starts now and replaces your Premium, until 31 Dec 2026.</p>
+        </section>
+        <section class="card new">
+          <div class="row"><span class="tile">♛</span><b style="flex: 1">Ultimate, 1 month</b><b>Rp 30.000</b></div>
+          <dl>
+            <dt>What’s left of your Premium pass</dt><dd style="color: var(--green)">− Rp 30.000</dd>
+            <dt>Total</dt><dd>Rp 0</dd>
+          </dl>
+          <p class="note">What’s left of your Premium pass is worth the whole price, so it becomes 39 days of this plan. Starts now, until 9 Jan 2027.</p>
+          <span class="btn2 primary">Switch to Ultimate</span>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+  <div class="rule">
+    <h3>Where</h3>
+    <ul>
+      <li><b>Profile</b>: the plan card says it in one line.</li>
+      <li><b>Settings → Subscription</b> (next to Purchase history): the details.</li>
+    </ul>
+    <h3>What it says</h3>
+    <ul>
+      <li><b>Store subscription, renewing</b> (App Store, Google Play): "Renews 30 Dec 2026", billed by, monthly or yearly, and a button to manage it in that store.</li>
+      <li><b>Store subscription, renewal turned off</b>: "Active until 3 Dec", Renewal: Off, and a button to turn it back on in the store.</li>
+      <li><b>Web pass, promo, given by an admin</b>: "Active until 30 Dec 2026" and "does not renew", with Extend (buy again).</li>
+      <li><b>3 days or less left without renewal</b>: amber, "Ends in 2 days".</li>
+      <li><b>No subscription</b>: as today (See plans).</li>
+    </ul>
+    <h3>Extend and upgrade (web)</h3>
+    <ul>
+      <li><b>Extend</b>: the same plan, any length; days are added after it ends.</li>
+      <li><b>Upgrade</b>: a higher plan, starting now. A paid pass: what is left of it comes off the price, to the same length. When that is worth the whole price, nothing is paid and it becomes days of the higher plan. A promo or admin plan: full price, its days added at their worth.</li>
+      <li><b>Not on the web</b>: a lower plan while a higher runs; anything while a store subscription renews; upgrading a store subscription (do it in that app; Google Play is told to replace the old one, so it is never billed twice).</li>
+    </ul>
+    <h3>Like other dating apps</h3>
+    <p style="margin: 0">Bumble shows "Active until" on the profile; Hinge shows the status and renewal date under Settings → Subscription. Store renewals are managed in the App Store or Google Play, so the button opens their subscription page.</p>
+  </div>
+
+</div>
+</body>
+</html>

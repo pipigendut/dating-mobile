@@ -40,7 +40,7 @@ export function findProduct(catalog: Catalog, code: string): ProductOffer | unde
   return product && { product };
 }
 
-const fetchProducts = async () => (await basicApiV1.get<Catalog>('/products')).data;
+export const fetchProducts = async () => (await basicApiV1.get<Catalog>('/products')).data;
 
 export const usePlans = () =>
   useQuery({ queryKey: monetizationKeys.products(), queryFn: fetchProducts, staleTime: STALE_TIME, select: plansOf });
@@ -61,13 +61,7 @@ export const useProduct = (code: string) =>
     select: (catalog: Catalog) => findProduct(catalog, code),
   });
 
-export const useSubscriptionStatus = () => {
-  return useQuery({
-    queryKey: monetizationKeys.status(),
-    queryFn: async () => {
-      const response = await apiClient.get('/monetization/status');
-      return response.data as MonetizationStatus;
-    },
-    staleTime: STALE_TIME,
-  });
-};
+export const fetchStatus = async () => (await apiClient.get<MonetizationStatus>('/monetization/status')).data;
+
+export const useSubscriptionStatus = () =>
+  useQuery({ queryKey: monetizationKeys.status(), queryFn: fetchStatus, staleTime: STALE_TIME });

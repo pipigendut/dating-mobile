@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, TextInput, ActivityIndicator } from 'react-native';
-import { X, ChevronLeft, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt, FileText, Download } from 'lucide-react-native';
+import { X, ChevronLeft, ChevronRight, LogOut, Bell, Shield, HelpCircle, Trash2, Sun, Moon, Monitor, Palette, Check, Ban, Flag, Receipt, FileText, Download, Crown } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useUserStore } from '../../../store/useUserStore';
 import { authService } from '../../../services/api/auth';
@@ -25,6 +25,8 @@ import { HELP_URL, openPage, PRIVACY_URL, TERMS_URL } from '../../../lib/legal';
 import { showAlert } from '../../../shared/alert/showAlert';
 import { dataExportErrorMessage, dataExportFileName, dataExportService } from '../../../services/api/dataExport';
 import { deliverJsonFile, savesToDownloads } from '../../../services/jsonFile';
+import { useSubscriptionStatus } from '../../../services/api/monetization';
+import { subscriptionLine } from '../../payments/subscription';
 
 
 /** Settings, a screen of its own opened from the profile. */
@@ -210,6 +212,8 @@ export default function SettingsScreen() {
 
               <ShowInSwipeRow />
               <ActiveStatusRow />
+
+              <SubscriptionRow onPress={() => navigation.navigate('Subscription')} />
 
               <TouchableOpacity
                 style={[styles.item, { borderBottomColor: colors.border }]}
@@ -474,7 +478,33 @@ export default function SettingsScreen() {
   );
 }
 
+/** The plan the user has and until when, opening Settings → Subscription. */
+function SubscriptionRow({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  const { data: status } = useSubscriptionStatus();
+  const sub = status?.subscription;
+  const value = sub ? `${sub.plan_name} · ${subscriptionLine(sub).text.replace(/^\S+/, (w) => w.toLowerCase())}` : 'Free';
+  return (
+    <TouchableOpacity
+      style={[styles.item, { borderBottomColor: colors.border }]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Subscription, ${value}`}
+    >
+      <View style={styles.itemLeft}>
+        <Crown size={20} color={sub ? colors.amber : colors.textSecondary} />
+        <Text style={[styles.itemLabel, { color: colors.text }]}>Subscription</Text>
+      </View>
+      <View style={[styles.itemRight, styles.subscriptionValue]}>
+        <Text style={[styles.itemValue, { color: colors.textSecondary }]} numberOfLines={1}>{value}</Text>
+        <ChevronRight size={18} color={colors.textSecondary} />
+      </View>
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
+  subscriptionValue: { flexShrink: 1, marginLeft: 12 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

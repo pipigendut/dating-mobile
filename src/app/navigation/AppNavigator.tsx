@@ -31,6 +31,7 @@ import CheckoutScreen from '../../features/payments/screens/CheckoutScreen';
 import PayScreen from '../../features/payments/screens/PayScreen';
 import PaymentResultScreen from '../../features/payments/screens/PaymentResultScreen';
 import PurchaseHistoryScreen from '../../features/payments/screens/PurchaseHistoryScreen';
+import SubscriptionScreen from '../../features/payments/screens/SubscriptionScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -138,6 +139,7 @@ export default function AppNavigator() {
           <Stack.Screen name="Settings" component={SettingsScreen} />
           <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
           <Stack.Screen name="PurchaseHistory" component={PurchaseHistoryScreen} />
+          <Stack.Screen name="Subscription" component={SubscriptionScreen} />
         </Stack.Group>
       )}
     </Stack.Navigator>

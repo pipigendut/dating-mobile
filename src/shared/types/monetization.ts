@@ -42,9 +42,32 @@ export interface Catalog {
   consumables: Product[];
 }
 
+export type SubscriptionSource = 'paid' | 'promo' | 'admin';
+export type StorePlatform = 'ios' | 'android';
+
+/**
+ * The user's running subscription: when it started and ends, where it came
+ * from, and whether it renews. Only a store subscription (App Store, Google
+ * Play) renews; a web pass, a promo or an admin grant runs out.
+ */
+export interface SubscriptionInfo {
+  plan_name: string;
+  plan_rank: number;
+  started_at: string;
+  ends_at: string;
+  source: SubscriptionSource;
+  store?: StorePlatform;
+  renews: boolean;
+  /** How many days the product bought was for (30, 365); absent for a promo or an admin grant. */
+  period_days?: number;
+  /** The product code bought, when it was bought. */
+  product?: string;
+}
+
 export interface MonetizationStatus {
   is_premium: boolean;
   plan_name: string;
+  subscription?: SubscriptionInfo;
   features: Record<string, boolean>;
   consumables: Record<string, number>;
 }

@@ -46,6 +46,10 @@ export interface Order {
   status: OrderStatus;
   product: OrderProduct;
   amount: number;
+  /** The remaining worth of an earlier pass taken off the price (an upgrade). */
+  credit?: number;
+  /** How many days of the plan it gives, when that differs from the product's (an upgrade). */
+  days?: number;
   currency: string;
   method: string;
   checkout?: Checkout;
@@ -57,5 +61,28 @@ export interface Order {
 
 export interface CreateOrderInput {
   product: string;
-  method: string;
+  /** Left out when nothing is to pay (an upgrade the credit covers). */
+  method?: string;
 }
+
+export type QuoteKind = 'new' | 'extend' | 'upgrade';
+
+/** GET /payments/quote: what buying a product costs now, given the plan the user has. */
+export interface Quote {
+  product: string;
+  kind: QuoteKind;
+  price: number;
+  credit: number;
+  pay: number;
+  currency: string;
+  days: number;
+  /** When the plan ends after buying. */
+  until?: string;
+  /** The credit covered the whole price and became days. */
+  converted: boolean;
+  current_plan?: string;
+  current_ends?: string;
+}
+
+/** Why a purchase is refused because of the plan the user has (409 errors.code). */
+export type PurchaseRule = 'store_renews' | 'store_upgrade' | 'lower_plan' | 'upgrade_length' | 'upgrade_pending';

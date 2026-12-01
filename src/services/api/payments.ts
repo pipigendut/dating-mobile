@@ -2,7 +2,7 @@ import { QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } 
 
 import apiClient from '../../lib/api';
 import { useUserStore } from '../../store/useUserStore';
-import { CreateOrderInput, Order, PaymentMethod } from '../../shared/types/payment';
+import { CreateOrderInput, Order, PaymentMethod, PurchaseRule, Quote } from '../../shared/types/payment';
 import { boostKeys } from './boost';
 import { monetizationKeys } from './monetization';
 import { nextPageOf, Page } from './page';
@@ -12,6 +12,7 @@ export const paymentKeys = {
   methods: (product: string) => [...paymentKeys.all, 'methods', product] as const,
   orders: () => [...paymentKeys.all, 'orders'] as const,
   order: (id: string) => [...paymentKeys.all, 'order', id] as const,
+  quote: (product: string) => [...paymentKeys.all, 'quote', product] as const,
 };
 
 /** How often a pending order is checked while it is on screen. */
@@ -21,6 +22,7 @@ export const ORDERS_PAGE_SIZE = 20;
 export const paymentsApi = {
   methods: async (product: string) =>
     (await apiClient.get<PaymentMethod[]>('/payments/methods', { params: { product } })).data,
+  quote: async (product: string) => (await apiClient.get<Quote>('/payments/quote', { params: { product } })).data,
   createOrder: async (input: CreateOrderInput) => (await apiClient.post<Order>('/payments/orders', input)).data,
   order: async (id: string) => (await apiClient.get<Order>(`/payments/orders/${id}`)).data,
   orders: async (page: number) =>
@@ -53,6 +55,25 @@ export const usePaymentMethods = (product: string | undefined) =>
     enabled: !!product,
   });
 
+/** Why the user's plan rules out buying something (a 409 with errors.code), if that is the error. */
+export function purchaseRule(err: unknown): PurchaseRule | undefined {
+  const res = (err as { response?: { status?: number; data?: { errors?: { code?: string } } } })?.response;
+  return res?.status === 409 ? (res.data?.errors?.code as PurchaseRule | undefined) : undefined;
+}
+
+/**
+ * What buying a product costs now, given the user's plan: extending it, or
+ * upgrading with what is left of it taken off the price. Always fresh.
+ */
+export const useQuote = (product: string | undefined) =>
+  useQuery({
+    queryKey: paymentKeys.quote(product ?? ''),
+    queryFn: () => paymentsApi.quote(product!),
+    enabled: !!product,
+    staleTime: 0,
+    retry: (count, err) => !purchaseRule(err) && count < 2,
+  });
+
 /** Orders a product to pay with a web method; the order carries the checkout. */
 export const useCreateOrder = () => {
   const queryClient = useQueryClient();
@@ -61,6 +82,9 @@ export const useCreateOrder = () => {
     onSuccess: (order) => {
       queryClient.setQueryData(paymentKeys.order(order.id), order);
       queryClient.invalidateQueries({ queryKey: paymentKeys.orders() });
+      queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'quote'] });
+      // Nothing to pay (an upgrade the credit covers): it is already paid.
+      if (order.status === 'paid') refreshAfterPayment(queryClient);
     },
   });
 };

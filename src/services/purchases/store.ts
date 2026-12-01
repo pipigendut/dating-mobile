@@ -1,7 +1,13 @@
 import { Platform } from 'react-native';
-import Purchases, { PRODUCT_CATEGORY, PURCHASES_ERROR_CODE, PurchasesError } from 'react-native-purchases';
+import Purchases, {
+  PRODUCT_CATEGORY,
+  PURCHASES_ERROR_CODE,
+  PurchasesError,
+  STORE_REPLACEMENT_MODE,
+  StoreProductChangeInfo,
+} from 'react-native-purchases';
 
-import { ProductKind, StoreOutcome, StoreProduct, StoreState } from './types';
+import { PlanChange, ProductKind, StoreOutcome, StoreProduct, StoreState } from './types';
 
 /**
  * Buying in the App Store and Google Play, through RevenueCat. The rest of
@@ -67,14 +73,42 @@ export function storeProducts(ids: string[], kind: ProductKind): Promise<StorePr
   });
 }
 
-/** Opens the store's purchase sheet for a product. Cancelling it is an outcome, not an error. */
-export function buyInStore(id: string, kind: ProductKind): Promise<StoreOutcome> {
+// How Google Play replaces the running subscription: a higher plan now,
+// charged only the difference for the rest of the period; the same plan for
+// another length now, the time left credited; a lower plan when the running
+// one ends, so nothing paid for is lost.
+const REPLACEMENT: Record<PlanChange, STORE_REPLACEMENT_MODE> = {
+  upgrade: STORE_REPLACEMENT_MODE.CHARGE_PRORATED_PRICE,
+  crossgrade: STORE_REPLACEMENT_MODE.WITH_TIME_PRORATION,
+  downgrade: STORE_REPLACEMENT_MODE.DEFERRED,
+};
+
+/** Google Play ids carry the base plan ("plus_1m:monthly"); the product id is before it. */
+const playId = (id: string) => id.split(':')[0];
+
+/**
+ * On Google Play, the user's running subscription that a new one replaces.
+ * Without it Play starts a second subscription and bills both.
+ */
+async function playChange(id: string, change: PlanChange): Promise<StoreProductChangeInfo | null> {
+  if (Platform.OS !== 'android') return null;
+  const info = await Purchases.getCustomerInfo();
+  const running = info.activeSubscriptions.map(playId).find((old) => old !== playId(id));
+  return running ? { oldProductIdentifier: running, replacementMode: REPLACEMENT[change] } : null;
+}
+
+/**
+ * Opens the store's purchase sheet for a product. Cancelling it is an
+ * outcome, not an error. `change`: a subscription bought while another runs.
+ */
+export function buyInStore(id: string, kind: ProductKind, change?: PlanChange): Promise<StoreOutcome> {
   return serial(async () => {
     signedIn();
     const [product] = await Purchases.getProducts([id], category(kind));
     if (!product) throw new Error("The store doesn't sell this right now.");
+    const replace = kind === 'subscription' && change ? await playChange(id, change) : null;
     try {
-      await Purchases.purchaseStoreProduct(product);
+      await Purchases.purchaseStoreProduct(product, replace);
       return 'purchased';
     } catch (e) {
       const code = (e as PurchasesError | undefined)?.code;

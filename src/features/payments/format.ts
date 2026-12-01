@@ -44,6 +44,12 @@ export function dayMonthTime(iso: string): string {
   return `${dayMonth(iso)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** "28 Nov 2027, 21:14". */
+export function fullDateTime(iso: string): string {
+  const d = new Date(iso);
+  return `${fullDate(iso)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 /** "November 2026". */
 export function monthTitle(iso: string): string {
   const d = new Date(iso);

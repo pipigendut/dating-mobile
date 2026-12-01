@@ -3,10 +3,11 @@ import { Platform } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { paymentKeys, paymentsApi, refreshAfterPayment } from '../api/payments';
+import { fetchProducts, fetchStatus, findProduct, monetizationKeys } from '../api/monetization';
 import { Product, ProductKind } from '../../shared/types/monetization';
 import { buyInStore, restoreStorePurchases, storeProducts, storeState } from './store';
 import { waitForStoreOrder } from './confirm';
-import { StoreProduct } from './types';
+import { PlanChange, StoreProduct } from './types';
 
 /** The id the store of this platform sells a product as. */
 export function storeIdOf(product: Product): string | undefined {
@@ -48,6 +49,19 @@ export type StorePurchasePhase =
   | { phase: 'pending' }
   | { phase: 'error'; message: string };
 
+/** How a subscription bought now changes the store subscription the user has, if they have one. */
+async function planChange(queryClient: ReturnType<typeof useQueryClient>, product: Product): Promise<PlanChange | undefined> {
+  if (product.kind !== 'subscription') return undefined;
+  const status = await queryClient.fetchQuery({ queryKey: monetizationKeys.status(), queryFn: fetchStatus });
+  const current = status.subscription;
+  if (!current?.store) return undefined;
+  const catalog = await queryClient.fetchQuery({ queryKey: monetizationKeys.products(), queryFn: fetchProducts });
+  const rank = findProduct(catalog, product.code)?.plan?.rank;
+  if (rank === undefined) return undefined;
+  if (rank > current.plan_rank) return 'upgrade';
+  return rank < current.plan_rank ? 'downgrade' : 'crossgrade';
+}
+
 const errorMessage = (e: unknown) =>
   (e as { message?: string } | undefined)?.message || "The purchase didn't go through. Please try again.";
 
@@ -70,7 +84,8 @@ export function useStorePurchase() {
           return;
         }
         const before = await paymentsApi.orders(1);
-        const outcome = await buyInStore(method.store_product_id, product.kind);
+        const change = await planChange(queryClient, product);
+        const outcome = await buyInStore(method.store_product_id, product.kind, change);
         if (outcome === 'cancelled') {
           setState({ phase: 'idle' });
           return;

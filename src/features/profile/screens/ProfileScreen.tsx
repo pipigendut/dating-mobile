@@ -5,7 +5,8 @@ import { useNavigation } from '@react-navigation/native';
 import { Settings as SettingsIcon, ShieldCheck, ChevronRight, Zap, Star, Check, BadgeCheck, Lock, Users, Crown, Eye, Ticket } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useUserStore } from '../../../store/useUserStore';
-import { usePlans } from '../../../services/api/monetization';
+import { usePlans, useSubscriptionStatus } from '../../../services/api/monetization';
+import { SubscriptionStatusPill } from '../../payments/components/SubscriptionStatus';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, glass, radius, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { GlassButton } from '../../../shared/components/ui/Glass';
@@ -29,6 +30,8 @@ export default function ProfileScreen() {
   const tabBarSpace = useTabBarSpace();
   const { userData } = useUserStore();
   const { data: plans } = usePlans();
+  const { data: status } = useSubscriptionStatus();
+  const running = status?.subscription;
   const [showBoost, setShowBoost] = useState(false);
   const [showCrush, setShowCrush] = useState(false);
   const [showSubscription, setShowSubscription] = useState(false);
@@ -198,9 +201,20 @@ export default function ProfileScreen() {
                   </Text>
                 </View>
               </View>
-              <Text style={[styles.rowSubtitle, { color: colors.textSecondary }]}>
-                Unlimited likes, rewind a pass, see who likes you.
-              </Text>
+              {running ? (
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('Subscription')}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens your subscription"
+                  style={styles.statusTap}
+                >
+                  <SubscriptionStatusPill sub={running} />
+                </TouchableOpacity>
+              ) : (
+                <Text style={[styles.rowSubtitle, { color: colors.textSecondary }]}>
+                  Unlimited likes, rewind a pass, see who likes you.
+                </Text>
+              )}
             </View>
             {canUpgrade && (
               <TouchableOpacity
@@ -356,6 +370,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  statusTap: { marginTop: 6, alignSelf: 'flex-start' },
   screen: {
     flex: 1,
   },

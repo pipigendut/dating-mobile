@@ -17,6 +17,13 @@ export interface StoreProduct {
 }
 
 /** How a store purchase ended. "pending": waiting for approval (Ask to Buy, a pending payment). */
+/**
+ * A store subscription bought while another of the user's runs: how it
+ * replaces that one. Google Play needs to be told (else both bill); the App
+ * Store does it by itself within a subscription group.
+ */
+export type PlanChange = 'upgrade' | 'crossgrade' | 'downgrade';
+
 export type StoreOutcome = 'purchased' | 'cancelled' | 'pending';
 
 export type { ProductKind };
