@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Conversation, Message, chatApi } from '../services/api/chat';
+import { Conversation, MESSAGE_PAGE, Message, appendOlder, chatApi } from '../services/api/chat';
 import { swipeService } from '../services/api/swipe';
 import { Presence } from '../utils/presence';
 
@@ -17,6 +17,8 @@ interface ChatState {
   typingStatus: Record<string, string>; // conversationId -> initials/name of who is typing
   isLoading: boolean;
   hasMoreMessages: Record<string, boolean>;
+  /** Chats whose older messages are being loaded (one page at a time). */
+  loadingOlder: Record<string, boolean>;
   newMatches: Conversation[];
   hasMoreMatches: boolean;
   matchesCursor: string | null;
@@ -49,7 +51,10 @@ interface ChatState {
   fetchConversations: () => Promise<void>;
   fetchNewMatches: (reset?: boolean) => Promise<void>;
   fetchLikesSummary: () => Promise<void>;
-  fetchMessages: (conversationId: string, limit?: number, offset?: number) => Promise<void>;
+  /** A chat's latest messages: its first page. */
+  fetchMessages: (conversationId: string) => Promise<void>;
+  /** The page of messages before the oldest loaded; one at a time, and only while there are more. */
+  fetchOlderMessages: (conversationId: string) => Promise<void>;
   /**
    * Fetches a chat's latest messages and merges them into the loaded ones,
    * quietly (no loading state): what arrived while the socket was down.
@@ -66,6 +71,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   typingStatus: {},
   isLoading: false,
   hasMoreMessages: {},
+  loadingOlder: {},
   newMatches: [],
   hasMoreMatches: false,
   matchesCursor: null,
@@ -170,6 +176,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     activeConversationId: null, 
     messages: {}, 
     hasMoreMessages: {},
+    loadingOlder: {},
     typingStatus: {}, 
     presence: {},
     isLoading: false, 
@@ -263,31 +270,42 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
-  fetchMessages: async (conversationId, limit = 50, offset = 0) => {
-    if (offset === 0) {
-      set({ isLoading: true, error: null });
-    }
+  fetchMessages: async (conversationId) => {
+    set({ isLoading: true, error: null });
     try {
-      const { data } = await chatApi.getMessages(conversationId, limit, offset);
-      set((state) => {
-        const existingMessages = state.messages[conversationId] || [];
-        const newMessages = offset === 0 ? data : [...existingMessages, ...data];
-        
-        return {
-          messages: { ...state.messages, [conversationId]: newMessages },
-          hasMoreMessages: { ...state.hasMoreMessages, [conversationId]: data.length === limit },
-          isLoading: false
-        };
-      });
+      const { data } = await chatApi.getMessages(conversationId);
+      set((state) => ({
+        messages: { ...state.messages, [conversationId]: data },
+        hasMoreMessages: { ...state.hasMoreMessages, [conversationId]: data.length === MESSAGE_PAGE },
+        isLoading: false,
+      }));
     } catch (error: any) {
       console.error('Failed to fetch messages:', error);
       set({ error: error.message || 'Failed to fetch messages', isLoading: false });
     }
   },
 
+  fetchOlderMessages: async (conversationId) => {
+    const state = get();
+    const loaded = state.messages[conversationId] || [];
+    if (state.loadingOlder[conversationId] || state.hasMoreMessages[conversationId] === false || loaded.length === 0) return;
+    set((s) => ({ loadingOlder: { ...s.loadingOlder, [conversationId]: true } }));
+    try {
+      const { data } = await chatApi.getMessages(conversationId, { before: loaded[loaded.length - 1].id });
+      set((s) => ({
+        messages: { ...s.messages, [conversationId]: appendOlder(s.messages[conversationId] || [], data) },
+        hasMoreMessages: { ...s.hasMoreMessages, [conversationId]: data.length === MESSAGE_PAGE },
+      }));
+    } catch (error) {
+      console.error('Failed to load older messages:', error);
+    } finally {
+      set((s) => ({ loadingOlder: { ...s.loadingOlder, [conversationId]: false } }));
+    }
+  },
+
   syncMessages: async (conversationId) => {
     try {
-      const { data } = await chatApi.getMessages(conversationId, 50, 0);
+      const { data } = await chatApi.getMessages(conversationId);
       if (!data.length) return;
       set((state) => {
         // Newest first. Keep the older messages already loaded below them.
@@ -308,8 +326,16 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const loaded = get().messages[conversationId] || [];
     if (loaded.length === 0) return;
     try {
-      const limit = Math.min(Math.max(loaded.length, 50), 200);
-      const { data } = await chatApi.getMessages(conversationId, limit, 0);
+      // Page back until the oldest loaded message (a few pages at most).
+      const oldest = loaded[loaded.length - 1].id;
+      const data: Message[] = [];
+      let before: string | undefined;
+      for (let page = 0; page < 5; page++) {
+        const { data: got } = await chatApi.getMessages(conversationId, { limit: 100, before });
+        data.push(...got);
+        if (got.length < 100 || got.some((m) => m.id === oldest)) break;
+        before = got[got.length - 1].id;
+      }
       const freshMedia = new Map(data.filter((m) => m.media).map((m) => [m.id, m.media]));
       if (freshMedia.size === 0) return;
 

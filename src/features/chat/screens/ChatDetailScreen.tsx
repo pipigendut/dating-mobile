@@ -125,7 +125,7 @@ export default function ChatDetailScreen() {
   const [showActionSheet, setShowActionSheet] = useState(false);
   const [, setIsLoadingProfile] = useState(false);
   const [showGifPicker, setShowGifPicker] = useState(false);
-  const { messages, fetchMessages, refreshMessageMedia, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, hasMoreMessages, isLoading } = useChatStore();
+  const { messages, fetchMessages, fetchOlderMessages, refreshMessageMedia, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, loadingOlder } = useChatStore();
   const { sendMessage, sendTyping, sendReadReceipt } = useWebSocket();
   const [isAttaching, setIsAttaching] = useState(false);
   const photos = usePhotoGate();
@@ -162,7 +162,6 @@ export default function ChatDetailScreen() {
   const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialLoad = useRef(true);
 
-  const hasMore = hasMoreMessages[conversationId] ?? true;
 
   useKeyboardHandler({
     onStart: (e) => {
@@ -393,13 +392,11 @@ export default function ChatDetailScreen() {
     }
   };
 
-  const handleLoadMore = () => {
-    if (!hasMore || isLoading) return;
-    fetchMessages(conversationId, 50, conversationMessages.length);
-  };
+  // Older messages, a page at a time (the store keeps one request going).
+  const handleLoadMore = () => fetchOlderMessages(conversationId);
 
   const renderFooter = () => {
-    if (!isLoading || conversationMessages.length === 0) return null;
+    if (!loadingOlder[conversationId]) return null;
     return (
       <View style={styles.loadingFooter}>
         <ActivityIndicator size="small" color={colors.primary} />

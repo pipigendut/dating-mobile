@@ -45,7 +45,7 @@ export default function EventChatScreen() {
   const verified = params.verified ?? !!chat?.person.is_verified;
   const myId = useUserStore((s) => s.userData.id);
   const messages = useChatStore((s) => s.messages[conversationId] ?? EMPTY);
-  const { fetchMessages, setActiveConversationId, refreshMessageMedia, isLoading } = useChatStore();
+  const { fetchMessages, fetchOlderMessages, loadingOlder, setActiveConversationId, refreshMessageMedia, isLoading } = useChatStore();
   const { sendMessage, isConnected } = useWebSocket();
   const [draft, setDraft] = useState('');
   const [showGifs, setShowGifs] = useState(false);
@@ -168,6 +168,12 @@ export default function EventChatScreen() {
           renderItem={bubble}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
+          // Older messages, a page at a time, as the chat is scrolled up.
+          onEndReached={() => fetchOlderMessages(conversationId)}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loadingOlder[conversationId] ? <ActivityIndicator style={styles.older} color={theme.textSecondary} /> : null
+          }
           ListEmptyComponent={
             <Text style={[styles.empty, { color: theme.textSecondary }]}>You matched at {event.title}. Say hi!</Text>
           }
@@ -250,6 +256,7 @@ export default function EventChatScreen() {
 }
 
 const styles = StyleSheet.create({
+  older: { paddingVertical: 12 },
   fill: { flex: 1 },
   round: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingBottom: 12, borderBottomWidth: 1 },

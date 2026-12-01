@@ -49,6 +49,18 @@ export interface Conversation {
   presence?: PresenceResponse;
 }
 
+/** Messages per page (the server gives at most 100). */
+export const MESSAGE_PAGE = 50;
+
+/**
+ * Older messages added after the loaded ones (both newest first), each once:
+ * a page can overlap what a reconnect already fetched.
+ */
+export function appendOlder(loaded: Message[], older: Message[]): Message[] {
+  const have = new Set(loaded.map((m) => m.id));
+  return [...loaded, ...older.filter((m) => !have.has(m.id))];
+}
+
 export const chatApi = {
   getConversations: async (limit: number = 20, cursor?: string) => {
     const response = await apiClient.get<Conversation[]>('/chat/conversations', {
@@ -64,9 +76,13 @@ export const chatApi = {
     return response.data;
   },
 
-  getMessages: (conversationId: string, limit = 50, offset = 0) =>
+  /**
+   * A page of a chat's messages, newest first: the latest, or those sent
+   * before the message `before`. A page shorter than `limit` is the last.
+   */
+  getMessages: (conversationId: string, { limit = MESSAGE_PAGE, before }: { limit?: number; before?: string } = {}) =>
     apiClient.get<Message[]>(`/chat/conversations/${conversationId}/messages`, {
-      params: { limit, offset }
+      params: { limit, before }
     }),
 
   getConversationByMatch: (matchId: string) =>
