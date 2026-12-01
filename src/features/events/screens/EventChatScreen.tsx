@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeCheck, ChevronLeft, Image as ImageIcon, Lock, Send } from 'lucide-react-native';
@@ -9,17 +9,18 @@ import type { Message } from '../../../services/api/chat';
 import type { Gif } from '../../../services/api/gif/types';
 import { useEventChats } from '../../../services/api/event';
 import { pickChatPhoto, uploadChatPhoto } from '../../chat/chatPhoto';
-import { sentAtText } from '../../../shared/utils/sentAt';
 import { PhotoViewer } from '../../../shared/components/PhotoViewer';
-import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
+import { glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { GifPicker } from '../../chat/components/GifPicker';
 import { useChatStore } from '../../../store/useChatStore';
 import { useUserStore } from '../../../store/useUserStore';
+import EventChatBubble from '../components/EventChatBubble';
 import EventStatusBar from '../components/EventStatusBar';
 import PersonAvatar from '../components/PersonAvatar';
 import { useEventContext } from '../EventThemeContext';
 import { usePhotoGate } from '../../chat/usePhotoGate';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { styles } from './EventChatScreen.styles';
 
 const EMPTY: Message[] = [];
 
@@ -99,43 +100,9 @@ export default function EventChatScreen() {
   // A photo or GIF tapped in the chat, full screen.
   const [viewing, setViewing] = useState<{ url: string; title: string; subtitle: string } | null>(null);
 
-  const bubble = ({ item }: { item: Message }) => {
-    const mine = item.sender_id === myId;
-    const media = item.type === 'gif' ? item.content : item.media?.url;
-    const ratio = item.media?.width && item.media?.height ? item.media.width / item.media.height : undefined;
-    const isMedia = !!media && (item.type === 'image' || item.type === 'gif');
-    return (
-      <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
-        <View
-          style={[
-            styles.bubble,
-            mine ? styles.mine : styles.theirs,
-            isMedia && styles.mediaBubble,
-            mine ? { backgroundColor: theme.primary } : { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 },
-          ]}
-        >
-          {(item.type === 'image' || item.type === 'gif') && media ? (
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={() => setViewing({ url: media, title: mine ? 'You' : name || 'Photo', subtitle: sentAtText(item.created_at) })}
-              accessibilityRole="imagebutton"
-              accessibilityLabel={mine ? 'Photo you sent. Open it' : `Photo from ${name}. Open it`}
-            >
-              <Image
-                source={{ uri: media }}
-                style={[styles.image, ratio ? { aspectRatio: ratio, height: undefined } : null]}
-                onError={item.type === 'image' ? mediaFailed : undefined}
-              />
-            </TouchableOpacity>
-          ) : item.type === 'image' ? (
-            <Text style={[styles.missing, { color: mine ? theme.onPrimary : theme.text }]}>Attachment unavailable</Text>
-          ) : (
-            <Text style={[styles.text, { color: mine ? theme.onPrimary : theme.text }]}>{item.content}</Text>
-          )}
-        </View>
-      </View>
-    );
-  };
+  const bubble = ({ item }: { item: Message }) => (
+    <EventChatBubble item={item} myId={myId} name={name} theme={theme} onView={setViewing} onMediaError={mediaFailed} />
+  );
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -254,63 +221,3 @@ export default function EventChatScreen() {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  older: { paddingVertical: 12 },
-  fill: { flex: 1 },
-  round: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingBottom: 12, borderBottomWidth: 1 },
-  headerButton: { width: 44, height: 44, borderWidth: 1, marginRight: -2 },
-  titleRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { ...font('extrabold', 17), flexShrink: 1 },
-  list: { paddingHorizontal: 12, paddingVertical: 16, gap: 8, flexGrow: 1 },
-  bubbleRow: { flexDirection: 'row' },
-  right: { justifyContent: 'flex-end' },
-  left: { justifyContent: 'flex-start' },
-  bubble: { maxWidth: '76%', paddingHorizontal: 14, paddingVertical: 10 },
-  mine: { borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: 22, borderBottomRightRadius: 6 },
-  theirs: { borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: 6, borderBottomRightRadius: 22 },
-  mediaBubble: { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' },
-  image: { width: 200, height: 160 },
-  text: { ...font('medium', 15, 21) },
-  missing: { ...font('medium', 13), fontStyle: 'italic', opacity: 0.75 },
-  empty: { ...font('medium', 13), textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 10 },
-  tool: { width: 46, height: 46, borderWidth: 1 },
-  locked: { opacity: 0.45 },
-  inputPill: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 46,
-    paddingLeft: 16,
-    paddingRight: 8,
-    borderRadius: 23,
-    borderWidth: 1,
-  },
-  input: { ...font('medium', 15, 20), flex: 1, minWidth: 0, paddingTop: 12, paddingBottom: 12, maxHeight: 120 },
-  gif: { height: 30, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  gifText: { ...font('extrabold', 11) },
-  send: {
-    width: 46,
-    height: 46,
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
-  dimmed: { opacity: 0.5 },
-  closed: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 52,
-    marginHorizontal: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 22,
-    borderWidth: 1,
-  },
-  closedText: { ...font('semibold', 14, 19), flex: 1 },
-});

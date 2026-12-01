@@ -1,0 +1,53 @@
+/** Styles for EventChatScreen. */
+import { StyleSheet } from 'react-native';
+import { font } from '../../../shared/theme/theme';
+
+export const styles = StyleSheet.create({
+  older: { paddingVertical: 12 },
+  fill: { flex: 1 },
+  round: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingBottom: 12, borderBottomWidth: 1 },
+  headerButton: { width: 44, height: 44, borderWidth: 1, marginRight: -2 },
+  titleRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { ...font('extrabold', 17), flexShrink: 1 },
+  list: { paddingHorizontal: 12, paddingVertical: 16, gap: 8, flexGrow: 1 },
+  empty: { ...font('medium', 13), textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 10 },
+  tool: { width: 46, height: 46, borderWidth: 1 },
+  locked: { opacity: 0.45 },
+  inputPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 46,
+    paddingLeft: 16,
+    paddingRight: 8,
+    borderRadius: 23,
+    borderWidth: 1,
+  },
+  input: { ...font('medium', 15, 20), flex: 1, minWidth: 0, paddingTop: 12, paddingBottom: 12, maxHeight: 120 },
+  gif: { height: 30, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  gifText: { ...font('extrabold', 11) },
+  send: {
+    width: 46,
+    height: 46,
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  dimmed: { opacity: 0.5 },
+  closed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    marginHorizontal: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 22,
+    borderWidth: 1,
+  },
+  closedText: { ...font('semibold', 14, 19), flex: 1 },
+});
