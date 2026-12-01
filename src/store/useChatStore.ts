@@ -50,6 +50,11 @@ interface ChatState {
   fetchNewMatches: (reset?: boolean) => Promise<void>;
   fetchLikesSummary: () => Promise<void>;
   fetchMessages: (conversationId: string, limit?: number, offset?: number) => Promise<void>;
+  /**
+   * Fetches a chat's latest messages and merges them into the loaded ones,
+   * quietly (no loading state): what arrived while the socket was down.
+   */
+  syncMessages: (conversationId: string) => Promise<void>;
   refreshMessageMedia: (conversationId: string) => Promise<void>;
   unmatchUser: (targetUserId: string, conversationId: string, swiperEntityId?: string) => Promise<void>;
 }
@@ -277,6 +282,22 @@ export const useChatStore = create<ChatState>((set, get) => ({
     } catch (error: any) {
       console.error('Failed to fetch messages:', error);
       set({ error: error.message || 'Failed to fetch messages', isLoading: false });
+    }
+  },
+
+  syncMessages: async (conversationId) => {
+    try {
+      const { data } = await chatApi.getMessages(conversationId, 50, 0);
+      if (!data.length) return;
+      set((state) => {
+        // Newest first. Keep the older messages already loaded below them.
+        const latest = new Set(data.map((m) => m.id));
+        const oldest = data[data.length - 1].created_at;
+        const older = (state.messages[conversationId] || []).filter((m) => !latest.has(m.id) && m.created_at < oldest);
+        return { messages: { ...state.messages, [conversationId]: [...data, ...older] } };
+      });
+    } catch (error) {
+      console.error('Failed to sync messages:', error);
     }
   },
 

@@ -11,7 +11,8 @@ import { clientHeaders } from '../../utils/device';
 import { toMessage, WsErrorPayload, WsEvent } from '../../services/ws/events';
 
 interface WebSocketContextType {
-  sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif' | 'video', metadata?: any, mediaId?: string) => void;
+  /** False when the socket is down: nothing was sent (a reconnect starts). */
+  sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif' | 'video', metadata?: any, mediaId?: string) => boolean;
   sendTyping: (conversationId: string, status: 'typing' | 'idle') => void;
   sendReadReceipt: (conversationId: string, messageId: string) => void;
   isConnected: boolean;
@@ -44,6 +45,18 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
   const [isConnected, setIsConnected] = useState(false);
   const isManualClose = useRef(false);
   const isPreparing = useRef(false);
+  // Whether a socket was ever open: a later open is a reconnect.
+  const wasConnected = useRef(false);
+
+  // Catch up on what came while the socket was down (the app was in the
+  // background, or the network dropped): the chat on screen, the chat
+  // lists, and the event chats.
+  const resync = useCallback(() => {
+    const chat = useChatStore.getState();
+    if (chat.activeConversationId) chat.syncMessages(chat.activeConversationId);
+    chat.fetchConversations();
+    queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'events' && (q.queryKey[3] === 'chats' || q.queryKey[3] === 'matches') });
+  }, [queryClient]);
 
   const connect = useCallback(async () => {
     if (!token || !userData?.id || !isLoggedIn) {
@@ -98,6 +111,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
       if (ws.current !== socket) return;
       console.log('✅ WebSocket Connected');
       reconnectAttempts.current = 0;
+      if (wasConnected.current) resync();
+      wasConnected.current = true;
       setIsConnected(true);
     };
 
@@ -133,7 +148,7 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
         socket.close();
       }
     };
-  }, [token, userData?.id, isLoggedIn]);
+  }, [token, userData?.id, isLoggedIn, resync]);
 
   const scheduleReconnect = useCallback(() => {
     if (!isLoggedIn || isManualClose.current) return;
@@ -157,11 +172,11 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
       case 'RECEIVE_MESSAGE': {
         const conversation_id = event.conversation_id;
         addMessage(conversation_id, toMessage(event.payload), userData?.id);
-        // Not one of the app's chats: an event chat. Refresh the event
-        // match lists (their last message).
+        // Not one of the app's chats: an event chat. Refresh the event's
+        // chats and matches (their last message).
         const chat = useChatStore.getState();
         if (![...chat.conversations, ...chat.newMatches].some((c) => c.id === conversation_id)) {
-          queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'events' && q.queryKey[3] === 'matches' });
+          queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'events' && (q.queryKey[3] === 'chats' || q.queryKey[3] === 'matches') });
         }
         break;
       }
@@ -235,13 +250,16 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       if (nextAppState === 'active') {
         console.log('📱 App came to foreground, checking WebSocket...');
+        // A socket still open may have missed messages while the app was
+        // asleep; a closed one resyncs once it reopens.
+        if (ws.current?.readyState === WebSocket.OPEN) resync();
         checkAndReconnect();
       }
     };
 
     const subscription = AppState.addEventListener('change', handleAppStateChange);
     return () => subscription.remove();
-  }, [checkAndReconnect]);
+  }, [checkAndReconnect, resync]);
 
   // Proactive Event Listener (from API calls)
   useEffect(() => {
@@ -272,19 +290,25 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
 
   // For image and video messages, mediaId is the id returned by uploadMedia().
   const sendMessage = useCallback((conversationId: string, content: string, type: 'text' | 'image' | 'gif' | 'video' = 'text', metadata = {}, mediaId?: string) => {
-    if (ws.current?.readyState === WebSocket.OPEN) {
-      ws.current.send(JSON.stringify({
-        type: 'SEND_MESSAGE',
-        conversation_id: conversationId,
-        payload: {
-          content,
-          message_type: type,
-          metadata,
-          ...(mediaId ? { media_id: mediaId } : {}),
-        }
-      }));
+    if (ws.current?.readyState !== WebSocket.OPEN) {
+      // Reconnecting (the app just woke up, or the network dropped): say so,
+      // rather than let the message vanish.
+      useToastStore.getState().showToast('Reconnecting… Send it again in a moment.', 'error');
+      checkAndReconnect();
+      return false;
     }
-  }, []);
+    ws.current.send(JSON.stringify({
+      type: 'SEND_MESSAGE',
+      conversation_id: conversationId,
+      payload: {
+        content,
+        message_type: type,
+        metadata,
+        ...(mediaId ? { media_id: mediaId } : {}),
+      }
+    }));
+    return true;
+  }, [checkAndReconnect]);
 
   const sendTyping = useCallback((conversationId: string, status: 'typing' | 'idle') => {
     if (ws.current?.readyState === WebSocket.OPEN) {

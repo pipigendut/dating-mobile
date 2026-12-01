@@ -248,7 +248,8 @@ export default function ChatDetailScreen() {
 
   const handleSend = () => {
     if (inputText.trim()) {
-      sendMessage(conversationId, inputText.trim());
+      // Kept in the box when the socket is down, to send again.
+      if (!sendMessage(conversationId, inputText.trim())) return;
       setInputText('');
 
       if (isTypingRef.current) {

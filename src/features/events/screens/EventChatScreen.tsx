@@ -103,8 +103,7 @@ export default function EventChatScreen() {
   const send = () => {
     const text = draft.trim();
     if (!text || !open) return;
-    sendMessage(conversationId, text);
-    setDraft('');
+    if (sendMessage(conversationId, text)) setDraft('');
   };
 
   const bubble = ({ item }: { item: Message }) => {
