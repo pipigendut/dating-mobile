@@ -182,7 +182,7 @@ export default function EditProfileScreen() {
   const addPhoto = async (uri: string) => {
     setUploading(true);
     try {
-      const compressedUri = await compressImage(uri);
+      const { uri: compressedUri } = await compressImage(uri);
       setPhotos((current) => [...current, { url: compressedUri, isMain: current.length === 0 } satisfies UserPhoto]);
     } catch {
       showToast('Failed to process photo', 'error');

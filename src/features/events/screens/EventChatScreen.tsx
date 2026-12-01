@@ -11,6 +11,8 @@ import type { Gif } from '../../../services/api/gif/types';
 import { useEventChats } from '../../../services/api/event';
 import { uploadMedia } from '../../../services/mediaUpload';
 import { compressImage } from '../../../shared/utils/imageCompressor';
+import { sentAtText } from '../../../shared/utils/sentAt';
+import { PhotoViewer } from '../../../shared/components/PhotoViewer';
 import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
 import { ChatVideo } from '../../chat/components/ChatVideo';
 import { GifPicker } from '../../chat/components/GifPicker';
@@ -71,13 +73,13 @@ export default function EventChatScreen() {
       setAttaching(true);
       const asset = result.assets[0];
       const isVideo = asset.type === 'video';
-      const uri = isVideo ? asset.uri : await compressImage(asset.uri);
-      const mediaId = await uploadMedia(uri, {
+      const photo = isVideo ? null : await compressImage(asset.uri, asset);
+      const mediaId = await uploadMedia(photo?.uri ?? asset.uri, {
         purpose: 'chat_attachment',
         mimeType: isVideo ? asset.mimeType : 'image/jpeg',
         meta: {
-          width: asset.width || undefined,
-          height: asset.height || undefined,
+          width: (photo?.width ?? asset.width) || undefined,
+          height: (photo?.height ?? asset.height) || undefined,
           duration_ms: isVideo && asset.duration ? Math.round(asset.duration) : undefined,
         },
       });
@@ -108,6 +110,9 @@ export default function EventChatScreen() {
     if (sendMessage(conversationId, text)) setDraft('');
   };
 
+  // A photo or GIF tapped in the chat, full screen.
+  const [viewing, setViewing] = useState<{ url: string; title: string; subtitle: string } | null>(null);
+
   const bubble = ({ item }: { item: Message }) => {
     const mine = item.sender_id === myId;
     const media = item.type === 'gif' ? item.content : item.media?.url;
@@ -124,12 +129,18 @@ export default function EventChatScreen() {
           ]}
         >
           {(item.type === 'image' || item.type === 'gif') && media ? (
-            <Image
-              source={{ uri: media }}
-              style={[styles.image, ratio ? { aspectRatio: ratio, height: undefined } : null]}
-              onError={item.type === 'image' ? mediaFailed : undefined}
-              accessibilityLabel={mine ? 'Photo you sent' : `Photo from ${name}`}
-            />
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => setViewing({ url: media, title: mine ? 'You' : name || 'Photo', subtitle: sentAtText(item.created_at) })}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={mine ? 'Photo you sent. Open it' : `Photo from ${name}. Open it`}
+            >
+              <Image
+                source={{ uri: media }}
+                style={[styles.image, ratio ? { aspectRatio: ratio, height: undefined } : null]}
+                onError={item.type === 'image' ? mediaFailed : undefined}
+              />
+            </TouchableOpacity>
           ) : item.type === 'video' && media ? (
             <ChatVideo key={media} uri={media} aspectRatio={ratio} durationMs={item.media?.duration_ms} onError={mediaFailed} style={styles.video} />
           ) : item.type === 'image' || item.type === 'video' ? (
@@ -243,6 +254,13 @@ export default function EventChatScreen() {
         </View>
       )}
       {photos.plans}
+      <PhotoViewer
+        photos={viewing ? [viewing.url] : []}
+        index={viewing ? 0 : null}
+        onClose={() => setViewing(null)}
+        title={viewing?.title}
+        subtitle={viewing?.subtitle}
+      />
     </KeyboardAvoidingView>
   );
 }

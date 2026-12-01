@@ -147,48 +147,44 @@ function Discover() {
   };
 
 
-  const handleTabPress = async (tab: 'user' | 'group', index: number) => {
-    setActiveTab(tab);
-    setIsDetailMode(false); // Reset detail mode when switching tabs
+  // The pill follows the active tab. The header (with the tabs) is part of
+  // each deck, so switching tabs mounts a new one: the pill is moved by the
+  // JS driver, which every mounted copy follows (a native-driven move only
+  // reaches the view it started on).
+  React.useEffect(() => {
     Animated.spring(indicatorAnim, {
-      toValue: index,
-      useNativeDriver: true,
+      toValue: activeTab === 'group' ? 1 : 0,
+      useNativeDriver: false,
       tension: 80,
       friction: 12,
     }).start();
+  }, [activeTab, indicatorAnim]);
 
-    if (tab === 'group') {
-      let isReady = false;
+  const [checkingGroup, setCheckingGroup] = useState(false);
 
-      // 1. Check from store cache to avoid unnecessary hits
-      if (group) {
-        isReady = true;
-      } else {
-        // 2. Not in store, fetch from API
-        try {
-          const fetchedGroup = await userService.getMyGroup();
-          if (fetchedGroup && fetchedGroup.id) {
-            isReady = true;
-            setGroup(fetchedGroup);
-          }
-        } catch (e: any) {
-          console.error('[HomeScreen] Failed to fetch group:', e);
-        }
-      }
-
-      if (!isReady) {
-        // No group found -> redirect
-        navigation.navigate('GroupManagement');
-        // revert tab back to User to reset interaction expectation
-        setActiveTab('user');
-        Animated.spring(indicatorAnim, {
-          toValue: 0,
-          useNativeDriver: true,
-          tension: 80,
-          friction: 12,
-        }).start();
-      }
+  // Double dates need a group: switch once it is known, or go and make one
+  // (the tab does not flip over and back).
+  const handleTabPress = async (tab: 'user' | 'group') => {
+    if (tab === activeTab || checkingGroup) return;
+    setIsDetailMode(false); // Reset detail mode when switching tabs
+    if (tab === 'user' || group) {
+      setActiveTab(tab);
+      return;
     }
+    setCheckingGroup(true);
+    try {
+      const fetchedGroup = await userService.getMyGroup();
+      if (fetchedGroup?.id) {
+        setGroup(fetchedGroup);
+        setActiveTab('group');
+        return;
+      }
+    } catch (e: any) {
+      console.error('[HomeScreen] Failed to fetch group:', e);
+    } finally {
+      setCheckingGroup(false);
+    }
+    navigation.navigate('GroupManagement');
   };
 
   const tabWidth = Math.max(0, (trackWidth - TRACK_PADDING * 2) / 2);
@@ -251,13 +247,13 @@ function Discover() {
                 ]}
               />
             )}
-            {TABS.map((tab, index) => {
+            {TABS.map((tab) => {
               const isActive = activeTab === tab.key;
               return (
                 <TouchableOpacity
                   key={tab.key}
                   style={styles.tabButton}
-                  onPress={() => handleTabPress(tab.key, index)}
+                  onPress={() => handleTabPress(tab.key)}
                   activeOpacity={0.8}
                   hitSlop={{ top: 4, bottom: 4 }}
                   accessibilityRole="tab"

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat photo, full screen · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+.new { box-shadow: 0 0 0 2px #EF4444; }
+.chat { padding: 70px 14px 0; display: flex; flex-direction: column; gap: 10px; }
+.bubble { align-self: flex-end; width: 210px; border-radius: 20px 20px 6px 20px; overflow: hidden; background: #DC2626; }
+.bubble .ph { height: 260px; background: linear-gradient(160deg, #C9B8A6, #7C6A5A); }
+.theirs { align-self: flex-start; padding: 10px 14px; border-radius: 20px 20px 20px 6px; background: var(--surface-2); font-size: 15px; }
+.hint { margin: 6px 0 0; font-size: 12px; color: var(--text-2); text-align: right; }
+.viewer { position: absolute; inset: 0; background: #000000; display: flex; flex-direction: column; }
+.vtop { display: flex; align-items: center; gap: 12px; padding: 54px 14px 10px; color: #FFFFFF; }
+.vbtn { width: 40px; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.vtop b { font-size: 15px; display: block; }
+.vtop span { font-size: 12px; color: rgba(255,255,255,0.65); }
+.stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.stage .ph { width: 100%; aspect-ratio: 3 / 4; background: linear-gradient(160deg, #C9B8A6, #7C6A5A); }
+.zoomed .ph { width: 180%; transform: translate(10%, 6%); }
+.gest { padding: 14px 16px 30px; text-align: center; font-size: 12px; color: rgba(255,255,255,0.6); }
+.rule { width: 360px; color: #E5E7EB; font-size: 14px; line-height: 21px; }
+.rule h3 { margin: 22px 0 6px; font-size: 15px; color: #FFFFFF; }
+.rule ul { margin: 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<div class="frames">
+
+  <figure>
+    <figcaption class="cap">Chat: a photo can be tapped</figcaption>
+    <div class="screen">
+      <div class="chat">
+        <div class="theirs">Here's the view from the top 🏔️</div>
+        <div class="bubble new"><div class="ph"></div></div>
+        <p class="hint">Tap a photo (or a GIF) to see it full screen</p>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption class="cap">Full screen</figcaption>
+    <div class="screen">
+      <div class="viewer">
+        <div class="vtop">
+          <span class="vbtn" aria-label="Close">✕</span>
+          <div><b>Nadia</b><span>Today, 14:05</span></div>
+        </div>
+        <div class="stage"><div class="ph"></div></div>
+        <p class="gest">Pinch or double-tap to zoom · swipe down to close</p>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption class="cap">Zoomed in</figcaption>
+    <div class="screen">
+      <div class="viewer">
+        <div class="vtop">
+          <span class="vbtn" aria-label="Close">✕</span>
+          <div><b>You</b><span>Today, 14:06</span></div>
+        </div>
+        <div class="stage zoomed"><div class="ph"></div></div>
+        <p class="gest">Drag to look around · double-tap to zoom out</p>
+      </div>
+    </div>
+  </figure>
+
+  <div class="rule">
+    <h3>Where</h3>
+    <ul>
+      <li>Photos and GIFs in chats (matches, groups) and in event chats.</li>
+      <li>Videos keep playing in the bubble, as today.</li>
+    </ul>
+    <h3>How</h3>
+    <ul>
+      <li>Black, the photo fitted to the screen; who sent it and when on top; ✕ to close.</li>
+      <li>Pinch or double-tap to zoom (up to 4×), drag when zoomed.</li>
+      <li>Swipe down, the back gesture or Esc (web) closes it.</li>
+      <li>No saving or sharing button: photos in a chat stay in the chat.</li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>

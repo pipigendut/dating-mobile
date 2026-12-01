@@ -29,7 +29,7 @@ export default function StepPhotos({ userData, onNext }: StepPhotosProps) {
     if (photos.length >= 6) return;
     setIsUploading(true);
     try {
-      const compressedUri = await compressImage(uri);
+      const { uri: compressedUri } = await compressImage(uri);
       setPhotos((current) => [...current, { url: compressedUri, isMain: current.length === 0 }]);
     } finally {
       setIsUploading(false);

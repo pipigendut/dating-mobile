@@ -27,6 +27,8 @@ import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
 import { uploadMedia } from '../../../services/mediaUpload';
 import { ChatVideo } from '../components/ChatVideo';
 import { compressImage } from '../../../shared/utils/imageCompressor';
+import { sentAtText } from '../../../shared/utils/sentAt';
+import { PhotoViewer } from '../../../shared/components/PhotoViewer';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
 import { useBlock, useUnblock } from '../../../services/api/block';
 import { presenceLabel } from '../../../utils/presence';
@@ -227,14 +229,14 @@ export default function ChatDetailScreen() {
       const asset = result.assets[0];
       const isVideo = asset.type === 'video';
 
-      // Photos are re-encoded to a reasonably sized JPEG; videos go as they are.
-      const uri = isVideo ? asset.uri : await compressImage(asset.uri);
-      const mediaId = await uploadMedia(uri, {
+      // Photos are made smaller (see compressImage); videos go as they are.
+      const photo = isVideo ? null : await compressImage(asset.uri, asset);
+      const mediaId = await uploadMedia(photo?.uri ?? asset.uri, {
         purpose: 'chat_attachment',
         mimeType: isVideo ? asset.mimeType : 'image/jpeg',
         meta: {
-          width: asset.width || undefined,
-          height: asset.height || undefined,
+          width: (photo?.width ?? asset.width) || undefined,
+          height: (photo?.height ?? asset.height) || undefined,
           duration_ms: isVideo && asset.duration ? Math.round(asset.duration) : undefined,
         },
       });
@@ -429,6 +431,15 @@ export default function ChatDetailScreen() {
   // An attachment that fails to load has most likely outlived its signed URL
   // (a chat left open for a long time). Ask for fresh URLs, at most once every
   // 30 seconds so a genuinely missing file cannot cause a request loop.
+  // A photo or GIF tapped in the chat, full screen.
+  const [viewing, setViewing] = useState<{ url: string; title: string; subtitle: string } | null>(null);
+  const openPhoto = (url: string, item: Message) =>
+    setViewing({
+      url,
+      title: item.sender_id === userData.id ? 'You' : (type === 'group' ? item.sender_name : participantName) || 'Photo',
+      subtitle: sentAtText(item.created_at),
+    });
+
   const handleAttachmentError = () => {
     const now = Date.now();
     if (now - lastMediaRefreshRef.current < 30 * 1000) return;
@@ -439,17 +450,19 @@ export default function ChatDetailScreen() {
   // Uploaded attachments: an image renders inline, a video plays inside the
   // bubble once tapped. (GIFs come from the GIF provider and are rendered
   // separately.)
-  const renderAttachment = (type: Message['type'], media: MediaResponse) => {
+  const renderAttachment = (item: Message, media: MediaResponse) => {
     const aspectRatio = media.width && media.height ? media.width / media.height : undefined;
 
-    if (type === 'image') {
+    if (item.type === 'image') {
       return (
-        <Image
-          source={{ uri: media.url }}
-          style={[styles.attachmentImage, { aspectRatio: aspectRatio ?? 1, backgroundColor: colors.surface2 }]}
-          resizeMode="cover"
-          onError={handleAttachmentError}
-        />
+        <TouchableOpacity activeOpacity={0.9} onPress={() => openPhoto(media.url, item)} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
+          <Image
+            source={{ uri: media.url }}
+            style={[styles.attachmentImage, { aspectRatio: aspectRatio ?? 1, backgroundColor: colors.surface2 }]}
+            resizeMode="cover"
+            onError={handleAttachmentError}
+          />
+        </TouchableOpacity>
       );
     }
 
@@ -504,14 +517,16 @@ export default function ChatDetailScreen() {
             <>
               <View style={[styles.mediaBubble, bubbleShape, { backgroundColor: hasAttachment && item.content ? bubbleColor : colors.surface2 }]}>
                 {isGif ? (
-                  <Image
-                    source={{ uri: item.content }}
-                    style={[styles.gifContent, { aspectRatio: item.metadata?.image_width && item.metadata?.image_height ? item.metadata.image_width / item.metadata.image_height : 1 }]}
-                    resizeMode="contain"
-                  />
+                  <TouchableOpacity activeOpacity={0.9} onPress={() => openPhoto(item.content, item)} accessibilityRole="imagebutton" accessibilityLabel="Open GIF">
+                    <Image
+                      source={{ uri: item.content }}
+                      style={[styles.gifContent, { aspectRatio: item.metadata?.image_width && item.metadata?.image_height ? item.metadata.image_width / item.metadata.image_height : 1 }]}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
                 ) : (
                   <>
-                    {item.media && renderAttachment(item.type, item.media)}
+                    {item.media && renderAttachment(item, item.media)}
                     {!!item.content && (
                       <Text style={[styles.messageText, styles.mediaCaption, { color: textColor }]}>
                         {item.content}
@@ -718,6 +733,14 @@ export default function ChatDetailScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      <PhotoViewer
+        photos={viewing ? [viewing.url] : []}
+        index={viewing ? 0 : null}
+        onClose={() => setViewing(null)}
+        title={viewing?.title}
+        subtitle={viewing?.subtitle}
+      />
     </ScreenLayout>
   );
 }

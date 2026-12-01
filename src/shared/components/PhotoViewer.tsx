@@ -12,19 +12,25 @@ const MAX_SCALE = 4;
 const DOUBLE_TAP_SCALE = 2.5;
 /** How far a photo at its normal size is dragged sideways to go to the next. */
 const SWIPE_DISTANCE = 80;
+/** How far it is dragged down to close the viewer. */
+const CLOSE_DISTANCE = 120;
 
 interface PhotoViewerProps {
   photos: string[];
   /** The photo shown first; null keeps the viewer closed. */
   index: number | null;
   onClose: () => void;
+  /** Shown on top: who sent the photo, and when (a chat photo). */
+  title?: string;
+  subtitle?: string;
 }
 
 /**
  * Photos full screen, one at a time: pinch or double-tap to zoom, drag a
- * zoomed photo around, swipe (or the arrows) to the next one.
+ * zoomed photo around, swipe (or the arrows) to the next one, swipe down (or
+ * Esc on the web) to close.
  */
-export function PhotoViewer({ photos, index, onClose }: PhotoViewerProps) {
+export function PhotoViewer({ photos, index, onClose, title, subtitle }: PhotoViewerProps) {
   const insets = useSafeAreaInsets();
   const [current, setCurrent] = useState(0);
 
@@ -39,6 +45,15 @@ export function PhotoViewer({ photos, index, onClose }: PhotoViewerProps) {
       return true;
     });
     return () => sub.remove();
+  }, [index, onClose]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || index === null || typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [index, onClose]);
 
   // In a browser, a two-finger pinch also zooms the page (iOS Safari does it
@@ -62,11 +77,16 @@ export function PhotoViewer({ photos, index, onClose }: PhotoViewerProps) {
       <GestureHandlerRootView style={styles.screen}>
         {index !== null && photos[current] && (
           // A new photo starts at its normal size.
-          <ZoomableImage key={current} url={photos[current]} onSwipe={go} />
+          <ZoomableImage key={current} url={photos[current]} onSwipe={go} onClose={onClose} />
         )}
 
         <View style={[styles.top, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
-          {many ? (
+          {title ? (
+            <View style={styles.caption}>
+              <Text style={styles.captionTitle} numberOfLines={1}>{title}</Text>
+              {!!subtitle && <Text style={styles.captionSub} numberOfLines={1}>{subtitle}</Text>}
+            </View>
+          ) : many ? (
             <View style={styles.counter}>
               <Text style={styles.counterText}>
                 {current + 1} / {photos.length}
@@ -105,7 +125,7 @@ export function PhotoViewer({ photos, index, onClose }: PhotoViewerProps) {
   );
 }
 
-function ZoomableImage({ url, onSwipe }: { url: string; onSwipe: (step: number) => void }) {
+function ZoomableImage({ url, onSwipe, onClose }: { url: string; onSwipe: (step: number) => void; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
@@ -153,9 +173,14 @@ function ZoomableImage({ url, onSwipe }: { url: string; onSwipe: (step: number) 
       if (savedScale.value > 1) {
         x.value = clamp(savedX.value + e.translationX, width, scale.value);
         y.value = clamp(savedY.value + e.translationY, height, scale.value);
+      } else if (e.translationY > 0 && e.translationY > Math.abs(e.translationX)) {
+        // Dragged down: it follows the finger, to close.
+        y.value = e.translationY;
+        x.value = 0;
       } else {
         // At normal size the photo follows the finger sideways, to swipe.
         x.value = e.translationX;
+        y.value = 0;
       }
     })
     .onEnd((e) => {
@@ -164,8 +189,13 @@ function ZoomableImage({ url, onSwipe }: { url: string; onSwipe: (step: number) 
         savedY.value = y.value;
         return;
       }
+      if (y.value > CLOSE_DISTANCE) {
+        runOnJS(onClose)();
+        return;
+      }
       if (Math.abs(e.translationX) > SWIPE_DISTANCE) runOnJS(onSwipe)(e.translationX < 0 ? 1 : -1);
       x.value = withTiming(0);
+      y.value = withTiming(0);
     });
 
   const doubleTap = Gesture.Tap()
@@ -217,6 +247,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  caption: {
+    flexShrink: 1,
+    marginRight: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    backgroundColor: glass.background,
+  },
+  captionTitle: {
+    ...font('bold', 14),
+    color: glass.content,
+  },
+  captionSub: {
+    ...font('medium', 12),
+    color: glass.contentSecondary,
   },
   counter: {
     paddingHorizontal: 12,
