@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { CalendarHeart } from 'lucide-react-native';
 
-import { useMyEvents } from '../../../services/api/event';
+import { useEventsOverview } from '../../../services/api/event';
 import { eventNotices } from '../../../services/notifications/eventNotices';
 import { useEventModeStore } from '../../../store/useEventModeStore';
 import { useUserStore } from '../../../store/useUserStore';
@@ -15,7 +15,7 @@ import { darkColors, font } from '../../../shared/theme/theme';
 const SIZE = 56;
 const MARGIN = 10;
 /** Screens of the Events area outside event mode; there too the button leads back. */
-const EVENT_ROUTES = new Set(['Events', 'EventInviteLink']);
+const EVENT_ROUTES = new Set(['Events', 'EventsSection', 'EventCode', 'EventInviteLink']);
 
 /**
  * A floating button, like iOS's AssistiveTouch: it can be dragged and rests
@@ -29,7 +29,7 @@ export default function FloatingEventButton() {
   const insets = useSafeAreaInsets();
   const { isLoggedIn, userStatus } = useUserStore();
   const active = isLoggedIn && userStatus === 'active';
-  const { data, refetch } = useMyEvents(active);
+  const { data, refetch } = useEventsOverview(active);
 
   // A push about events while the app is open: refresh.
   useEffect(() => eventNotices.on(() => refetch()), [refetch]);
@@ -58,7 +58,7 @@ export default function FloatingEventButton() {
 
   // Event mode (and every screen inside it) sets activeEventId.
   const inEvents = !!activeEventId || (!!route && EVENT_ROUTES.has(route));
-  const invitations = data?.invitations.length ?? 0;
+  const invitations = data?.invitations.total ?? 0;
 
   const minY = insets.top + MARGIN;
   const maxY = height - insets.bottom - SIZE - 80; // above the tab bar

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invite code · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+body { background: #1A1B1F; }
+.cap { margin: 0 0 10px; height: 20px; font-size: 14px; line-height: 20px; font-weight: 700; color: #FFFFFF; }
+.light { --bg: #F6F5F3; --surface: #FFFFFF; --surface-2: #ECEAE6; --line: #E8E5E1; --text: #17181C; --text-2: #5B5F6B; --red: #DC2626; --red-soft: rgba(220,38,38,0.10); }
+.light .card { background: var(--surface); border-color: var(--line); }
+.ev { background: var(--ev-bg); color: var(--ev-text); --ev-bg:#1E1B4B; --ev-surface:#302D59; --ev-text:#FFFFFF; --ev-text-2:rgba(255,255,255,0.7); --ev-line:rgba(255,255,255,0.15); --ev-line-strong:rgba(255,255,255,0.35); --ev-primary:#F59E0B; --ev-primary-soft:rgba(245,158,11,0.16); --ev-on-primary:#111827; }
+.ev .label { color: var(--ev-text-2); }
+.ev-card { background: var(--ev-surface); border: 1px solid var(--ev-line); border-radius: 22px; }
+.top { background: var(--ev-primary); color: var(--ev-on-primary); padding: 18px 16px 16px; border-radius: 0 0 28px 28px; display: flex; align-items: center; gap: 10px; }
+.top h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 800; flex: 1; }
+.back { width: 40px; height: 40px; border: 1.5px solid rgba(17,24,39,0.5); background: transparent; flex-shrink: 0; }
+.fill { height: 48px; border-radius: 999px; border: 0; background: var(--ev-primary); color: var(--ev-on-primary); font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; }
+.out { height: 48px; border-radius: 999px; border: 1.5px solid var(--ev-line-strong); background: transparent; color: var(--ev-text); font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 1; }
+.new { box-shadow: 0 0 0 2px #EF4444; }
+.code { font-size: 34px; font-weight: 800; letter-spacing: 4px; text-align: center; padding: 14px 0; border-radius: 18px; background: var(--ev-bg); border: 1px dashed var(--ev-line-strong); font-variant-numeric: tabular-nums; }
+.join { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); }
+.join .ic { width: 40px; height: 40px; border-radius: 14px; background: var(--red-soft); color: var(--red); display: flex; align-items: center; justify-content: center; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0; padding: 12px 20px 30px; box-shadow: 0 -20px 40px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 14px; }
+.grab { width: 40px; height: 5px; border-radius: 999px; background: var(--surface-2); align-self: center; }
+.boxes { display: flex; align-items: center; gap: 6px; justify-content: center; }
+.boxes span { width: 34px; height: 46px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: var(--text); }
+.boxes span.on { border-color: var(--red); }
+.boxes i { width: 10px; height: 2px; background: var(--text-2); }
+.btn-red { background: var(--red); color: #FFFFFF; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,0.35); }
+.evcard { border-radius: 22px; overflow: hidden; background: #1E1B4B; color: #FFFFFF; }
+</style>
+</head>
+<body>
+<!-- Invite codes replace links: organizers share a code, people type it in the app. -->
+<div class="frames">
+
+  <!-- 0. A direct invitation (by username): Join at once, no approval -->
+  <figure>
+    <figcaption class="cap">Invited by username: Accept, no approval</figcaption>
+    <div class="screen light">
+      <div style="position: absolute; left: 12px; right: 12px; top: 10px; z-index: 3; padding: 14px 16px; border-radius: 18px; background: #17181C; color: #FFFFFF; font-size: 14px; font-weight: 700; box-shadow: 0 12px 32px rgba(0,0,0,0.25)">🎉 You're invited to Jakarta Jazz Night</div>
+      <header style="padding: 74px 16px 6px"><h1 class="title">Events</h1></header>
+      <div style="padding: 8px 10px 0; display: flex; flex-direction: column; gap: 10px">
+        <a class="join"><span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Join with a code</b><span style="font-size: 13px; color: var(--text-2)">Got an invite code from an organizer?</span></span><span style="color: var(--text-2)">›</span></a>
+        <h2 class="label" style="margin: 8px 6px 0">Invitations</h2>
+        <article class="evcard new">
+          <div style="background: #F59E0B; color: #111827; padding: 14px 16px"><h3 style="margin: 0; font-size: 20px; font-weight: 800">Jakarta Jazz Night</h3></div>
+          <div style="padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.75)">Sat, 5 Jul, 19:00 – 22:00 · Kemang</span>
+            <div style="display: flex; gap: 8px">
+              <button type="button" style="flex: 1; height: 44px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.35); background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 800">Decline</button>
+              <button type="button" style="flex: 1; height: 44px; border-radius: 999px; border: 0; background: #F59E0B; color: #111827; font-size: 15px; font-weight: 800">Accept</button>
+            </div>
+          </div>
+        </article>
+        <p class="muted" style="margin: 0 6px; font-size: 13px; line-height: 18px">An organizer invited you by your username: Accept and you're in, no approval. (As now.)</p>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 1. Events: Join with a code, the code sheet -->
+  <figure>
+    <figcaption class="cap">Events: Join with a code</figcaption>
+    <div class="screen light">
+      <header style="padding: 18px 16px 6px"><h1 class="title">Events</h1></header>
+      <div style="padding: 8px 10px 0; display: flex; flex-direction: column; gap: 10px">
+        <a class="join new"><span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Join with a code</b><span style="font-size: 13px; color: var(--text-2)">Got an invite code from an organizer?</span></span><span style="color: var(--text-2)">›</span></a>
+        <h2 class="label" style="margin: 8px 6px 0">Public events</h2>
+        <div class="card" style="height: 150px"></div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet new">
+        <span class="grab"></span>
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800">Enter invite code</h2>
+        <p class="muted" style="margin: 0; font-size: 14px">The 8 characters the organizer gave you.</p>
+        <div class="boxes"><span>J</span><span>Z</span><span>4</span><span>K</span><i></i><span>8</span><span>2</span><span class="on"></span><span></span></div>
+        <button type="button" class="btn" style="background: var(--surface-2); color: var(--text); box-shadow: none">Paste</button>
+        <button type="button" class="btn btn-red" style="width: 100%; height: 52px; opacity: 0.5">Find the event</button>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2. Found: the event, Request to join -->
+  <figure>
+    <figcaption class="cap">The code found an event</figcaption>
+    <div class="screen light">
+      <header style="padding: 18px 16px 6px; display: flex; align-items: center; gap: 10px"><span class="round" style="width: 42px; height: 42px; background: var(--surface); border: 1px solid var(--line)">‹</span><h1 class="title" style="font-size: 24px">Invite code</h1></header>
+      <div style="padding: 18px 16px; display: flex; flex-direction: column; gap: 16px">
+        <article class="evcard">
+          <div style="background: #F59E0B; color: #111827; padding: 16px"><h3 style="margin: 0; font-size: 22px; font-weight: 800">Jakarta Jazz Night</h3></div>
+          <div style="padding: 14px 16px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.75); display: flex; flex-direction: column; gap: 6px"><span>Sat, 5 Jul, 19:00 – 22:00 · Kemang</span><span>24 / 30 people · Private</span></div>
+        </article>
+        <button type="button" class="btn btn-red" style="width: 100%; height: 52px">Request to join</button>
+        <p class="muted" style="margin: 0; text-align: center; font-size: 13px">The organizers decide. We'll let you know.</p>
+        <p class="muted" style="margin: 0; text-align: center; font-size: 13px">Wrong code? The organizer may have made a new one.</p>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 3. Organizers: Invite people → Invite code -->
+  <figure>
+    <figcaption class="cap">Organizers: Invite code (the share link is hidden)</figcaption>
+    <div class="screen ev">
+      <header class="top"><span class="back round"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span><h1>Invite people</h1></header>
+      <div style="padding: 12px 10px; display: flex; flex-direction: column; gap: 10px">
+        <section class="ev-card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="label">Invite by username</h2>
+          <div style="height: 44px; border-radius: 999px; background: var(--ev-bg); border: 1px solid var(--ev-line); display: flex; align-items: center; padding: 0 14px; font-size: 14px; color: var(--ev-text-2)">@ username</div>
+          <button type="button" class="fill" style="flex: none">Send invitation</button>
+        </section>
+        <section class="ev-card new" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <h2 class="label">Invite code</h2>
+          <div class="code">JZ4K-82QM</div>
+          <div style="display: flex; gap: 8px"><button type="button" class="out">Copy</button><button type="button" class="fill">Share</button></div>
+          <p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--ev-text-2)">Anyone with the code can ask to join from Events → Join with a code. You approve them under Requests.</p>
+          <button type="button" style="height: 36px; border: 0; background: transparent; color: var(--ev-text-2); font-size: 14px; font-weight: 700; text-decoration: underline">Make a new code (this one stops working)</button>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>

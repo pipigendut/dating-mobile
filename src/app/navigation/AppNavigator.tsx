@@ -25,6 +25,8 @@ import InviteAcceptScreen from '../../features/dashboard/screens/InviteAcceptScr
 import EventsScreen from '../../features/events/screens/EventsScreen';
 import EventModeScreen from '../../features/events/screens/EventModeScreen';
 import EventInviteLinkScreen from '../../features/events/screens/EventInviteLinkScreen';
+import EventCodeScreen from '../../features/events/screens/EventCodeScreen';
+import EventsSectionScreen from '../../features/events/screens/EventsSectionScreen';
 import CheckoutScreen from '../../features/payments/screens/CheckoutScreen';
 import PayScreen from '../../features/payments/screens/PayScreen';
 import PaymentResultScreen from '../../features/payments/screens/PaymentResultScreen';
@@ -128,6 +130,8 @@ export default function AppNavigator() {
             getId={({ params }) => (params as { eventId?: string } | undefined)?.eventId}
           />
           <Stack.Screen name="EventInviteLink" component={EventInviteLinkScreen} />
+          <Stack.Screen name="EventsSection" component={EventsSectionScreen} />
+          <Stack.Screen name="EventCode" component={EventCodeScreen} />
           <Stack.Screen name="Checkout" component={CheckoutScreen} />
           <Stack.Screen name="Pay" component={PayScreen} />
           <Stack.Screen name="PaymentResult" component={PaymentResultScreen} />

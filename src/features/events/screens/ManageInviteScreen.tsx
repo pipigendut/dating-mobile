@@ -6,7 +6,7 @@ import { font } from '../../../shared/theme/theme';
 import { eventInsideApi, OrganizerInvite, useEventMutation, useOrganizerInvites } from '../../../services/api/event';
 import { isValidUsername, normalizeUsername, USERNAME_MAX, usernameInput } from '../../../shared/username';
 import { fail, kit, ManageButton, ManageCard, ManagePage, toast } from '../components/ManageKit';
-import ShareLinkCard from '../components/ShareLinkCard';
+import InviteCodeCard from '../components/InviteCodeCard';
 import StatusPill from '../components/StatusPill';
 import { useEventContext } from '../EventThemeContext';
 
@@ -15,7 +15,7 @@ function inviteLabel(i: OrganizerInvite): string {
   return i.status[0].toUpperCase() + i.status.slice(1);
 }
 
-/** Bringing people in: an invitation by username, the share link, and the invitations sent. */
+/** Bringing people in: an invitation by username (accepted, no approval), the invite code (a request to approve), and the invitations sent. */
 export default function ManageInviteScreen() {
   const { event, theme } = useEventContext();
   // The invitee's username, as they gave it to the organizer.
@@ -90,7 +90,7 @@ export default function ManageInviteScreen() {
         </Text>
       </ManageCard>
 
-      {takesRequests && <ShareLinkCard />}
+      {takesRequests && <InviteCodeCard />}
 
       {!!invites?.items.length && (
         <ManageCard label="Invitations" list>

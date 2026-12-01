@@ -1,32 +1,41 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Calendar, MapPin } from 'lucide-react-native';
+import { Calendar, MapPin, Users } from 'lucide-react-native';
 
 import { font, glass } from '../../../shared/theme/theme';
 import type { EventSummary } from '../../../services/api/event';
-import { formatEventRange, STATUS_LABEL } from '../format';
+import { formatEventRange, startsLabel } from '../format';
 import { eventTheme } from '../theme';
 import StatusPill from './StatusPill';
 
 const SHADE_TOP = ['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)'] as const;
 const SHADE_BOTTOM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.88)'] as const;
 
-/** An event in a list, in its own colors. */
+/**
+ * An event in a list, in its own colors: when it starts (or that it is
+ * happening now), whether you organize it, and how full it is.
+ */
 export default function EventCard({
   event,
   onPress,
   footer,
   large = false,
+  organizer = false,
+  count,
 }: {
   event: EventSummary;
   onPress?: () => void;
   footer?: React.ReactNode;
   /** A taller cover and title, for a card shown on its own. */
   large?: boolean;
+  /** You organize it: tagged Organizer. */
+  organizer?: boolean;
+  /** How many take part, shown against the quota. */
+  count?: number;
 }) {
   const theme = eventTheme(event.primary_color, event.secondary_color);
-  const status = STATUS_LABEL[event.status];
+  const status = startsLabel(event.status, event.starts_at);
   const titleStyle = large ? styles.titleLarge : styles.title;
 
   return (
@@ -50,18 +59,31 @@ export default function EventCard({
             live={event.status === 'ongoing'}
             style={[styles.glassPill, styles.coverPill]}
           />
+          {organizer && (
+            <StatusPill label="Organizer" color={glass.content} withDot={false} style={[styles.glassPill, styles.coverPill, styles.secondPill]} />
+          )}
           <Text style={[titleStyle, styles.coverTitle]} numberOfLines={2}>
             {event.title}
           </Text>
         </View>
       ) : (
         <View style={[styles.band, { backgroundColor: theme.primary }]}>
-          <StatusPill
-            label={status}
-            color={theme.onPrimary}
-            live={event.status === 'ongoing'}
-            style={[styles.smallPill, styles.outlinePill, { borderColor: theme.onPrimaryBorder }]}
-          />
+          <View style={styles.pills}>
+            <StatusPill
+              label={status}
+              color={theme.onPrimary}
+              live={event.status === 'ongoing'}
+              style={[styles.smallPill, styles.outlinePill, { borderColor: theme.onPrimaryBorder }]}
+            />
+            {organizer && (
+              <StatusPill
+                label="Organizer"
+                color={theme.onPrimary}
+                withDot={false}
+                style={[styles.smallPill, styles.outlinePill, { borderColor: theme.onPrimaryBorder }]}
+              />
+            )}
+          </View>
           <Text style={[titleStyle, { color: theme.onPrimary }]} numberOfLines={2}>
             {event.title}
           </Text>
@@ -74,11 +96,19 @@ export default function EventCard({
             {formatEventRange(event.starts_at, event.ends_at)}
           </Text>
         </View>
-        {!!event.location && (
+        {!!(event.location || event.city) && (
           <View style={styles.row}>
             <MapPin size={16} color={theme.textSecondary} strokeWidth={2.2} />
             <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={1}>
-              {event.location}
+              {[event.location, event.city].filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+        )}
+        {count !== undefined && (
+          <View style={styles.row}>
+            <Users size={16} color={theme.textSecondary} strokeWidth={2.2} />
+            <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={1}>
+              {count} / {event.quota} people{count >= event.quota ? ' · Full' : ''}
             </Text>
           </View>
         )}
@@ -95,6 +125,8 @@ const styles = StyleSheet.create({
   shadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '75%' },
   glassPill: { backgroundColor: glass.background, borderWidth: 1, borderColor: glass.border, height: 26, paddingHorizontal: 10 },
   coverPill: { position: 'absolute', top: 12, left: 12 },
+  secondPill: { left: undefined, right: 12 },
+  pills: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   coverTitle: { color: glass.content, marginHorizontal: 16, marginBottom: 12 },
   band: { paddingTop: 18, paddingBottom: 16, paddingHorizontal: 16, gap: 10, alignItems: 'flex-start' },
   smallPill: { height: 26, paddingHorizontal: 10 },

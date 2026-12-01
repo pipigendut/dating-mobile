@@ -154,7 +154,7 @@ export default function JoinRequestsCard({
                 <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={1}>
                   @{r.username}
                   {r.gender ? ` · ${r.gender.name}` : ''}
-                  {r.via === 'link' ? ' · via link' : ''}
+                  {r.via === 'link' ? ' · via link' : r.via === 'code' ? ' · via code' : ''}
                 </Text>
               </View>
               <TouchableOpacity

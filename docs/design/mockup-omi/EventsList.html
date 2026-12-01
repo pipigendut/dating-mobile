@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Events list · Swipee mockup (Omi style, light)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+body { background: #1A1B1F; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+.cap { margin: 0 0 10px; height: 20px; font-size: 14px; line-height: 20px; font-weight: 700; color: #FFFFFF; }
+.light { --bg: #F6F5F3; --surface: #FFFFFF; --surface-2: #ECEAE6; --line: #E8E5E1; --text: #17181C; --text-2: #5B5F6B; --red: #DC2626; --red-soft: rgba(220,38,38,0.10); }
+.tall { height: 1390px; }
+.sec { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 6px 8px; }
+.sec h2 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-2); }
+.sec a { font-size: 13px; font-weight: 800; color: var(--text); }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.ev { border-radius: 22px; overflow: hidden; color: var(--t); background: var(--b); border: 1px solid rgba(0,0,0,0.06); }
+.ev .h { background: var(--p); color: var(--op); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.ev .h b { font-size: 18px; font-weight: 800; }
+.ev .m { padding: 10px 14px 12px; font-size: 13px; font-weight: 600; color: var(--t2); display: flex; flex-direction: column; gap: 10px; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { height: 24px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid currentColor; }
+.pill i { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.acts { display: flex; gap: 8px; }
+.a { flex: 1; height: 40px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.a.o { border: 1.5px solid var(--t2); color: var(--t); }
+.a.f { background: var(--p); color: var(--op); }
+.a.w { background: rgba(127,127,127,0.18); color: var(--t); }
+.join { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); }
+.join .ic { width: 40px; height: 40px; border-radius: 14px; background: var(--red-soft); color: var(--red); display: flex; align-items: center; justify-content: center; }
+.row { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 700; color: var(--text); }
+.new { box-shadow: 0 0 0 2px #EF4444; }
+.head { display: flex; align-items: center; gap: 10px; padding: 18px 16px 10px; }
+.back { width: 42px; height: 42px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.search { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--text-2); }
+.chips { display: flex; gap: 6px; overflow: hidden; }
+.chip { height: 36px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.chip.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+.total { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 2px 6px; }
+.more { display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.spin { width: 18px; height: 18px; border-radius: 999px; border: 2.5px solid var(--surface-2); border-top-color: var(--text-2); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0; padding: 12px 20px 28px; box-shadow: 0 -20px 40px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 12px; }
+.grab { width: 40px; height: 5px; border-radius: 999px; background: var(--surface-2); align-self: center; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,0.35); }
+.lbl { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-2); margin-top: 4px; }
+.wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.rule { width: 390px; color: #E5E7EB; font-size: 14px; line-height: 21px; }
+.rule h3 { margin: 22px 0 6px; font-size: 15px; color: #FFFFFF; }
+.rule ol, .rule ul { margin: 0; padding-left: 20px; }
+.jazz { --p:#F59E0B; --op:#111827; --b:#1E1B4B; --t:#FFFFFF; --t2:rgba(255,255,255,0.72); }
+.run { --p:#10B981; --op:#111827; --b:#F0FDF4; --t:#111827; --t2:rgba(17,24,39,0.68); }
+.board { --p:#F97316; --op:#111827; --b:#FFF7ED; --t:#111827; --t2:rgba(17,24,39,0.68); }
+.wine { --p:#9F1239; --op:#FFFFFF; --b:#FFF1F2; --t:#111827; --t2:rgba(17,24,39,0.68); }
+.art { --p:#2563EB; --op:#FFFFFF; --b:#EFF6FF; --t:#111827; --t2:rgba(17,24,39,0.68); }
+.yoga { --p:#7C3AED; --op:#FFFFFF; --b:#F5F3FF; --t:#111827; --t2:rgba(17,24,39,0.68); }
+.salsa { --p:#DB2777; --op:#FFFFFF; --b:#FDF2F8; --t:#111827; --t2:rgba(17,24,39,0.68); }
+.cof { --p:#0EA5E9; --op:#111827; --b:#F0F9FF; --t:#111827; --t2:rgba(17,24,39,0.68); }
+</style>
+</head>
+<body>
+<div class="frames">
+
+  <!-- 1. Events: a summary, 3 per section, See all -->
+  <figure>
+    <figcaption class="cap">Events: 3 per section, then See all</figcaption>
+    <div class="screen light tall">
+      <header style="padding: 18px 16px 6px"><h1 class="title">Events</h1></header>
+      <div style="padding: 8px 10px 24px">
+        <a class="join"><span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Join with a code</b><span style="font-size: 13px; color: var(--text-2)">Got an invite code from an organizer?</span></span><span style="color: var(--text-2)">›</span></a>
+
+        <div class="sec"><h2>Your events</h2><a class="new" style="border-radius: 6px; padding: 2px 4px">See all (5) ›</a></div>
+        <div class="list">
+          <article class="ev jazz"><div class="h"><div class="pills"><span class="pill"><i style="background:#15803D"></i>Happening now</span></div><b>Jakarta Jazz Night</b></div><div class="m">Today, 19:00 – 22:00 · Kemang · 24 / 30</div></article>
+          <article class="ev run"><div class="h"><div class="pills"><span class="pill"><i></i>Tomorrow 06:00</span><span class="pill">Organizer</span></div><b>Sunday Run Club</b></div><div class="m">Sun, 6 Jul, 06:00 – 08:00 · GBK · 18 / 30</div></article>
+          <article class="ev art"><div class="h"><div class="pills"><span class="pill"><i></i>In 9 days</span></div><b>Art Walk Menteng</b></div><div class="m">Tue, 15 Jul, 16:00 · Menteng · 11 / 20</div></article>
+        </div>
+
+        <div class="sec"><h2>Invitations</h2><a>See all (2) ›</a></div>
+        <div class="list">
+          <article class="ev wine"><div class="h"><div class="pills"><span class="pill"><i></i>In 2 days</span></div><b>Wine &amp; Words</b></div><div class="m">Mon, 7 Jul, 19:30 · Senopati · 9 / 16<div class="acts new" style="border-radius: 999px"><span class="a o">Decline</span><span class="a f">Accept</span></div></div></article>
+          <article class="ev yoga"><div class="h"><div class="pills"><span class="pill"><i></i>In 3 weeks</span></div><b>Sunrise Yoga</b></div><div class="m">Sat, 26 Jul, 06:00 · Ancol · 4 / 25<div class="acts"><span class="a o">Decline</span><span class="a f">Accept</span></div></div></article>
+        </div>
+
+        <div class="sec"><h2>Public events</h2><a>See all (48) ›</a></div>
+        <div class="list">
+          <article class="ev salsa"><div class="h"><div class="pills"><span class="pill"><i style="background:#15803D"></i>Happening now</span></div><b>Salsa Social</b></div><div class="m">Today, 20:00 – 23:00 · SCBD · 41 / 60<div class="acts"><span class="a f">Request to join</span></div></div></article>
+          <article class="ev board"><div class="h"><div class="pills"><span class="pill"><i></i>In 5 days</span></div><b>Board Game Mixer</b></div><div class="m">Fri, 11 Jul, 19:00 · Senopati · 30 / 30<div class="acts"><span class="a w">◷ Requested</span></div></div></article>
+          <article class="ev cof"><div class="h"><div class="pills"><span class="pill"><i></i>In 4 weeks</span></div><b>Coffee Cupping</b></div><div class="m">Sat, 2 Aug, 10:00 · Kemang · 6 / 20<div class="acts"><span class="a f">Request to join</span></div></div></article>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2. See all: search, filters, endless scroll -->
+  <figure>
+    <figcaption class="cap">See all: search, filters, loads as you scroll</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Public events</h1></div>
+      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 10px">
+        <div class="search new">⌕ Search events</div>
+        <div class="chips new" style="border-radius: 999px"><span class="chip on">This week ▾</span><span class="chip">⚙ Filters · 1</span><span class="chip">Places left</span></div>
+        <div class="total">48 events · 6 this week</div>
+        <div class="list">
+          <article class="ev salsa"><div class="h"><div class="pills"><span class="pill"><i style="background:#15803D"></i>Happening now</span></div><b>Salsa Social</b></div><div class="m">Today, 20:00 – 23:00 · SCBD · 41 / 60<div class="acts"><span class="a f">Request to join</span></div></div></article>
+          <article class="ev board"><div class="h"><div class="pills"><span class="pill"><i></i>In 5 days</span></div><b>Board Game Mixer</b></div><div class="m">Fri, 11 Jul, 19:00 · Senopati · 30 / 30<div class="acts"><span class="a w">◷ Requested</span></div></div></article>
+        </div>
+        <div class="more new"><span class="spin"></span>Loading more…</div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 3. Filters sheet -->
+  <figure>
+    <figcaption class="cap">Filters</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Public events</h1></div>
+      <div class="scrim"></div>
+      <div class="sheet new">
+        <span class="grab"></span>
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800">Filters</h2>
+        <span class="lbl">When</span>
+        <div class="wrap"><span class="chip">Happening now</span><span class="chip">Today</span><span class="chip on">This week</span><span class="chip">This month</span><span class="chip">Any time</span></div>
+        <span class="lbl">City</span>
+        <div class="wrap"><span class="chip on">Any</span><span class="chip">Jakarta</span><span class="chip">Bandung</span><span class="chip">Bali</span><span class="chip">Surabaya</span></div>
+        <span class="lbl">Places</span>
+        <div class="wrap"><span class="chip">Has places left</span></div>
+        <span class="lbl" style="color: var(--text-2)">Your events only</span>
+        <div class="wrap"><span class="chip on">All</span><span class="chip">Taking part</span><span class="chip">Organizer</span></div>
+        <div style="display: flex; gap: 8px; margin-top: 6px"><button type="button" class="btn" style="flex: 1; background: var(--surface-2); color: var(--text); box-shadow: none">Reset</button><button type="button" class="btn btn-red" style="flex: 1">Show 6 events</button></div>
+      </div>
+    </div>
+  </figure>
+
+
+  <!-- 4. Empty: nothing at all -->
+  <figure>
+    <figcaption class="cap">Empty: no events at all</figcaption>
+    <div class="screen light">
+      <header style="padding: 18px 16px 6px"><h1 class="title">Events</h1></header>
+      <div style="padding: 8px 10px 0; display: flex; flex-direction: column; gap: 10px">
+        <a class="join"><span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Join with a code</b><span style="font-size: 13px; color: var(--text-2)">Got an invite code from an organizer?</span></span><span style="color: var(--text-2)">›</span></a>
+        <div class="new" style="margin-top: 70px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 0 24px; border-radius: 22px">
+          <span class="round" style="width: 72px; height: 72px; background: var(--surface); border: 1px solid var(--line)"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#17181C" stroke-width="2" stroke-linecap="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M12 14.5c-1-1-2.5-.6-2.5.7 0 1.3 2.5 2.8 2.5 2.8s2.5-1.5 2.5-2.8c0-1.3-1.5-1.7-2.5-.7Z"/></svg></span>
+          <h2 style="margin: 0; font-size: 22px; font-weight: 800">No events yet</h2>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Public events show up here when there are some. Invited by an organizer? Their invitation shows here too, or use their code above.</p>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 5. Empty: See all with filters, a wrong code -->
+  <figure>
+    <figcaption class="cap">Empty: nothing matches; a wrong code</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Public events</h1></div>
+      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 10px">
+        <div class="search">⌕ salsa</div>
+        <div class="chips"><span class="chip on">Today ▾</span><span class="chip">⚙ Filters · 2</span><span class="chip on">Places left</span></div>
+        <div class="new" style="margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 24px; border-radius: 22px">
+          <h2 style="margin: 0; font-size: 20px; font-weight: 800">No events match</h2>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Try another day, or fewer filters.</p>
+          <button type="button" class="btn" style="background: var(--surface-2); color: var(--text); box-shadow: none; padding: 0 22px">Clear search and filters</button>
+        </div>
+      </div>
+      <div class="scrim" style="top: 430px"></div>
+      <div class="sheet new" style="gap: 10px">
+        <span class="grab"></span>
+        <h2 style="margin: 0; font-size: 20px; font-weight: 800">Enter invite code</h2>
+        <div style="height: 50px; border-radius: 14px; border: 1.5px solid #DC2626; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; letter-spacing: 3px">JZ4K-82QX</div>
+        <p style="margin: 0; font-size: 13px; line-height: 18px; color: #B91C1C; font-weight: 600">This code doesn't match any event. Check it, or ask the organizer: they may have made a new one.</p>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 6. Empty sections on See all pages -->
+  <figure>
+    <figcaption class="cap">Empty See all pages</figcaption>
+    <div class="screen light">
+      <div class="head"><span class="back">‹</span><h1 class="title" style="font-size: 26px">Past events</h1></div>
+      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 14px">
+        <div class="new" style="margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 10px 24px; border-radius: 22px">
+          <h2 style="margin: 0; font-size: 20px; font-weight: 800">No past events yet</h2>
+          <p class="muted" style="margin: 0; font-size: 15px; line-height: 22px">Events you took part in or organized show here once they end.</p>
+        </div>
+        <div style="height: 1px; background: var(--line); margin: 20px 0"></div>
+        <p style="margin: 0 6px; font-size: 13px; line-height: 20px; color: var(--text-2)">The same short line on each page with nothing in it:<br>• Your events: "Nothing coming up. Accept an invitation, or ask to join a public event."<br>• Invitations: "No invitations right now."<br>• Public events: "No public events right now. Check back soon."</p>
+      </div>
+    </div>
+  </figure>
+
+  <div class="rule">
+    <h3>Empty</h3>
+    <p style="margin: 0">No events at all: Join with a code, then "No events yet". A section with nothing is left out of Events. A See all page with nothing says so in a line; with a search or filters on, "No events match" and a button to clear them. A wrong code says so under the code.</p>
+
+    <h3>Events: a summary</h3>
+    <p style="margin: 0">Each section shows its first 3, in order, and <b>See all (n)</b> when there are more. Sections: Join with a code, Your events, Invitations (<b>Accept</b> / Decline, no approval), Public events. An empty one is not shown. Past events of yours: a row at the end of Your events' See all page.</p>
+
+    <h3>Order, everywhere</h3>
+    <ol>
+      <li><b>Happening now</b> first.</li>
+      <li>Then <b>coming up</b>, soonest first.</li>
+    </ol>
+
+    <h3>Never twice</h3>
+    <p style="margin: 0">One section per event, the first that fits: you take part or organize → Your events; else invited → Invitations; else public → Public events.</p>
+
+    <h3>See all: pagination</h3>
+    <ul>
+      <li>20 at a time from the server; the next 20 load by themselves as you near the bottom (a spinner while they come). No page numbers.</li>
+      <li>Pull down to refresh, as elsewhere.</li>
+      <li>Search and filters run on the server, so they cover every event, not only the loaded ones; changing one starts from the top.</li>
+    </ul>
+
+    <h3>Filters</h3>
+    <ul>
+      <li><b>When</b>: Happening now, Today, This week, This month, Any time (the default). Kept as the first chip so it is one tap.</li>
+      <li><b>City</b>: the cities events are in.</li>
+      <li><b>Has places left</b> (public events).</li>
+      <li><b>Taking part / Organizer</b> (Your events).</li>
+    </ul>
+    <p style="margin: 8px 0 0">Search matches the event's title and venue.</p>
+  </div>
+
+</div>
+</body>
+</html>

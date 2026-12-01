@@ -25,6 +25,9 @@ export interface EventSummary {
   id: string;
   title: string;
   location: string;
+  /** Where it happens ("Jakarta"), for the City filter. */
+  city?: string;
+  quota: number;
   cover_url?: string;
   starts_at: string;
   ends_at: string;
@@ -36,7 +39,6 @@ export interface EventSummary {
 
 export interface EventDetail extends EventSummary {
   description: string;
-  quota: number;
   max_quota: number;
   participant_count: number;
   my_role: EventRole;
@@ -48,34 +50,75 @@ export interface EventDetail extends EventSummary {
   organizers: { user_id: string; name: string }[];
 }
 
-export interface PublicEvent {
+/** A part of the Events screen. An event is in the first that fits: mine (taking part or organizing), else invitations, else public. Past: your ended and cancelled events. */
+export type EventSection = 'mine' | 'invitations' | 'public' | 'past';
+export type EventWhen = '' | 'now' | 'today' | 'week' | 'month';
+
+/** An event's card under Events. */
+export interface EventListItem {
   event: EventSummary;
+  participant_count: number;
+  /** You organize it (Your events). */
+  organizer: boolean;
+  /** Your pending invitation (Invitations): accept or decline it. */
+  invite_id?: string;
+  invite_expires_at?: string;
+  /** Your request to join (Public events), when you made one. */
   my_request?: JoinRequestState;
 }
 
-export interface EventInvitation {
-  invite_id: string;
-  expires_at: string;
-  event: EventSummary;
+export interface EventsOverview {
+  mine: Page<EventListItem>;
+  invitations: Page<EventListItem>;
+  public: Page<EventListItem>;
+  past_total: number;
 }
 
-export interface MyEvents {
-  invitations: EventInvitation[];
-  participating: EventSummary[];
-  organizing: EventSummary[];
-  /** Public events the user is not in, to request. */
-  public: PublicEvent[];
+/** How a See all page narrows its section. */
+export interface EventListFilter {
+  q?: string;
+  when?: EventWhen;
+  city?: string;
+  places_left?: boolean;
+  /** Your events only. */
+  role?: 'organizer' | 'participant';
 }
 
 export const eventKeys = {
   all: ['events'] as const,
-  mine: ['events', 'mine'] as const,
+  overview: ['events', 'overview'] as const,
+  list: (section: EventSection, filter: EventListFilter) => ['events', 'list', section, filter] as const,
+  cities: ['events', 'cities'] as const,
+  code: (code: string) => ['events', 'code', code] as const,
   detail: (id: string) => ['events', 'detail', id] as const,
   share: (token: string) => ['events', 'share', token] as const,
 };
 
 export const eventApi = {
-  mine: async () => (await apiClient.get<MyEvents>('/events')).data,
+  overview: async () => (await apiClient.get<EventsOverview>('/events')).data,
+  /** One section, a page at a time (See all). */
+  list: async (section: EventSection, filter: EventListFilter, page: number) =>
+    (
+      await apiClient.get<Page<EventListItem>>('/events/list', {
+        params: {
+          section,
+          page,
+          page_size: EVENTS_PAGE,
+          q: filter.q || undefined,
+          when: filter.when || undefined,
+          city: filter.city || undefined,
+          places_left: filter.places_left || undefined,
+          role: filter.role,
+          day_end: filter.when === 'today' ? endOfToday() : undefined,
+        },
+      })
+    ).data,
+  cities: async () => (await apiClient.get<string[]>('/events/cities')).data,
+  /** The event an invite code leads to, as you see it (a visitor when not in it); 404 when no event has it. */
+  previewCode: async (code: string) =>
+    (await apiClient.get<EventDetail>(`/event-codes/${encodeURIComponent(code)}`)).data,
+  requestByCode: async (code: string) =>
+    (await apiClient.post<JoinRequestState>(`/event-codes/${encodeURIComponent(code)}/request`)).data,
   get: async (id: string) => (await apiClient.get<EventDetail>(`/events/${id}`)).data,
   acceptInvite: async (inviteId: string) =>
     (await apiClient.post<{ event_id: string }>(`/event-invites/${inviteId}/accept`)).data,
@@ -90,9 +133,37 @@ export const eventApi = {
   cancelRequest: (id: string) => apiClient.delete(`/events/${id}/requests`),
 };
 
-/** The user's invitations and events. Refreshed when the app comes back. */
-export const useMyEvents = (enabled = true) =>
-  useQuery({ queryKey: eventKeys.mine, queryFn: eventApi.mine, enabled, staleTime: 60_000 });
+/** See all pages load this many at a time. */
+export const EVENTS_PAGE = 20;
+
+/** When today ends on this device, for the Today filter. */
+function endOfToday(): string {
+  const d = new Date();
+  d.setHours(24, 0, 0, 0);
+  return d.toISOString();
+}
+
+/** The Events screen: the first few of each section. Refreshed when the app comes back. */
+export const useEventsOverview = (enabled = true) =>
+  useQuery({ queryKey: eventKeys.overview, queryFn: eventApi.overview, enabled, staleTime: 60_000 });
+
+/** One section of Events, page by page (fetchNextPage loads more). */
+export function useEventList(section: EventSection, filter: EventListFilter) {
+  const query = useInfiniteQuery({
+    queryKey: eventKeys.list(section, filter),
+    queryFn: ({ pageParam }) => eventApi.list(section, filter, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf,
+  });
+  const items = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const total = query.data?.pages[0]?.total ?? 0;
+  return { ...query, items, total };
+}
+
+export const useEventCities = () => useQuery({ queryKey: eventKeys.cities, queryFn: eventApi.cities, staleTime: 5 * 60_000 });
+
+export const useInviteCodePreview = (code: string) =>
+  useQuery({ queryKey: eventKeys.code(code), queryFn: () => eventApi.previewCode(code), retry: false });
 
 export const useEvent = (id: string) => useQuery({ queryKey: eventKeys.detail(id), queryFn: () => eventApi.get(id) });
 
@@ -110,6 +181,7 @@ function useRequestMutation<V>(fn: (v: V) => Promise<unknown>) {
 export const useRequestToJoin = () => useRequestMutation(eventApi.request);
 export const useCancelRequest = () => useRequestMutation(eventApi.cancelRequest);
 export const useRequestByShareLink = () => useRequestMutation(eventApi.requestByShare);
+export const useRequestByInviteCode = () => useRequestMutation(eventApi.requestByCode);
 
 /** The time of day (or date, when not today) a rejected person can ask again. */
 export function retryLabel(iso: string): string {
@@ -134,7 +206,8 @@ export const useDeclineEventInvite = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: eventApi.declineInvite,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.mine }),
+    // The invitation leaves the Events screen and its See all page.
+    onSuccess: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'events' && (q.queryKey[1] === 'overview' || q.queryKey[1] === 'list') }),
   });
 };
 
@@ -244,7 +317,7 @@ export interface OrganizerInvite {
 export interface JoinRequest {
   id: string;
   created_at: string;
-  via: 'list' | 'link';
+  via: 'list' | 'link' | 'code';
   user_id: string;
   entity_id: string;
   name: string;
@@ -303,10 +376,10 @@ export const eventInsideApi = {
   /** Invites the account with this username (normalized); 404 when there is none. */
   inviteByUsername: async (id: string, username: string) =>
     (await apiClient.post<OrganizerInvite>(`${E(id)}/invites`, { username })).data,
-  /** The event's share link (made on first use): whoever opens it can request to join. */
-  shareLink: async (id: string) => (await apiClient.get<{ url: string }>(`${E(id)}/share-link`)).data,
-  /** A new share link; the old one stops working. */
-  newShareLink: async (id: string) => (await apiClient.post<{ url: string }>(`${E(id)}/share-link`)).data,
+  /** The event's invite code, XXXX-XXXX (made on first use): whoever types it can request to join. */
+  inviteCode: async (id: string) => (await apiClient.get<{ code: string }>(`${E(id)}/invite-code`)).data,
+  /** A new invite code; the old one stops working. */
+  newInviteCode: async (id: string) => (await apiClient.post<{ code: string }>(`${E(id)}/invite-code`)).data,
   requests: async (id: string, filter: JoinRequestFilter) =>
     (await apiClient.get<Page<JoinRequest>>(`${E(id)}/requests`, { params: { ...filter, page_size: 100 } })).data,
   decideRequests: async (id: string, requestIds: string[], approve: boolean) =>
@@ -330,7 +403,7 @@ export const insideKeys = {
   matchPairs: (id: string, q: string) => ['events', 'detail', id, 'match-pairs', q] as const,
   results: (id: string) => ['events', 'detail', id, 'results'] as const,
   invites: (id: string) => ['events', 'detail', id, 'invites'] as const,
-  shareLink: (id: string) => ['events', 'detail', id, 'share-link'] as const,
+  inviteCode: (id: string) => ['events', 'detail', id, 'invite-code'] as const,
   requests: (id: string, filter: JoinRequestFilter) => ['events', 'detail', id, 'requests', filter] as const,
 };
 
@@ -379,8 +452,8 @@ export const useEventResults = (id: string, enabled: boolean) =>
   useQuery({ queryKey: insideKeys.results(id), queryFn: () => eventInsideApi.results(id), enabled });
 export const useOrganizerInvites = (id: string, enabled: boolean) =>
   useQuery({ queryKey: insideKeys.invites(id), queryFn: () => eventInsideApi.invites(id), enabled });
-export const useShareLink = (id: string, enabled: boolean) =>
-  useQuery({ queryKey: insideKeys.shareLink(id), queryFn: () => eventInsideApi.shareLink(id), enabled });
+export const useInviteCode = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: insideKeys.inviteCode(id), queryFn: () => eventInsideApi.inviteCode(id), enabled });
 export const useJoinRequests = (id: string, filter: JoinRequestFilter, enabled: boolean) =>
   useQuery({ queryKey: insideKeys.requests(id, filter), queryFn: () => eventInsideApi.requests(id, filter), enabled });
 
