@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react-native';
 
 import { font } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
-import { apiMessage } from '../../../services/api/event';
+import { apiMessage, eventKeys } from '../../../services/api/event';
+import { RefreshControl } from '../../../shared/components/RefreshControl';
 import { useToastStore } from '../../../store/useToastStore';
 import { useEventContext } from '../EventThemeContext';
 import EventStatusBar from './EventStatusBar';
@@ -15,6 +17,25 @@ import EventStatusBar from './EventStatusBar';
 
 export const toast = (m: string) => useToastStore.getState().showToast(m, 'success');
 export const fail = (title: string) => (err: unknown) => showAlert(title, apiMessage(err, 'Please try again.'));
+
+/**
+ * Pull to refresh for Manage and its pages: reloads everything on screen
+ * about the event (its counts, requests, invitations, participants, matches).
+ */
+export function useEventRefresh() {
+  const { event, theme } = useEventContext();
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await queryClient.refetchQueries({ queryKey: eventKeys.detail(event.id), type: 'active' });
+    } finally {
+      setRefreshing(false);
+    }
+  };
+  return <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.text} />;
+}
 
 export function ManageCard({ label, children, list = false }: { label: string; children: React.ReactNode; list?: boolean }) {
   const { theme } = useEventContext();
@@ -87,6 +108,7 @@ export function ManagePage({
   const { theme } = useEventContext();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
+  const refresh = useEventRefresh();
   return (
     <View style={[kit.screen, { backgroundColor: theme.background }]}>
       <View style={[kit.header, { backgroundColor: theme.primary, paddingTop: insets.top + 18 }]}>
@@ -108,6 +130,7 @@ export function ManagePage({
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[kit.content, { paddingBottom: Math.max(insets.bottom, 16) + 12 + footerSpace }]}
         keyboardShouldPersistTaps="handled"
+        refreshControl={refresh}
       >
         {children}
       </ScrollView>

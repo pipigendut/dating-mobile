@@ -7,7 +7,7 @@ import { font } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
 import { eventInsideApi, useEventMutation, useMatchPairs, useOrganizerInvites } from '../../../services/api/event';
 import { useEventTabBarSpace } from '../components/EventTabBar';
-import { fail, kit, ManageButton, ManageCard, toast } from '../components/ManageKit';
+import { fail, kit, ManageButton, ManageCard, toast, useEventRefresh } from '../components/ManageKit';
 import { useEventContext } from '../EventThemeContext';
 
 /**
@@ -18,6 +18,7 @@ export default function EventManageScreen() {
   const { event, theme } = useEventContext();
   const navigation = useNavigation<any>();
   const bottom = useEventTabBarSpace();
+  const refresh = useEventRefresh();
   const [quota, setQuota] = useState(event.quota);
   useEffect(() => setQuota(event.quota), [event.quota]);
 
@@ -92,6 +93,7 @@ export default function EventManageScreen() {
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[kit.content, { paddingBottom: bottom + 12 }]}
       keyboardShouldPersistTaps="handled"
+      refreshControl={refresh}
     >
       <ManageCard label="Event">
         <Text style={[styles.count, { color: theme.text }]}>
