@@ -68,6 +68,7 @@ function channelForType(type: NotificationType): typeof CHANNEL_ID[keyof typeof 
     case 'new_crush':   return CHANNEL_ID.CRUSHES;
     case 'verification_result':
     case 'report_reviewed':
+    case 'subscription_ending':
       return CHANNEL_ID.ACCOUNT;
     case 'event_invite':
     case 'event_matches':
@@ -91,6 +92,7 @@ const EMOJI_PREFIX: Record<NotificationType, string> = {
   new_crush:   '🔥',
   verification_result: '',
   report_reviewed: '',
+  subscription_ending: '',
   event_invite: '🎉',
   event_matches: '💘',
   event_comment: '💬',
@@ -138,13 +140,16 @@ export class NotifeeService {
     const type = data.notification_type ?? 'new_message';
 
     // Check master + per-channel preference. Account notices (a verification
-    // decision, a reviewed report) are not marketing or social noise, so they
-    // always show.
+    // decision, a reviewed report, a subscription about to end) are not
+    // marketing or social noise, so they always show.
     const { isTypeEnabled } = useNotificationStore.getState();
     // Event notices belong to the event's own space, not to the app's
     // social notification settings.
     const isAccountNotice =
-      type === 'verification_result' || type === 'report_reviewed' || type.startsWith('event_');
+      type === 'verification_result' ||
+      type === 'report_reviewed' ||
+      type === 'subscription_ending' ||
+      type.startsWith('event_');
     if (!isAccountNotice && !isTypeEnabled(type)) return;
 
     const channelId = channelForType(type);

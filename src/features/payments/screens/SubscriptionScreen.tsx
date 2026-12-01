@@ -12,7 +12,7 @@ import { useQuote } from '../../../services/api/payments';
 import { apiMessage } from '../../../services/api/event';
 import { PlanOffer, Product, SubscriptionInfo } from '../../../shared/types/monetization';
 import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal';
-import { durationText, formatMoney, fullDate, fullDateTime } from '../format';
+import { durationText, formatMoney, fullDate, fullDateTime, plural } from '../format';
 import { leavePayment } from '../navigation';
 import { PayTopBar, ProductIcon, paymentStyles } from '../components/PaymentParts';
 import { SubscriptionStatusPill } from '../components/SubscriptionStatus';
@@ -20,6 +20,7 @@ import {
   extendOptions,
   manageUrl,
   renewalText,
+  renewsOn,
   sourceText,
   storeName,
   subscriptionNote,
@@ -90,9 +91,20 @@ function Details({ sub, plans, onSeePlans }: { sub: SubscriptionInfo; plans: Pla
   const extend = web && !sub.renews ? extendOptions(plans, sub) : [];
   const upgrade = web && !sub.store ? upgradeOptions(plans, sub) : [];
 
+  const carried = sub.store ? sub.carried_days ?? 0 : 0;
   const rows: [string, string][] = [
     ['Started', fullDate(sub.started_at)],
-    [sub.renews ? 'Renews on' : 'Active until', sub.store ? fullDate(sub.ends_at) : fullDateTime(sub.ends_at)],
+    ...(sub.store
+      ? ([
+          [sub.renews ? 'Renews on' : 'Period ends', fullDate(renewsOn(sub))],
+          ...(carried > 0
+            ? ([
+                ['Kept from your earlier plan', `+${plural(carried, 'day', 'days')}`],
+                [sub.renews ? 'If you cancel, active until' : 'Active until', fullDate(sub.ends_at)],
+              ] as [string, string][])
+            : []),
+        ] as [string, string][])
+      : ([['Active until', fullDateTime(sub.ends_at)]] as [string, string][])),
     [sub.store ? 'Billed by' : 'From', sourceText(sub)],
     ['Renewal', renewalText(sub)],
   ];

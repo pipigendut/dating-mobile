@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plans while you have one; store over a pass; reminder · Swipee mockup (Omi style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="omi.css">
+<link rel="stylesheet" href="pay.css">
+<style>
+.new { box-shadow: 0 0 0 2px #EF4444; border-radius: 14px; }
+.dur { display: flex; flex-direction: column; gap: 2px; flex: 1; text-align: left; }
+.dur b { font-size: 16px; font-weight: 800; }
+.price { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+.price b { font-size: 16px; font-weight: 800; }
+.hero { display: flex; align-items: center; gap: 14px; }
+.hero .icon { width: 48px; height: 48px; border-radius: 15px; background: linear-gradient(135deg, #9333EA, #EC4899); }
+.have { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: rgba(34,197,94,0.12); color: #4ADE80; font-size: 13px; line-height: 18px; font-weight: 600; }
+.have b { color: #FFFFFF; }
+.opt.off { opacity: 0.45; }
+.opt .why { font-size: 12px; color: var(--text-2); }
+.credit { font-size: 12px; font-weight: 700; color: #4ADE80; }
+.light { --bg: #F6F5F3; --surface: #FFFFFF; --surface-2: #ECEAE6; --line: #E8E5E1; --text: #17181C; --text-2: #5B5F6B; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: 14px; }
+dt { color: var(--text-2); font-weight: 600; }
+dd { margin: 0; font-weight: 800; text-align: right; }
+.pill { align-self: flex-start; display: inline-flex; gap: 6px; height: 28px; padding: 0 11px; align-items: center; border-radius: 999px; font-size: 12px; font-weight: 800; background: rgba(34,197,94,0.14); color: #15803D; }
+.note { margin: 0; font-size: 13px; line-height: 18px; color: var(--text-2); }
+.lock { background: #0E0F12; color: #FFFFFF; }
+.push { margin: 0 12px; padding: 12px 14px; border-radius: 22px; background: rgba(40,42,48,0.92); display: flex; gap: 10px; }
+.push .app { width: 38px; height: 38px; border-radius: 10px; background: #DC2626; flex-shrink: 0; }
+.push b { font-size: 14px; }
+.push p { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #D1D5DB; }
+.mail { margin: 12px; padding: 18px; border-radius: 16px; background: #FFFFFF; color: #17181C; font-size: 14px; line-height: 21px; }
+.mail .btnmail { display: inline-block; padding: 10px 18px; border-radius: 999px; background: #DC2626; color: #FFFFFF; font-weight: 700; }
+.rule { width: 400px; color: #E5E7EB; font-size: 14px; line-height: 21px; }
+.rule h3 { margin: 22px 0 6px; font-size: 15px; color: #FFFFFF; }
+.rule ul { margin: 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<div class="frames">
+
+  <!-- 1. Web: the plans sheet knows the plan you have -->
+  <figure>
+    <figcaption class="cap">Web plans sheet, with a Premium pass (Plus tab)</figcaption>
+    <div class="screen">
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="a1">
+        <span class="grabber" aria-hidden="true"></span>
+        <div class="hero"><span class="icon"></span><div style="flex: 1"><h2 id="a1" class="h2">Swipee Premium</h2><p class="muted" style="margin: 2px 0 0; font-size: 14px">More likes, more matches.</p></div></div>
+        <p class="have new">✓ <span>You have <b>Premium</b> until <b>30 Dec 2026</b> (a 1-month pass).</span></p>
+        <div class="seg" role="tablist"><button type="button" role="tab" aria-selected="true">Plus</button><button type="button" role="tab" aria-selected="false">Premium ✓</button><button type="button" role="tab" aria-selected="false">Ultimate</button></div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <button type="button" class="opt off new" aria-disabled="true"><span class="radio"></span><span class="dur"><b>1 month</b><span class="why">Lower than your plan: you can buy it after 30 Dec</span></span><span class="price money"><b>Rp 10.000</b></span></button>
+          <button type="button" class="opt off" aria-disabled="true"><span class="radio"></span><span class="dur"><b>1 year</b><span class="why">Lower than your plan</span></span><span class="price money"><b>Rp 120.000</b></span></button>
+        </div>
+        <button type="button" class="btn btn-full" style="background: var(--surface-2); color: var(--text-2)" disabled>You have a higher plan</button>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 2. Web: the same plan extends, a higher one upgrades -->
+  <figure>
+    <figcaption class="cap">Same sheet: Premium extends, Ultimate upgrades</figcaption>
+    <div class="screen">
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="a2">
+        <span class="grabber" aria-hidden="true"></span>
+        <div class="hero"><span class="icon"></span><div style="flex: 1"><h2 id="a2" class="h2">Swipee Premium</h2></div></div>
+        <p class="have">✓ <span>You have <b>Premium</b> until <b>30 Dec 2026</b>.</span></p>
+        <div class="seg" role="tablist"><button type="button" role="tab" aria-selected="false">Plus</button><button type="button" role="tab" aria-selected="false">Premium ✓</button><button type="button" role="tab" aria-selected="true">Ultimate</button></div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <button type="button" role="radio" aria-checked="true" class="opt new"><span class="radio"></span><span class="dur"><b>1 month</b><span class="credit">Rp 30.000 − Rp 10.000 left on your pass</span></span><span class="price money"><b>Rp 20.000</b></span></button>
+          <button type="button" class="opt off new" aria-disabled="true"><span class="radio"></span><span class="dur"><b>1 year</b><span class="why">Upgrade to the same length as your pass (1 month)</span></span><span class="price money"><b>Rp 360.000</b></span></button>
+        </div>
+        <button type="button" class="btn btn-red btn-full new">Upgrade · Rp 20.000</button>
+        <p class="fine">Starts now and replaces your Premium. On the Premium tab: “Extend · adds days after 30 Dec”.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 3. App: subscribing in the store while a web pass runs -->
+  <figure>
+    <figcaption class="cap">iOS app, with a web pass: what is left is kept</figcaption>
+    <div class="screen">
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="a3">
+        <span class="grabber" aria-hidden="true"></span>
+        <div class="hero"><span class="icon"></span><div style="flex: 1"><h2 id="a3" class="h2">Swipee Premium</h2></div></div>
+        <p class="have new">✓ <span>You have <b>Premium</b> until <b>30 Dec 2026</b>. Subscribing starts the new plan now; what is left of your pass is kept as extra days after each period, so nothing is lost.</span></p>
+        <div class="seg" role="tablist"><button type="button" role="tab" aria-selected="false">Plus</button><button type="button" role="tab" aria-selected="false">Premium ✓</button><button type="button" role="tab" aria-selected="true">Ultimate</button></div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <button type="button" role="radio" aria-checked="true" class="opt"><span class="radio"></span><span class="dur"><b>1 month</b><span class="sub">Renews monthly</span><span class="credit new">+10 days kept from your pass</span></span><span class="price money"><b>Rp 35.000</b></span></button>
+          <button type="button" role="radio" aria-checked="false" class="opt"><span class="radio"></span><span class="dur"><b>1 year</b><span class="sub">Renews yearly</span><span class="credit">+10 days kept from your pass</span></span><span class="price money"><b>Rp 399.000</b></span></button>
+        </div>
+        <button type="button" class="btn btn-red btn-full">Subscribe · Rp 35.000/mo</button>
+        <p class="fine">Plus stays greyed out: lower than your plan.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 4. App: a store subscription that renews -->
+  <figure>
+    <figcaption class="cap">App, store subscription renewing: the store changes it</figcaption>
+    <div class="screen">
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="a4">
+        <span class="grabber" aria-hidden="true"></span>
+        <div class="hero"><span class="icon"></span><div style="flex: 1"><h2 id="a4" class="h2">Swipee Premium</h2></div></div>
+        <p class="have new">↻ <span>You’re subscribed to <b>Premium</b>, renewing <b>30 Dec</b>. A higher plan starts now and you pay only the difference; a lower one starts when this period ends. The App Store works it out.</span></p>
+        <div class="seg" role="tablist"><button type="button" role="tab" aria-selected="false">Plus</button><button type="button" role="tab" aria-selected="false">Premium ✓</button><button type="button" role="tab" aria-selected="true">Ultimate</button></div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <button type="button" role="radio" aria-checked="true" class="opt"><span class="radio"></span><span class="dur"><b>1 month</b><span class="sub">Renews monthly</span></span><span class="price money"><b>Rp 35.000</b></span></button>
+        </div>
+        <button type="button" class="btn btn-red btn-full new">Change to Ultimate</button>
+        <p class="fine">On the web this sheet only says: manage it in the App Store.</p>
+      </section>
+    </div>
+  </figure>
+
+  <!-- 5. Subscription page: carried days -->
+  <figure>
+    <figcaption class="cap">Settings → Subscription: days kept from the pass</figcaption>
+    <div class="screen light">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 18px 16px 10px"><span style="width: 42px; height: 42px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line)"></span><h1 class="title" style="font-size: 26px">Subscription</h1></div>
+      <div style="padding: 0 10px">
+        <section class="card">
+          <b style="font-size: 20px">Ultimate</b>
+          <span class="pill">↻ Renews 30 Dec 2026</span>
+          <dl class="new">
+            <dt>Started</dt><dd>1 Dec 2026</dd>
+            <dt>Renews on</dt><dd>30 Dec 2026</dd>
+            <dt>Kept from your pass</dt><dd>+10 days</dd>
+            <dt>If you cancel, active until</dt><dd>9 Jan 2027</dd>
+            <dt>Billed by</dt><dd>App Store</dd>
+            <dt>Renewal</dt><dd>On, monthly</dd>
+          </dl>
+          <span class="btn" style="background: var(--surface-2); color: var(--text)">Manage in App Store</span>
+          <p class="note">The 10 days are what was left of your Premium pass. They always come after the App Store period, also when it renews, and stay if you cancel.</p>
+        </section>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 6. The reminder -->
+  <figure>
+    <figcaption class="cap">3 days before: push and email (once)</figcaption>
+    <div class="screen lock">
+      <p style="text-align: center; font-size: 64px; font-weight: 300; margin: 40px 0 4px">9:41</p>
+      <p style="text-align: center; margin: 0 0 24px; color: #D1D5DB">Sunday 27 December</p>
+      <div class="push new"><span class="app"></span><div><b>Your Premium ends in 3 days</b><p>It ends on 30 Dec 2026 and doesn't renew. Extend it to keep it.</p></div></div>
+      <p class="fine" style="margin: 8px 16px 0">Tap: opens Settings → Subscription. Store, renewal off: “renewal is off in the App Store. Turn it back on to keep it.”</p>
+      <div class="mail new">
+        <b>Your Swipee Premium ends on 30 Dec 2026</b>
+        <p>Hi Nadia,</p>
+        <p>Your Swipee <b>Premium</b> ends on <b>30 Dec 2026</b> (in 3 days).</p>
+        <p>It doesn't renew and you won't be charged. To keep Premium, extend it: the days are added after 30 Dec, so nothing you have is lost.</p>
+        <span class="btnmail">See your subscription</span>
+        <p style="color: #5c5350">After it ends your account goes back to free. Your matches and chats stay.</p>
+      </div>
+    </div>
+  </figure>
+
+  <div class="rule">
+    <h3>Store subscription while a pass runs (fair both ways)</h3>
+    <ul>
+      <li>It starts now on the store’s plan (the store bills from now).</li>
+      <li>What is left of the pass is kept at its worth as days of that plan, after the store period: a paid pass by what its days cost, a promo by its plan’s price. 15 Premium days (Rp 10.000) are 10 Ultimate days.</li>
+      <li>They stay through every renewal and when the store ends it. A refund of the pass takes them back.</li>
+      <li>Days bought on the web for a store subscription with renewal off are kept the same way.</li>
+    </ul>
+    <h3>The plans sheet</h3>
+    <ul>
+      <li>Says what you have, until when.</li>
+      <li>Lower plans are greyed out, saying when they can be bought.</li>
+      <li>Web: the same plan is “Extend”, a higher one “Upgrade” with the price after the credit; other lengths greyed out for a paid pass.</li>
+      <li>App with a store subscription: the store changes it (Google Play is told which one it replaces).</li>
+    </ul>
+    <h3>The reminder</h3>
+    <ul>
+      <li>For a plan that does not renew, 3 days before it ends; once per end (extending gives a new end, reminded later).</li>
+      <li>Not for a plan that renews, or one given less than a day ago.</li>
+      <li>Push (to Settings → Subscription) and email (if the account has one).</li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>

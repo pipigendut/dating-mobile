@@ -9,6 +9,6 @@ const APP_IDS = {
 };
 
 // Paths on the web app's domain; "/*" covers everything below.
-const APP_LINK_PATHS = ['/event-invite/*', '/invite/*', '/events', '/events/*', '/redeem', '/payments/*'];
+const APP_LINK_PATHS = ['/event-invite/*', '/invite/*', '/events', '/events/*', '/redeem', '/payments/*', '/subscription'];
 
 module.exports = { APP_IDS, APP_LINK_PATHS };

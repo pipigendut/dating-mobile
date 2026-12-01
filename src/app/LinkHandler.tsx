@@ -65,6 +65,9 @@ export default function LinkHandler() {
       case 'order':
         navigation.navigate('PaymentResult', { orderId: pending.uuid });
         break;
+      case 'subscription':
+        navigation.navigate('Subscription');
+        break;
     }
     setPending(null);
   }, [ready, pending, setPending, navigation]);

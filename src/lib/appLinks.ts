@@ -16,6 +16,8 @@ export type AppLink =
   | { kind: 'events' }
   | { kind: 'event'; eventId: string }
   | { kind: 'redeem'; code?: string }
+  /** The user's subscription page, e.g. from the email reminding them it ends. */
+  | { kind: 'subscription' }
   /** An order, e.g. where the payment provider sends the user back after paying. */
   | { kind: 'order'; uuid: string };
 
@@ -29,6 +31,7 @@ const ROUTES: [RegExp, (m: RegExpExecArray, query: URLSearchParamsLike) => AppLi
   [/^events$/, () => ({ kind: 'events' })],
   [new RegExp(`^events/${UUID}$`, 'i'), (m) => ({ kind: 'event', eventId: m[1].toLowerCase() })],
   [/^redeem$/, (_, query) => ({ kind: 'redeem', code: query.get('code') || undefined })],
+  [/^subscription$/, () => ({ kind: 'subscription' })],
   [new RegExp(`^payments/${UUID}$`, 'i'), (m) => ({ kind: 'order', uuid: m[1].toLowerCase() })],
 ];
 

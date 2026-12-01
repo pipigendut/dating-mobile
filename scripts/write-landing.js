@@ -100,7 +100,7 @@ async function main() {
 // (scripts/write-pages.js). The app and personal links (invites, payments,
 // redeem codes) stay out.
 const PUBLIC_PAGES = ['/', '/help', '/terms', '/privacy'];
-const PRIVATE_PATHS = ['/app', '/event-invite/', '/invite/', '/events', '/payments/', '/redeem'];
+const PRIVATE_PATHS = ['/app', '/event-invite/', '/invite/', '/events', '/payments/', '/redeem', '/subscription'];
 
 function writeSearchFiles() {
   const robots = ['User-agent: *', 'Allow: /', ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`), '', `Sitemap: ${webUrl}/sitemap.xml`, ''];

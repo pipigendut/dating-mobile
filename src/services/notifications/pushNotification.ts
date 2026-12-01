@@ -20,7 +20,9 @@ export type NotificationType =
   | 'event_message'
   | 'event_request'
   | 'event_request_approved'
-  | 'event_request_rejected';
+  | 'event_request_rejected'
+  // A subscription that does not renew ends in a few days.
+  | 'subscription_ending';
 
 export interface NotificationData {
   notification_type?: NotificationType;
@@ -73,6 +75,10 @@ export function openNotification(data: NotificationData, navigation: any) {
 
     case 'event_invite':
       navigation.navigate('Events');
+      break;
+
+    case 'subscription_ending':
+      navigation.navigate('Subscription');
       break;
 
     case 'event_matches':

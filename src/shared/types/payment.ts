@@ -82,6 +82,8 @@ export interface Quote {
   converted: boolean;
   current_plan?: string;
   current_ends?: string;
+  /** In the apps: the days of this plan what is left of a web pass or promo is kept as, after each store period. */
+  carried_days?: number;
 }
 
 /** Why a purchase is refused because of the plan the user has (409 errors.code). */

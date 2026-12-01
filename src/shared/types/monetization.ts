@@ -60,8 +60,17 @@ export interface SubscriptionInfo {
   renews: boolean;
   /** How many days the product bought was for (30, 365); absent for a promo or an admin grant. */
   period_days?: number;
-  /** The product code bought, when it was bought. */
+  /** The product code bought, when it was bought; bought_on where. */
   product?: string;
+  bought_on?: 'web' | StorePlatform;
+  /**
+   * Days a store subscription runs on after its billing period: what was
+   * left of the plan it replaced, and days bought on the web. ends_at
+   * includes them; period_ends_at is when the store period ends (and it
+   * renews, when it renews).
+   */
+  carried_days?: number;
+  period_ends_at?: string;
 }
 
 export interface MonetizationStatus {

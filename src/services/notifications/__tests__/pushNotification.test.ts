@@ -19,11 +19,13 @@ describe('openNotification', () => {
     expect(navigate).toHaveBeenLastCalledWith('Main', { screen: 'Chats' });
   });
 
-  it('opens likes, verification and events', () => {
+  it('opens likes, verification, the subscription and events', () => {
     openNotification({ notification_type: 'new_crush' }, navigation);
     expect(navigate).toHaveBeenLastCalledWith('Main', { screen: 'Likes' });
     openNotification({ notification_type: 'verification_result' }, navigation);
     expect(navigate).toHaveBeenLastCalledWith('FaceVerification');
+    openNotification({ notification_type: 'subscription_ending' }, navigation);
+    expect(navigate).toHaveBeenLastCalledWith('Subscription');
     openNotification({ notification_type: 'event_results' }, navigation);
     expect(navigate).toHaveBeenLastCalledWith('Events');
     openNotification({ notification_type: 'event_message', event_id: 'e1', conversation_id: 'c2' }, navigation);
