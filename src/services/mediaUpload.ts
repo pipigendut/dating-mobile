@@ -9,9 +9,6 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
   gif: 'image/gif',
-  mp4: 'video/mp4',
-  mov: 'video/quicktime',
-  webm: 'video/webm',
 };
 
 /** Guesses the MIME type from the file extension; pass `mimeType` to override. */

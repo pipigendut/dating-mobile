@@ -22,18 +22,16 @@ export interface MediaUploadTicket {
 export interface MediaMeta {
   width?: number;
   height?: number;
-  duration_ms?: number;
 }
 
 export interface MediaResponse {
   id: string;
-  kind: 'image' | 'gif' | 'video' | 'audio' | 'file';
+  kind: 'image' | 'gif' | 'audio' | 'file';
   mime_type: string;
   size_bytes: number;
   url: string;
   width?: number;
   height?: number;
-  duration_ms?: number;
 }
 
 /**

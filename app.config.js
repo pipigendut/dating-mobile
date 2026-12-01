@@ -41,8 +41,7 @@ export default ({ config }) => ({
       ? (APP_ENV === 'production' ? "./GoogleService-Info-prod.plist" : "./GoogleService-Info-dev.plist")
       : undefined,
     infoPlist: {
-      NSCameraUsageDescription: "Allow $(PRODUCT_NAME) to access your camera to take photos for face verification.",
-      NSMicrophoneUsageDescription: "Allow $(PRODUCT_NAME) to access your microphone."
+      NSCameraUsageDescription: "Allow $(PRODUCT_NAME) to access your camera to take photos for face verification."
     }
   },
   android: {
@@ -94,7 +93,10 @@ export default ({ config }) => ({
     [
       "expo-camera",
       {
-        "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera."
+        "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera.",
+        // Photos only (a selfie): no sound is recorded.
+        "microphonePermission": false,
+        "recordAudioAndroid": false
       }
     ],
     [
@@ -117,7 +119,6 @@ export default ({ config }) => ({
       }
     ],
     "expo-secure-store",
-    "expo-video",
     "@maplibre/maplibre-react-native",
     [
       "expo-build-properties",

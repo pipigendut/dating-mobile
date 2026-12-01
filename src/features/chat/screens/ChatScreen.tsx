@@ -18,7 +18,6 @@ import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
 // Attachments may have no caption, so the list shows what kind of message it is.
 const messagePreview = (message: { type: string; content: string }): string => {
   if (message.type === 'image') return message.content || '📷 Photo';
-  if (message.type === 'video') return message.content || '🎥 Video';
   if (message.type === 'gif') return 'GIF';
   return message.content;
 };

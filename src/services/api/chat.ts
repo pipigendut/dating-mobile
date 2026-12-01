@@ -12,10 +12,10 @@ export interface Message {
   id: string;
   conversation_id: string;
   sender_id: string;
-  type: 'text' | 'image' | 'gif' | 'video';
+  type: 'text' | 'image' | 'gif';
   content: string;
   metadata: ChatMetadata;
-  /** Uploaded attachment of an image or video message. Its url may expire. */
+  /** Uploaded attachment of an image message. Its url may expire. */
   media?: MediaResponse;
   created_at: string;
   is_read: boolean;

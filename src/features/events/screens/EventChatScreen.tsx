@@ -2,19 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
 import { BadgeCheck, ChevronLeft, Image as ImageIcon, Lock, Send } from 'lucide-react-native';
 
 import { useWebSocket } from '../../../app/providers/WebSocketProvider';
 import type { Message } from '../../../services/api/chat';
 import type { Gif } from '../../../services/api/gif/types';
 import { useEventChats } from '../../../services/api/event';
-import { uploadMedia } from '../../../services/mediaUpload';
-import { compressImage } from '../../../shared/utils/imageCompressor';
+import { pickChatPhoto, uploadChatPhoto } from '../../chat/chatPhoto';
 import { sentAtText } from '../../../shared/utils/sentAt';
 import { PhotoViewer } from '../../../shared/components/PhotoViewer';
 import { font, glass, VERIFIED_BLUE } from '../../../shared/theme/theme';
-import { ChatVideo } from '../../chat/components/ChatVideo';
 import { GifPicker } from '../../chat/components/GifPicker';
 import { useChatStore } from '../../../store/useChatStore';
 import { useUserStore } from '../../../store/useUserStore';
@@ -63,27 +60,16 @@ export default function EventChatScreen() {
     return () => setActiveConversationId(null);
   }, [conversationId, fetchMessages, setActiveConversationId]);
 
-  // Pick a photo or video, upload it, then send a message pointing at it
-  // (the same flow as the app's chats).
+  // Pick a photo, upload it, then send a message pointing at it (the same
+  // flow as the app's chats).
   const attach = async () => {
     if (attaching || !open) return;
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 1 });
-      if (result.canceled || !result.assets?.length) return;
+      const asset = await pickChatPhoto();
+      if (!asset) return;
       setAttaching(true);
-      const asset = result.assets[0];
-      const isVideo = asset.type === 'video';
-      const photo = isVideo ? null : await compressImage(asset.uri, asset);
-      const mediaId = await uploadMedia(photo?.uri ?? asset.uri, {
-        purpose: 'chat_attachment',
-        mimeType: isVideo ? asset.mimeType : 'image/jpeg',
-        meta: {
-          width: (photo?.width ?? asset.width) || undefined,
-          height: (photo?.height ?? asset.height) || undefined,
-          duration_ms: isVideo && asset.duration ? Math.round(asset.duration) : undefined,
-        },
-      });
-      sendMessage(conversationId, '', isVideo ? 'video' : 'image', {}, mediaId);
+      const mediaId = await uploadChatPhoto(asset);
+      sendMessage(conversationId, '', 'image', {}, mediaId);
     } catch (err: any) {
       showAlert('Upload failed', err?.response?.data?.message || err?.message || 'Could not send the attachment.');
     } finally {
@@ -117,7 +103,7 @@ export default function EventChatScreen() {
     const mine = item.sender_id === myId;
     const media = item.type === 'gif' ? item.content : item.media?.url;
     const ratio = item.media?.width && item.media?.height ? item.media.width / item.media.height : undefined;
-    const isMedia = !!media && (item.type === 'image' || item.type === 'gif' || item.type === 'video');
+    const isMedia = !!media && (item.type === 'image' || item.type === 'gif');
     return (
       <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
         <View
@@ -141,9 +127,7 @@ export default function EventChatScreen() {
                 onError={item.type === 'image' ? mediaFailed : undefined}
               />
             </TouchableOpacity>
-          ) : item.type === 'video' && media ? (
-            <ChatVideo key={media} uri={media} aspectRatio={ratio} durationMs={item.media?.duration_ms} onError={mediaFailed} style={styles.video} />
-          ) : item.type === 'image' || item.type === 'video' ? (
+          ) : item.type === 'image' ? (
             <Text style={[styles.missing, { color: mine ? theme.onPrimary : theme.text }]}>Attachment unavailable</Text>
           ) : (
             <Text style={[styles.text, { color: mine ? theme.onPrimary : theme.text }]}>{item.content}</Text>
@@ -198,7 +182,7 @@ export default function EventChatScreen() {
             disabled={attaching || !isConnected}
             style={[styles.round, styles.tool, { backgroundColor: theme.surface, borderColor: theme.border }, photos.locked && styles.locked]}
             accessibilityRole="button"
-            accessibilityLabel={photos.locked ? 'Send a photo or video, for subscribers' : 'Send a photo or video'}
+            accessibilityLabel={photos.locked ? 'Send a photo, for subscribers' : 'Send a photo'}
             accessibilityState={{ disabled: attaching || !isConnected, busy: attaching }}
           >
             {attaching ? <ActivityIndicator color={theme.text} /> : <ImageIcon size={20} color={theme.text} strokeWidth={2} />}
@@ -281,7 +265,6 @@ const styles = StyleSheet.create({
   theirs: { borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: 6, borderBottomRightRadius: 22 },
   mediaBubble: { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' },
   image: { width: 200, height: 160 },
-  video: { borderRadius: 0, marginBottom: 0 },
   text: { ...font('medium', 15, 21) },
   missing: { ...font('medium', 13), fontStyle: 'italic', opacity: 0.75 },
   empty: { ...font('medium', 13), textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] },

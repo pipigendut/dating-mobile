@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, Platform, Image, ActivityIndicator, Modal } from 'react-native';
 import { Send, Image as ImageIcon, ChevronLeft, MoreHorizontal, Check, CheckCheck, CheckCircle2, Ban } from 'lucide-react-native';
-import * as ImagePicker from 'expo-image-picker';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -24,9 +23,7 @@ import { DEFAULT_IMAGES } from '../../../shared/constants/images';
 import { getImageSource } from '../../../shared/utils/image';
 import { mapEntityToProfile } from '../../../utils/userMapper';
 import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
-import { uploadMedia } from '../../../services/mediaUpload';
-import { ChatVideo } from '../components/ChatVideo';
-import { compressImage } from '../../../shared/utils/imageCompressor';
+import { pickChatPhoto, uploadChatPhoto } from '../chatPhoto';
 import { sentAtText } from '../../../shared/utils/sentAt';
 import { PhotoViewer } from '../../../shared/components/PhotoViewer';
 import ExpandedProfileModal from '../../dashboard/components/ExpandedProfileModal';
@@ -43,7 +40,7 @@ const InputBar = ({ colors, placeholder, inputText, handleInputChange, handleSen
         onPress={photosLocked ? explainPhotos : handleAttach}
         disabled={isAttaching}
         accessibilityRole="button"
-        accessibilityLabel={photosLocked ? 'Send a photo or video, for subscribers' : 'Send a photo or video'}
+        accessibilityLabel={photosLocked ? 'Send a photo, for subscribers' : 'Send a photo'}
       >
         {isAttaching
           ? <ActivityIndicator size="small" color={colors.textSecondary} />
@@ -214,34 +211,16 @@ export default function ChatDetailScreen() {
     }
   }, [conversationId, messages[conversationId], sendReadReceipt, resetUnreadCount, userData.id]);
 
-  // Pick a photo or video, upload it through the media flow, then send a
-  // message that references the uploaded media.
+  // Pick a photo, upload it through the media flow, then send a message that
+  // references the uploaded media.
   const handleAttach = async () => {
     if (isAttaching) return;
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images', 'videos'],
-        quality: 1,
-      });
-      if (result.canceled || !result.assets?.length) return;
-
+      const asset = await pickChatPhoto();
+      if (!asset) return;
       setIsAttaching(true);
-      const asset = result.assets[0];
-      const isVideo = asset.type === 'video';
-
-      // Photos are made smaller (see compressImage); videos go as they are.
-      const photo = isVideo ? null : await compressImage(asset.uri, asset);
-      const mediaId = await uploadMedia(photo?.uri ?? asset.uri, {
-        purpose: 'chat_attachment',
-        mimeType: isVideo ? asset.mimeType : 'image/jpeg',
-        meta: {
-          width: (photo?.width ?? asset.width) || undefined,
-          height: (photo?.height ?? asset.height) || undefined,
-          duration_ms: isVideo && asset.duration ? Math.round(asset.duration) : undefined,
-        },
-      });
-
-      sendMessage(conversationId, '', isVideo ? 'video' : 'image', {}, mediaId);
+      const mediaId = await uploadChatPhoto(asset);
+      sendMessage(conversationId, '', 'image', {}, mediaId);
     } catch (err: any) {
       console.error('[Chat] Attachment failed:', err);
       showAlert('Upload failed', err?.response?.data?.errors || err?.message || 'Could not send the attachment.');
@@ -447,35 +426,28 @@ export default function ChatDetailScreen() {
     refreshMessageMedia(conversationId);
   };
 
-  // Uploaded attachments: an image renders inline, a video plays inside the
-  // bubble once tapped. (GIFs come from the GIF provider and are rendered
-  // separately.)
+  // An uploaded photo renders inline and opens full screen. (GIFs from the
+  // GIF provider are rendered separately.)
   const renderAttachment = (item: Message, media: MediaResponse) => {
     const aspectRatio = media.width && media.height ? media.width / media.height : undefined;
-
-    if (item.type === 'image') {
-      return (
-        <TouchableOpacity activeOpacity={0.9} onPress={() => openPhoto(media.url, item)} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
-          <Image
-            source={{ uri: media.url }}
-            style={[styles.attachmentImage, { aspectRatio: aspectRatio ?? 1, backgroundColor: colors.surface2 }]}
-            resizeMode="cover"
-            onError={handleAttachmentError}
-          />
-        </TouchableOpacity>
-      );
-    }
-
-    // Keyed by URL so a refreshed URL gives the player a new source.
-    return <ChatVideo key={media.url} uri={media.url} aspectRatio={aspectRatio} durationMs={media.duration_ms} onError={handleAttachmentError} style={styles.attachmentVideo} />;
+    return (
+      <TouchableOpacity activeOpacity={0.9} onPress={() => openPhoto(media.url, item)} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
+        <Image
+          source={{ uri: media.url }}
+          style={[styles.attachmentImage, { aspectRatio: aspectRatio ?? 1, backgroundColor: colors.surface2 }]}
+          resizeMode="cover"
+          onError={handleAttachmentError}
+        />
+      </TouchableOpacity>
+    );
   };
 
   const renderMessage = ({ item }: { item: Message }) => {
     const isMine = item.sender_id === userData.id;
     const isGroup = type === 'group';
     const isGif = item.type === 'gif';
-    const hasAttachment = (item.type === 'image' || item.type === 'video') && !!item.media?.url;
-    const isMissingAttachment = (item.type === 'image' || item.type === 'video') && !item.media?.url;
+    const hasAttachment = item.type === 'image' && !!item.media?.url;
+    const isMissingAttachment = item.type === 'image' && !item.media?.url;
     // Media fills its bubble edge to edge, so the time sits below it instead.
     const isMedia = isGif || hasAttachment;
     const bubbleShape = isMine ? styles.myBubble : styles.theirBubble;
@@ -882,10 +854,6 @@ const styles = StyleSheet.create({
   attachmentImage: {
     width: 220,
     maxHeight: 320,
-  },
-  attachmentVideo: {
-    borderRadius: 0,
-    marginBottom: 0,
   },
   attachmentMissing: {
     ...font('medium', 13),

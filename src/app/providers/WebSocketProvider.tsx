@@ -12,7 +12,7 @@ import { toMessage, WsErrorPayload, WsEvent } from '../../services/ws/events';
 
 interface WebSocketContextType {
   /** False when the socket is down: nothing was sent (a reconnect starts). */
-  sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif' | 'video', metadata?: any, mediaId?: string) => boolean;
+  sendMessage: (conversationId: string, content: string, type?: 'text' | 'image' | 'gif', metadata?: any, mediaId?: string) => boolean;
   sendTyping: (conversationId: string, status: 'typing' | 'idle') => void;
   sendReadReceipt: (conversationId: string, messageId: string) => void;
   isConnected: boolean;
@@ -288,8 +288,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
     };
   }, [isLoggedIn, connect]);
 
-  // For image and video messages, mediaId is the id returned by uploadMedia().
-  const sendMessage = useCallback((conversationId: string, content: string, type: 'text' | 'image' | 'gif' | 'video' = 'text', metadata = {}, mediaId?: string) => {
+  // For an image message, mediaId is the id returned by uploadMedia().
+  const sendMessage = useCallback((conversationId: string, content: string, type: 'text' | 'image' | 'gif' = 'text', metadata = {}, mediaId?: string) => {
     if (ws.current?.readyState !== WebSocket.OPEN) {
       // Reconnecting (the app just woke up, or the network dropped): say so,
       // rather than let the message vanish.
