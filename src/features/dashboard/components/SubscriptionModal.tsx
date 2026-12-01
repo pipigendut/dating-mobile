@@ -1,19 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Check, CircleCheck, Coins, Crown, Eye, Globe, Heart, Image, RefreshCw, RotateCcw, ShieldOff, Star, Zap } from 'lucide-react-native';
 
 import { Button } from '../../../shared/components/ui/Button';
 import { useTheme } from '../../../shared/hooks/useTheme';
-import { font, radius } from '../../../shared/theme/theme';
 import { usePlans, useSubscriptionStatus } from '../../../services/api/monetization';
 import { useQuote } from '../../../services/api/payments';
 import { PlanOffer, StorePlatform, SubscriptionInfo } from '../../../shared/types/monetization';
 import { planLook } from '../../payments/planLook';
-import { dayMonth, durationText, formatMoney, perPeriod, plural, renewsText, savingPercent } from '../../payments/format';
+import { dayMonth, durationText, formatMoney, perPeriod } from '../../payments/format';
 import { OptionState, haveText, optionState } from '../../payments/subscription';
 import { PricedProduct, useBuy, usePricedProducts } from '../../payments/useBuy';
-import { Badge, BuySheet, CloseButton, RenewalTerms, StorePhaseNote, Unavailable, sheetStyles } from '../../payments/components/BuySheet';
+import { BuySheet, CloseButton, RenewalTerms, StorePhaseNote, Unavailable, sheetStyles } from '../../payments/components/BuySheet';
+import { PlanOptionList } from './plans/PlanOptionList';
+import { styles } from './SubscriptionModal.styles';
 
 interface SubscriptionModalProps {
   isVisible: boolean;
@@ -162,52 +163,13 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
           ) : unavailable ? (
             <Unavailable reason={unavailable} />
           ) : (
-            <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="How long">
-              {priced.map((c) => {
-                const st = stateOf(c);
-                const off = st.kind === 'off';
-                const on = !off && c.product.code === productCode;
-                const days = c.product.days ?? 0;
-                const save = savingPercent(
-                  { price: priced[0].price, units: priced[0].product.days ?? 0 },
-                  { price: c.price, units: days },
-                );
-                return (
-                  <TouchableOpacity
-                    key={c.product.code}
-                    style={[
-                      sheetStyles.option,
-                      styles.option,
-                      { backgroundColor: colors.background, borderColor: colors.border },
-                      on && { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-                      off && styles.optionOff,
-                    ]}
-                    onPress={() => setProductCode(c.product.code)}
-                    disabled={off}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on, disabled: off }}
-                  >
-                    {save > 0 && !off && <Badge label={`SAVE ${save}%`} />}
-                    <View style={[sheetStyles.radio, { borderColor: on ? colors.primary : colors.textSecondary }, on && sheetStyles.radioOn]} />
-                    <View style={styles.dur}>
-                      <Text style={[styles.optTitle, { color: colors.text }]}>{durationText(days)}</Text>
-                      <Text style={[styles.optSub, { color: colors.textSecondary }]}>
-                        {off ? st.why : isWeb ? `${days} days` : renewsText(days)}
-                      </Text>
-                      {!off && <QuoteLine product={c.product.code} currency={c.currency} listText={c.text} state={st} sub={sub} />}
-                    </View>
-                    <View style={styles.price}>
-                      <Text style={[styles.optTitle, styles.money, { color: colors.text }]}>
-                        <OptionPrice product={c.product.code} currency={c.currency} listText={c.text} state={st} />
-                      </Text>
-                      {!!c.perMonthText && (
-                        <Text style={[styles.optSub, styles.money, { color: colors.textSecondary }]}>{c.perMonthText} / month</Text>
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <PlanOptionList
+              priced={priced}
+              productCode={productCode}
+              onSelect={setProductCode}
+              stateOf={stateOf}
+              sub={sub}
+            />
           )}
 
           {choice ? (
@@ -244,62 +206,3 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isVisible,
     </BuySheet>
   );
 };
-
-/** What an option costs now: on the web an upgrade's price after the credit, else its list price. */
-function OptionPrice({ product, currency, listText, state }: { product: string; currency: string; listText: string; state: OptionState }) {
-  const { data: quote } = useQuote(state.kind === 'upgrade' ? product : undefined);
-  return <>{quote ? formatMoney(quote.pay, currency) : listText}</>;
-}
-
-/**
- * The line under an option that says what the plan the user has adds: on
- * the web an upgrade's credit, in the apps the days of a pass or promo kept
- * after each store period.
- */
-function QuoteLine({ product, currency, listText, state, sub }: {
-  product: string;
-  currency: string;
-  listText: string;
-  state: OptionState;
-  sub: SubscriptionInfo | undefined;
-}) {
-  const { colors } = useTheme();
-  const wanted = state.kind === 'upgrade' || (!isWeb && state.kind === 'buy' && !!sub && !sub.store);
-  const { data: quote } = useQuote(wanted ? product : undefined);
-  if (!quote) return null;
-  let text = '';
-  if (state.kind === 'upgrade') {
-    if (quote.converted) text = `Free: what’s left of your pass becomes ${quote.days} days`;
-    else if (quote.credit > 0) text = `${listText} − ${formatMoney(quote.credit, currency)} left on your pass`;
-    else if (quote.days > 0 && sub && quote.until) text = `Your ${sub.plan_name} days left are added`;
-  } else if (quote.carried_days) {
-    text = `+${plural(quote.carried_days, 'day', 'days')} kept from your ${sub?.plan_name ?? 'plan'}`;
-  }
-  return text ? <Text style={[styles.credit, { color: colors.success }]}>{text}</Text> : null;
-}
-
-const styles = StyleSheet.create({
-  have: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16 },
-  haveText: { ...font('semibold', 13, 18), flex: 1 },
-  optionOff: { opacity: 0.45 },
-  credit: { ...font('bold', 12) },
-  loading: { paddingVertical: 60 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  heroIcon: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  heroText: { flex: 1, gap: 2 },
-  seg: { flexDirection: 'row', padding: 4, borderRadius: radius.pill, borderWidth: 1 },
-  segButton: { flex: 1, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  segText: { ...font('semibold', 14) },
-  segTextOn: { ...font('extrabold', 14) },
-  features: { gap: 10 },
-  feature: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  featureIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  featureText: { ...font('semibold', 14), flex: 1 },
-  options: { gap: 10, marginTop: 4 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  dur: { flex: 1, gap: 2 },
-  price: { alignItems: 'flex-end', gap: 2 },
-  optTitle: { ...font('extrabold', 16) },
-  optSub: { ...font('medium', 12) },
-  money: { fontVariant: ['tabular-nums'] },
-});
