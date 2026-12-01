@@ -99,7 +99,7 @@ const NOT_PAID: Record<Exclude<Order['status'], 'paid'>, { title: string; text: 
   failed: { title: "Payment didn't go through", text: 'No money was taken.' },
   expired: { title: 'This payment expired', text: 'The time to pay ran out, so nothing was charged. Start again whenever you like.' },
   canceled: { title: 'This payment was canceled', text: 'Nothing was charged. Start again whenever you like.' },
-  refunded: { title: 'This purchase was refunded', text: 'The money went back to how you paid.' },
+  refunded: { title: 'This purchase was refunded', text: 'The store refunded it, so what it gave was removed.' },
 };
 
 function NotPaid({ order }: { order: Order }) {
