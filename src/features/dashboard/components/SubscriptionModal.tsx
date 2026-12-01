@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, Coins, Crown, Eye, Globe, Heart, RotateCcw, ShieldOff, Star, Zap } from 'lucide-react-native';
+import { Check, Coins, Crown, Eye, Globe, Heart, Image, RotateCcw, ShieldOff, Star, Zap } from 'lucide-react-native';
 
 import { Button } from '../../../shared/components/ui/Button';
 import { useTheme } from '../../../shared/hooks/useTheme';
@@ -20,7 +20,7 @@ interface SubscriptionModalProps {
   initialPlanId?: string;
 }
 
-const FEATURE_ICONS: Record<string, typeof Heart> = { Heart, Eye, Star, Zap, Globe, ShieldOff, Check, Crown, Coins, RotateCcw };
+const FEATURE_ICONS: Record<string, typeof Heart> = { Heart, Eye, Star, Zap, Globe, ShieldOff, Check, Crown, Coins, RotateCcw, Image };
 
 const isWeb = Platform.OS === 'web';
 

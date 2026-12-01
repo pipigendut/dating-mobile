@@ -19,6 +19,7 @@ import { useUserStore } from '../../../store/useUserStore';
 import EventStatusBar from '../components/EventStatusBar';
 import PersonAvatar from '../components/PersonAvatar';
 import { useEventContext } from '../EventThemeContext';
+import { usePhotoGate } from '../../chat/usePhotoGate';
 import { showAlert } from '../../../shared/alert/showAlert';
 
 const EMPTY: Message[] = [];
@@ -51,6 +52,7 @@ export default function EventChatScreen() {
   const [showGifs, setShowGifs] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const lastRefresh = useRef(0);
+  const photos = usePhotoGate();
   const open = event.my_role === 'participant' && (event.status === 'ongoing' || !!chat?.open);
 
   useEffect(() => {
@@ -181,11 +183,11 @@ export default function EventChatScreen() {
       {open ? (
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 16) + 10 }]}>
           <TouchableOpacity
-            onPress={attach}
+            onPress={photos.locked ? photos.explain : attach}
             disabled={attaching || !isConnected}
-            style={[styles.round, styles.tool, { backgroundColor: theme.surface, borderColor: theme.border }]}
+            style={[styles.round, styles.tool, { backgroundColor: theme.surface, borderColor: theme.border }, photos.locked && styles.locked]}
             accessibilityRole="button"
-            accessibilityLabel="Send a photo or video"
+            accessibilityLabel={photos.locked ? 'Send a photo or video, for subscribers' : 'Send a photo or video'}
             accessibilityState={{ disabled: attaching || !isConnected, busy: attaching }}
           >
             {attaching ? <ActivityIndicator color={theme.text} /> : <ImageIcon size={20} color={theme.text} strokeWidth={2} />}
@@ -240,6 +242,7 @@ export default function EventChatScreen() {
           </Text>
         </View>
       )}
+      {photos.plans}
     </KeyboardAvoidingView>
   );
 }
@@ -266,6 +269,7 @@ const styles = StyleSheet.create({
   empty: { ...font('medium', 13), textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 10 },
   tool: { width: 46, height: 46, borderWidth: 1 },
+  locked: { opacity: 0.45 },
   inputPill: {
     flex: 1,
     flexDirection: 'row',

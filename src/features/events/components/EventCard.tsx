@@ -52,16 +52,16 @@ export default function EventCard({
           <Image source={{ uri: event.cover_url }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
           <LinearGradient colors={SHADE_TOP} style={styles.shadeTop} pointerEvents="none" />
           <LinearGradient colors={SHADE_BOTTOM} locations={[0, 0.32, 1]} style={styles.shadeBottom} pointerEvents="none" />
-          <StatusPill
-            label={status}
-            color={glass.content}
-            dotColor={theme.primary}
-            live={event.status === 'ongoing'}
-            style={[styles.glassPill, styles.coverPill]}
-          />
-          {organizer && (
-            <StatusPill label="Organizer" color={glass.content} withDot={false} style={[styles.glassPill, styles.coverPill, styles.secondPill]} />
-          )}
+          <View style={styles.coverPills}>
+            <StatusPill
+              label={status}
+              color={glass.content}
+              dotColor={theme.primary}
+              live={event.status === 'ongoing'}
+              style={styles.glassPill}
+            />
+            {organizer && <StatusPill label="Organizer" color={glass.content} withDot={false} style={styles.glassPill} />}
+          </View>
           <Text style={[titleStyle, styles.coverTitle]} numberOfLines={2}>
             {event.title}
           </Text>
@@ -124,8 +124,7 @@ const styles = StyleSheet.create({
   shadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 70 },
   shadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '75%' },
   glassPill: { backgroundColor: glass.background, borderWidth: 1, borderColor: glass.border, height: 26, paddingHorizontal: 10 },
-  coverPill: { position: 'absolute', top: 12, left: 12 },
-  secondPill: { left: undefined, right: 12 },
+  coverPills: { position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pills: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   coverTitle: { color: glass.content, marginHorizontal: 16, marginBottom: 12 },
   band: { paddingTop: 18, paddingBottom: 16, paddingHorizontal: 16, gap: 10, alignItems: 'flex-start' },

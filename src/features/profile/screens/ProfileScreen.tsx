@@ -92,6 +92,7 @@ export default function ProfileScreen() {
     { label: 'Free Boost', key: 'monthly_boost' },
     { label: 'Free Crush', key: 'monthly_crush' },
     { label: 'Rewind', key: 'rewind' },
+    { label: 'Send Photos', key: 'send_photos' },
     { label: 'Hide Ads', key: 'hide_ads' },
   ].map(item => ({
     label: item.label,

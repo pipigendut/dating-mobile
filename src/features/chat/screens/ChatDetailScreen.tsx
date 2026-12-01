@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { GifPicker } from '../components/GifPicker';
+import { usePhotoGate } from '../usePhotoGate';
 import { Gif } from '../../../services/api/gif/types';
 import { useChatStore } from '../../../store/useChatStore';
 import type { Message } from '../../../services/api/chat';
@@ -31,16 +32,16 @@ import { useBlock, useUnblock } from '../../../services/api/block';
 import { presenceLabel } from '../../../utils/presence';
 import { showAlert } from '../../../shared/alert/showAlert';
 
-const InputBar = ({ colors, placeholder, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching }: any) => {
+const InputBar = ({ colors, placeholder, inputText, handleInputChange, handleSend, handleToggleGifs, handleAttach, isAttaching, photosLocked, explainPhotos }: any) => {
   const canSend = !!inputText.trim();
   return (
     <View style={styles.inputContainer}>
       <TouchableOpacity
-        style={[styles.roundButton, styles.inputButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        onPress={handleAttach}
+        style={[styles.roundButton, styles.inputButton, { backgroundColor: colors.surface, borderColor: colors.border }, photosLocked && styles.photosLocked]}
+        onPress={photosLocked ? explainPhotos : handleAttach}
         disabled={isAttaching}
         accessibilityRole="button"
-        accessibilityLabel="Send a photo or video"
+        accessibilityLabel={photosLocked ? 'Send a photo or video, for subscribers' : 'Send a photo or video'}
       >
         {isAttaching
           ? <ActivityIndicator size="small" color={colors.textSecondary} />
@@ -128,6 +129,7 @@ export default function ChatDetailScreen() {
   const { messages, fetchMessages, refreshMessageMedia, setActiveConversationId, resetUnreadCount, typingStatus, unmatchUser, hasMoreMessages, isLoading } = useChatStore();
   const { sendMessage, sendTyping, sendReadReceipt } = useWebSocket();
   const [isAttaching, setIsAttaching] = useState(false);
+  const photos = usePhotoGate();
   const lastMediaRefreshRef = useRef(0);
   const { userData } = useUserStore();
   const flatListRef = useRef<FlatList>(null);
@@ -629,9 +631,12 @@ export default function ChatDetailScreen() {
             handleToggleGifs={handleToggleGifs}
             handleAttach={handleAttach}
             isAttaching={isAttaching}
+            photosLocked={photos.locked}
+            explainPhotos={photos.explain}
           />
         )}
 
+        {photos.plans}
         {showGifPicker && (
           <GifPicker
             onGifSelect={handleGifSelect}
@@ -950,8 +955,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'flex-end',
-    marginBottom: 7,
   },
   gifButtonText: {
     ...font('extrabold', 11),
@@ -961,6 +964,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 16,
     elevation: 4,
+  },
+  photosLocked: {
+    opacity: 0.45,
   },
   sendButtonDisabled: {
     opacity: 0.45,
