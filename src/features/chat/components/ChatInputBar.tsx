@@ -4,6 +4,7 @@ import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'reac
 import { Send, Image as ImageIcon } from 'lucide-react-native';
 import type { Colors } from '../../../shared/theme/theme';
 import { styles } from './ChatInputBar.styles';
+import { chatShared } from './chatShared.styles';
 
 interface Props {
   colors: Colors;
@@ -23,7 +24,7 @@ export const ChatInputBar = ({ colors, placeholder, inputText, handleInputChange
   return (
     <View style={styles.inputContainer}>
       <TouchableOpacity
-        style={[styles.roundButton, styles.inputButton, { backgroundColor: colors.surface, borderColor: colors.border }, photosLocked && styles.photosLocked]}
+        style={[chatShared.roundButton, styles.inputButton, { backgroundColor: colors.surface, borderColor: colors.border }, photosLocked && styles.photosLocked]}
         onPress={photosLocked ? explainPhotos : handleAttach}
         disabled={isAttaching}
         accessibilityRole="button"
@@ -57,7 +58,7 @@ export const ChatInputBar = ({ colors, placeholder, inputText, handleInputChange
 
       <TouchableOpacity
         style={[
-          styles.roundButton,
+          chatShared.roundButton,
           styles.inputButton,
           styles.sendButton,
           { backgroundColor: colors.primary, shadowColor: colors.primary },

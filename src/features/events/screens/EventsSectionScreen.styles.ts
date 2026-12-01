@@ -11,8 +11,6 @@ export const styles = StyleSheet.create({
   search: { height: 46, borderRadius: 999, borderWidth: 1, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchInput: { ...font('semibold', 14), flex: 1, minWidth: 0, height: '100%', padding: 0 },
   chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  chip: { height: 36, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  chipText: { ...font('bold', 13) },
   total: { ...font('bold', 13), marginHorizontal: 6 },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56 },
   moreText: { ...font('bold', 13) },

@@ -17,6 +17,7 @@ import EventFilterSheet, { WHEN } from '../components/EventFilterSheet';
 import EventListCard from '../components/EventListCard';
 import { SECTION_TITLE } from './EventsScreen';
 import { styles } from './EventsSectionScreen.styles';
+import { FilterChip } from '../components/FilterChip';
 
 const EMPTY: Record<EventSection, string> = {
   mine: 'Nothing coming up. Accept an invitation, or ask to join a public event.',
@@ -53,15 +54,7 @@ export default function EventsSectionScreen() {
   const whenLabel = WHEN.find((w) => w.value === (filter.when ?? ''))?.label ?? 'Any time';
 
   const chip = (label: string, on: boolean, onPress: () => void, icon?: React.ReactNode) => (
-    <TouchableOpacity
-      onPress={onPress}
-      style={[styles.chip, on ? { backgroundColor: colors.text, borderColor: colors.text } : { backgroundColor: colors.surface, borderColor: colors.border }]}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-    >
-      {icon}
-      <Text style={[styles.chipText, { color: on ? colors.background : colors.text }]}>{label}</Text>
-    </TouchableOpacity>
+    <FilterChip label={label} on={on} onPress={onPress} icon={icon} />
   );
 
   const header = (

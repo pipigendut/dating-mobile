@@ -19,5 +19,4 @@ export const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { height: 36, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
   chipText: { ...font('semibold', 14) },
-  commentText: { ...font('medium', 14, 20) },
 });

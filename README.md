@@ -18,23 +18,33 @@ This project implements a **Feature-Based Architecture**, designed for scalabili
 
 ```text
 src/
-├── app/                # Core application setup
-│   ├── navigation/    # App, Tab, and Stack navigators
-│   └── providers/     # Global Context Providers (User, Theme, etc.)
-├── features/           # Feature-based business modules
-│   ├── auth/          # Authentication flow & Login
-│   ├── chat/          # Messaging & Matches
-│   ├── dashboard/     # Swipe cards, Filters, Subscriptions
-│   ├── onboarding/    # Multi-step user profile setup
-│   └── profile/       # User settings and profile management
-├── shared/             # Reusable global resources
-│   ├── components/ui/ # Atomic UI components (Button, Input, etc.)
-│   ├── hooks/         # Global custom hooks
-│   ├── theme/          # Design system tokens (Colors, Typography)
-│   └── utils/         # Helper functions
-├── data/               # Static mock data
-└── services/           # External API & Storage clients
+├── app/                # App setup: navigation, providers, hosts (announcements, links)
+├── features/           # One folder per feature
+│   ├── auth/ chat/ dashboard/ events/ face-verification/
+│   ├── onboarding/ payments/ profile/
+│   └── <feature>/
+│       ├── screens/    # Screens: Name.tsx + Name.styles.ts
+│       ├── components/ # Parts of the screens (a subfolder per screen when there are many)
+│       ├── hooks/      # The screens' state and logic (useX.ts)
+│       └── __tests__/
+├── shared/             # Used by several features
+│   ├── components/     # Shared components (ui/ for buttons and other atoms)
+│   ├── hooks/ theme/ types/
+│   └── utils/
+├── services/           # API clients (services/api), uploads, push, store purchases
+└── store/              # Zustand stores
 ```
+
+### Code layout rules
+
+Keep files small and each about one thing:
+
+- **No file over about 300 lines.** A screen composes parts; it does not hold them all.
+- **Styles in their own file**: `Name.styles.ts` next to `Name.tsx`, exporting `styles` from `StyleSheet.create`. A small component may keep a short `StyleSheet.create` at its bottom. Colours that follow the theme (`useTheme().colors`) stay inline in the component, since they change with light and dark.
+- **Parts of a screen** go to `features/<feature>/components/` as typed components (data and callbacks as props), in a subfolder per screen when a screen has several (`components/settings/`, `components/likes/`...).
+- **State and logic** that belong together (effects, state, handlers) go to a hook in `features/<feature>/hooks/useX.ts`; the screen calls it and renders.
+- **Shared once used twice**: a style or component needed by two features goes to `shared/`; by two parts of one feature, to a shared file in that feature (e.g. `chat/components/chatShared.styles.ts`, `events/components/FilterChip.tsx`). Do not copy it.
+- **No re-export files for old paths** after moving code: update the imports.
 
 ## 🛠 Tech Stack
 

@@ -33,27 +33,27 @@ interface Props {
 export default function EventCommentThread(props: Props) {
   const { comment: c, reply = false, theme, ownerId, myId, canReply, mention, onReply, onDelete, onReport } = props;
   return (
-    <View style={styles.thread}>
-      <View style={[styles.comment, reply && styles.reply]}>
+    <View style={threadStyles.thread}>
+      <View style={[threadStyles.comment, reply && threadStyles.reply]}>
         <PersonAvatar name={c.author.name} uri={c.author.photo_url} size={reply ? 30 : 36} />
-        <View style={styles.commentBody}>
-          <View style={styles.commentHead}>
-            <Text style={[styles.author, { color: theme.text }]} numberOfLines={1}>
+        <View style={threadStyles.commentBody}>
+          <View style={threadStyles.commentHead}>
+            <Text style={[threadStyles.author, { color: theme.text }]} numberOfLines={1}>
               {c.author.name}
             </Text>
             {c.author.user_id === ownerId && (
-              <Text style={[styles.authorTag, { color: theme.primaryText }]} accessibilityLabel="profile owner">
+              <Text style={[threadStyles.authorTag, { color: theme.primaryText }]} accessibilityLabel="profile owner">
                 Author
               </Text>
             )}
-            <Text style={[styles.meta, { color: theme.textSecondary }]}>{timeAgo(c.created_at)}</Text>
+            <Text style={[threadStyles.meta, { color: theme.textSecondary }]}>{timeAgo(c.created_at)}</Text>
           </View>
-          <Text style={[styles.commentText, { color: theme.text }]}>
+          <Text style={[threadStyles.commentText, { color: theme.text }]}>
             {(() => {
               const n = mention(c.body);
               return n ? (
                 <>
-                  <Text style={[styles.mention, { color: theme.primaryText }]}>@{n}</Text>
+                  <Text style={[threadStyles.mention, { color: theme.primaryText }]}>@{n}</Text>
                   {c.body.slice(n.length + 1)}
                 </>
               ) : (
@@ -61,7 +61,7 @@ export default function EventCommentThread(props: Props) {
               );
             })()}
           </Text>
-          <View style={styles.commentMeta}>
+          <View style={threadStyles.commentMeta}>
             {canReply && (
               <TouchableOpacity
                 onPress={() => onReply(c, reply)}
@@ -69,7 +69,7 @@ export default function EventCommentThread(props: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={`Reply to ${c.author.name}`}
               >
-                <Text style={[styles.meta, styles.action, { color: theme.text }]}>Reply</Text>
+                <Text style={[threadStyles.meta, threadStyles.action, { color: theme.text }]}>Reply</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -77,7 +77,7 @@ export default function EventCommentThread(props: Props) {
         {c.can_delete && (
           <TouchableOpacity
             onPress={() => onDelete(c)}
-            style={styles.iconButton}
+            style={threadStyles.iconButton}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel="Delete comment"
@@ -88,7 +88,7 @@ export default function EventCommentThread(props: Props) {
         {c.author.user_id !== myId && (
           <TouchableOpacity
             onPress={() => onReport(c)}
-            style={styles.iconButton}
+            style={threadStyles.iconButton}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel="Report comment"
@@ -102,7 +102,8 @@ export default function EventCommentThread(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+/** Also used by the profile for its "No comments yet." line. */
+export const threadStyles = StyleSheet.create({
   thread: { gap: 16 },
   comment: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   reply: { paddingLeft: 46 },

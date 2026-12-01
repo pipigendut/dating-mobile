@@ -8,6 +8,7 @@ import { getImageSource } from '../../../shared/utils/image';
 import type { Presence } from '../../../utils/presence';
 import GroupGridPhoto from '../../dashboard/components/GroupLikeGrid';
 import { styles } from './ChatHeader.styles';
+import { chatShared } from './chatShared.styles';
 
 interface Props {
   colors: Colors;
@@ -42,7 +43,7 @@ export function ChatHeader({
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
       <TouchableOpacity
         onPress={onBack}
-        style={[styles.roundButton, styles.headerButton, { backgroundColor: colors.surface }]}
+        style={[chatShared.roundButton, styles.headerButton, { backgroundColor: colors.surface }]}
         accessibilityRole="button"
         accessibilityLabel="Back to chats"
       >
@@ -84,7 +85,7 @@ export function ChatHeader({
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[styles.roundButton, styles.headerButton, { backgroundColor: colors.surface }]}
+        style={[chatShared.roundButton, styles.headerButton, { backgroundColor: colors.surface }]}
         onPress={onMore}
         accessibilityRole="button"
         accessibilityLabel="More options"

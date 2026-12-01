@@ -3,11 +3,6 @@ import { StyleSheet } from 'react-native';
 import { font, radius } from '../../../shared/theme/theme';
 
 export const styles = StyleSheet.create({
-  roundButton: {
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

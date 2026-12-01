@@ -1,12 +1,13 @@
 /** Filters sheet for an Events section: When, City, Places left and Your role. */
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../shared/components/ui/Button';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font } from '../../../shared/theme/theme';
 import { EventListFilter, EventSection, EventWhen, useEventCities } from '../../../services/api/event';
+import { FilterChip } from './FilterChip';
 
 export const WHEN: { value: EventWhen; label: string }[] = [
   { value: '', label: 'Any time' },
@@ -39,15 +40,7 @@ export default function EventFilterSheet({
   }, [visible, value]);
 
   const pick = (label: string, on: boolean, onPress: () => void) => (
-    <TouchableOpacity
-      key={label}
-      onPress={onPress}
-      style={[styles.chip, on ? { backgroundColor: colors.text, borderColor: colors.text } : { backgroundColor: colors.surface, borderColor: colors.border }]}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
-    >
-      <Text style={[styles.chipText, { color: on ? colors.background : colors.text }]}>{label}</Text>
-    </TouchableOpacity>
+    <FilterChip key={label} label={label} on={on} onPress={onPress} role="radio" />
   );
   const group = (title: string, children: React.ReactNode) => (
     <View style={styles.group}>
@@ -93,8 +86,6 @@ export default function EventFilterSheet({
 }
 
 const styles = StyleSheet.create({
-  chip: { height: 36, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  chipText: { ...font('bold', 13) },
   overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, paddingHorizontal: 20, paddingTop: 10, gap: 14 },
   grabber: { width: 40, height: 5, borderRadius: 999, alignSelf: 'center' },

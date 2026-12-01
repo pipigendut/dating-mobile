@@ -8,7 +8,7 @@ import { apiMessage, eventInsideApi, useEventMutation, useEventProfile } from '.
 import { useReportStore } from '../../../store/useReportStore';
 import { useUserStore } from '../../../store/useUserStore';
 import EventCommentComposer from '../components/EventCommentComposer';
-import EventCommentThread from '../components/EventCommentThread';
+import EventCommentThread, { threadStyles } from '../components/EventCommentThread';
 import EventProfileActions from '../components/EventProfileActions';
 import EventProfileHero from '../components/EventProfileHero';
 import EventStatusBar from '../components/EventStatusBar';
@@ -184,7 +184,7 @@ export default function EventProfileScreen() {
             {comments?.items.length ? (
               comments.items.map((c) => <EventCommentThread key={c.id} comment={c} {...threadProps} />)
             ) : (
-              <Text style={[styles.commentText, { color: theme.textSecondary }]}>No comments yet.</Text>
+              <Text style={[threadStyles.commentText, { color: theme.textSecondary }]}>No comments yet.</Text>
             )}
           </View>
         </View>
