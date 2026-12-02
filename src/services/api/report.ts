@@ -59,6 +59,15 @@ export const reportApi = {
   },
 };
 
+/**
+ * The server's answer when the user's report on them is still open: nothing
+ * new is filed, but a block asked for is applied.
+ */
+export function isAlreadyReported(err: unknown): boolean {
+  const res = (err as { response?: { status?: number; data?: { errors?: { code?: string } } } })?.response;
+  return res?.status === 409 && res.data?.errors?.code === 'already_reported';
+}
+
 /** Chats that ended in the last 30 days: they can still be reported. */
 export const useRecentEndedChats = (enabled = true) =>
   useQuery({ queryKey: reportKeys.recentChats, queryFn: reportApi.recentChats, enabled });
@@ -71,6 +80,10 @@ export const useReport = () => {
     onSuccess: (_data, body) => {
       queryClient.invalidateQueries({ queryKey: reportKeys.recentChats });
       if (body.also_block) refreshAfterBlock();
+    },
+    onError: (err, body) => {
+      // Already reported: the block asked for was still applied.
+      if (isAlreadyReported(err) && body.also_block) refreshAfterBlock();
     },
   });
 };

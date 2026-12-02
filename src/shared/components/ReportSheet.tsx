@@ -14,7 +14,7 @@ import { KeyboardSheet } from './KeyboardSheet';
 import { Check, Flag, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MAX_REPORT_DETAILS, REPORT_REASONS, ReportReason, useReport } from '../../services/api/report';
+import { isAlreadyReported, MAX_REPORT_DETAILS, REPORT_REASONS, ReportReason, useReport } from '../../services/api/report';
 import { eventInsideApi } from '../../services/api/event';
 import { ReportTarget, useReportStore } from '../../store/useReportStore';
 import { useToastStore } from '../../store/useToastStore';
@@ -69,6 +69,19 @@ export function ReportForm({ target, onClose }: { target: ReportTarget; onClose:
   const canSubmit = !!reason && !needsDetails && !busy;
 
   const failed = (err: any) => {
+    if (isAlreadyReported(err)) {
+      // One open report per person: say so, and keep a block asked for.
+      const onBlocked = alsoBlock && !target.eventId ? target.onBlocked : undefined;
+      onClose();
+      useToastStore
+        .getState()
+        .showToast(
+          `You already reported ${who}. Our team is reviewing it.${onBlocked ? ` ${who} is blocked.` : ''}`,
+          'info'
+        );
+      onBlocked?.();
+      return;
+    }
     const status = err?.response?.status;
     setError(
       status === 429
