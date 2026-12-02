@@ -2,7 +2,7 @@
 # Run from this directory's parent, with the build arguments in an env file
 # (see the README, "Web (PWA) deploy"):
 #
-#   docker compose --env-file .env.production -f .docker/docker-compose.yml up -d --build
+#   docker compose --env-file .env -f .docker/docker-compose.yml up -d --build
 #
 # It listens on localhost only: nginx on the host terminates TLS and forwards
 # to it (.docker/nginx.front.conf.example). The app talks to the API from the
@@ -34,6 +34,8 @@ services:
     container_name: swipee_web
     ports:
       - "127.0.0.1:3001:80"
+    networks:
+      - shared-net
     restart: always
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
@@ -45,3 +47,8 @@ services:
       resources:
         limits:
           memory: 64M
+
+networks:
+  shared-net:
+    name: shared-net
+    external: true
