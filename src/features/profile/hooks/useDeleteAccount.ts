@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { userService } from '../../../services/api/user';
 import { useToastStore } from '../../../store/useToastStore';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { apiMessage } from '../../../lib/apiError';
 
 export function useDeleteAccount(clearSession: () => Promise<void>) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -25,7 +26,7 @@ export function useDeleteAccount(clearSession: () => Promise<void>) {
           showAlert('Your event is running', e.response?.data?.message);
           return;
         }
-        showToast(e.response?.data?.message || 'Failed to delete account', 'error');
+        showToast(apiMessage(e, 'Failed to delete account'), 'error');
       }
     }
   };

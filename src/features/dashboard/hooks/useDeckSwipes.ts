@@ -9,6 +9,7 @@ import { mapEntityToProfile } from '../../../utils/userMapper';
 import { useSubscriptionStatus } from '../../../services/api/monetization';
 import { SwipeDirection } from '../deck/SwipeDeck';
 import { useCandidateQueue } from '../deck/useCandidateQueue';
+import { apiMessage } from '../../../lib/apiError';
 
 type SwipeKind = 'LIKE' | 'PASS' | 'CRUSH';
 /** A card swiped this session and how. */
@@ -86,7 +87,7 @@ export function useDeckSwipes({ swiperEntityId, deck, onRefresh, onOpenSubscript
       remember(history.current.filter(h => h.profile.id !== variables.profile.id));
       deck.putBack(variables.profile);
 
-      const msg = err?.response?.data?.message || err?.response?.data?.error || 'Failed to record swipe';
+      const msg = apiMessage(err, err?.response?.data?.error || 'Failed to record swipe');
       // Out of likes for now (passes are never limited): a plan lifts it.
       if (err?.response?.status === 429 && /like limit reached/i.test(msg)) {
         useToastStore
@@ -145,7 +146,7 @@ export function useDeckSwipes({ swiperEntityId, deck, onRefresh, onOpenSubscript
         // No longer the last swipe: it cannot come back.
         remember(history.current.filter(h => h !== last));
       }
-      useToastStore.getState().showToast(err?.response?.data?.message || 'Could not rewind', 'error');
+      useToastStore.getState().showToast(apiMessage(err, 'Could not rewind'), 'error');
     } finally {
       setRewinding(false);
     }

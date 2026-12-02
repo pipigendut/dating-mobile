@@ -4,14 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 
 import { font } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
-import {
-  apiMessage,
-  EventListItem,
-  EventSection,
-  useAcceptEventInvite,
-  useDeclineEventInvite,
-  useRequestToJoin,
-} from '../../../services/api/event';
+import { EventListItem, EventSection, useAcceptEventInvite, useDeclineEventInvite, useRequestToJoin } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { eventTheme } from '../theme';
 import EventCard from './EventCard';
 import JoinRequestButton from './JoinRequestButton';

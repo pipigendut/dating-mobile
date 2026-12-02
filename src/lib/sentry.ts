@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { appVersion } from '../utils/device';
 import { scrubBreadcrumb, scrubEvent, scrubUrl } from './sentryScrub';
+import { requestIdOf } from './requestId';
 
 /**
  * Error reporting. Crashes, uncaught errors and rejected promises are sent to
@@ -59,6 +60,9 @@ export function reportApiError(error: any) {
   Sentry.withScope((scope) => {
     scope.setTag('api.method', method);
     scope.setTag('api.status', status === undefined ? 'no_response' : String(status));
+    // Finds the request in the server's logs.
+    const requestId = requestIdOf(error);
+    if (requestId) scope.setTag('request_id', requestId);
     // One issue per endpoint and status, not one per request.
     scope.setFingerprint(['api', method, path, String(status ?? 'no_response')]);
     scope.setContext('api', { method, path, status: status ?? null, code: error?.code ?? null });

@@ -4,6 +4,7 @@ import { Gif } from '../../../services/api/gif/types';
 import { useWebSocket } from '../../../shared/hooks/useWebSocket';
 import { showAlert } from '../../../shared/alert/showAlert';
 import { pickChatPhoto, uploadChatPhoto } from '../chatPhoto';
+import { withErrorCode } from '../../../lib/apiError';
 
 type Socket = ReturnType<typeof useWebSocket>;
 
@@ -30,7 +31,7 @@ export function useChatComposer(
       sendMessage(conversationId, '', 'image', {}, mediaId);
     } catch (err: any) {
       console.error('[Chat] Attachment failed:', err);
-      showAlert('Upload failed', err?.response?.data?.errors || err?.message || 'Could not send the attachment.');
+      showAlert('Upload failed', withErrorCode(err?.response?.data?.errors || err?.message || 'Could not send the attachment.', err));
     } finally {
       setIsAttaching(false);
     }

@@ -9,7 +9,7 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
 import { useProduct } from '../../../services/api/monetization';
 import { purchaseRule, useCreateOrder, usePaymentMethods, useQuote } from '../../../services/api/payments';
-import { apiMessage } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { PaymentMethod } from '../../../shared/types/payment';
 import { GROUP_HINTS, methodSections } from '../checkout';
 import { durationText, formatMoney, fullDate, productTitle } from '../format';

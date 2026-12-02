@@ -8,7 +8,7 @@ import { Button } from '../../../shared/components/ui/Button';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font } from '../../../shared/theme/theme';
 import { useOrders } from '../../../services/api/payments';
-import { apiMessage } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { Order } from '../../../shared/types/payment';
 import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal';
 import { byMonth, dayMonth, formatMoney, methodLabel, productTitle } from '../format';

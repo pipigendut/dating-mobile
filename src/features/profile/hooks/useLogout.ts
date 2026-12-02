@@ -7,6 +7,7 @@ import { useToastStore } from '../../../store/useToastStore';
 import { useChatStore } from '../../../store/useChatStore';
 import { useBoostStore } from '../../../store/useBoostStore';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { apiMessage } from '../../../lib/apiError';
 
 export function useLogout() {
   const { resetUser } = useUserStore();
@@ -57,7 +58,7 @@ export function useLogout() {
             try {
               await authService.logoutAll();
             } catch (e: any) {
-              showToast(e.response?.data?.message || 'Could not log out of all devices', 'error');
+              showToast(apiMessage(e, 'Could not log out of all devices'), 'error');
               return;
             }
             await clearSession();

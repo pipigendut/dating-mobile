@@ -1,7 +1,8 @@
 /** Comments on a participant's event profile: the thread, the draft and reply target, and post / delete / report. */
 import { useState } from 'react';
 
-import { apiMessage, EventComment, eventInsideApi, useEventComments, useEventMutation } from '../../../services/api/event';
+import { EventComment, eventInsideApi, useEventComments, useEventMutation } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { useReportStore } from '../../../store/useReportStore';
 import { showAlert } from '../../../shared/alert/showAlert';
 

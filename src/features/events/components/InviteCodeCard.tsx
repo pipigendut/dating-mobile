@@ -4,7 +4,8 @@ import * as Clipboard from 'expo-clipboard';
 
 import { font } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
-import { apiMessage, eventInsideApi, useEventMutation, useInviteCode } from '../../../services/api/event';
+import { eventInsideApi, useEventMutation, useInviteCode } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { useToastStore } from '../../../store/useToastStore';
 import { useEventContext } from '../EventThemeContext';
 

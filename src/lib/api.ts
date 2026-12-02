@@ -6,6 +6,7 @@ import { updateRequired } from '../utils/updateRequired';
 import { clientHeaders, getDeviceId } from '../utils/device';
 import { required } from './env';
 import { reportApiError } from './sentry';
+import { REQUEST_ID_HEADER, newRequestId } from './requestId';
 
 export const API_VERSION = 'v1';
 
@@ -29,7 +30,7 @@ export const refreshAccessToken = (): Promise<string> => {
     refreshInFlight = (async () => {
       const body = { ...(await session.refreshBody()), device_id: await getDeviceId() };
       const { data } = await axios.post(`${BASE_URL}/api/${API_VERSION}/auth/refresh`, body, {
-        headers: { 'Content-Type': 'application/json', ...(await clientHeaders()) },
+        headers: { 'Content-Type': 'application/json', ...(await clientHeaders()), [REQUEST_ID_HEADER]: newRequestId() },
         timeout: 10000,
         withCredentials: session.usesCookie,
       });
@@ -119,6 +120,8 @@ const createInstance = (version: string) => {
   instance.interceptors.request.use(
     async (config) => {
       Object.assign(config.headers, await clientHeaders());
+      // Its id in the server's logs (kept when the request is retried).
+      if (!config.headers[REQUEST_ID_HEADER]) config.headers[REQUEST_ID_HEADER] = newRequestId();
       const token = await session.accessToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;

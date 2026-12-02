@@ -8,6 +8,7 @@ import { useGroupStore } from '../../../store/useGroupStore';
 import { userService } from '../../../services/api/user';
 import { groupService } from '../../../services/api/group';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { apiMessage } from '../../../lib/apiError';
 
 export function useGroupManagement() {
   const navigation = useNavigation<any>();
@@ -55,7 +56,7 @@ export function useGroupManagement() {
       );
     },
     onError: (err: any) => {
-      showAlert('Error', err?.response?.data?.message || 'Failed to create group');
+      showAlert('Error', apiMessage(err, 'Failed to create group'));
     },
   });
 
@@ -74,7 +75,7 @@ export function useGroupManagement() {
       }
     },
     onError: (err: any) => {
-      showAlert('Error', err?.response?.data?.message || 'Failed to generate invite link');
+      showAlert('Error', apiMessage(err, 'Failed to generate invite link'));
     },
   });
   // Kick Member mutation
@@ -85,7 +86,7 @@ export function useGroupManagement() {
       refetch();
     },
     onError: (err: any) => {
-      showAlert('Error', err?.response?.data?.message || 'Failed to kick member');
+      showAlert('Error', apiMessage(err, 'Failed to kick member'));
     },
   });
 
@@ -98,7 +99,7 @@ export function useGroupManagement() {
       navigation.navigate('Home');
     },
     onError: (err: any) => {
-      showAlert('Error', err?.response?.data?.message || 'Failed to leave group');
+      showAlert('Error', apiMessage(err, 'Failed to leave group'));
     },
   });
 
@@ -112,7 +113,7 @@ export function useGroupManagement() {
       showAlert('Group Disbanded', 'Your group and all its matches have been removed.');
     },
     onError: (err: any) => {
-      showAlert('Error', err?.response?.data?.message || 'Failed to disband group');
+      showAlert('Error', apiMessage(err, 'Failed to disband group'));
     },
   });
 

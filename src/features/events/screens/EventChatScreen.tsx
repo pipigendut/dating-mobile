@@ -21,6 +21,7 @@ import { useEventContext } from '../EventThemeContext';
 import { usePhotoGate } from '../../chat/usePhotoGate';
 import { showAlert } from '../../../shared/alert/showAlert';
 import { styles } from './EventChatScreen.styles';
+import { apiMessage } from '../../../lib/apiError';
 
 const EMPTY: Message[] = [];
 
@@ -72,7 +73,7 @@ export default function EventChatScreen() {
       const mediaId = await uploadChatPhoto(asset);
       sendMessage(conversationId, '', 'image', {}, mediaId);
     } catch (err: any) {
-      showAlert('Upload failed', err?.response?.data?.message || err?.message || 'Could not send the attachment.');
+      showAlert('Upload failed', apiMessage(err, err?.message || 'Could not send the attachment.'));
     } finally {
       setAttaching(false);
     }

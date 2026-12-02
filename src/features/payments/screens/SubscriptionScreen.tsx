@@ -9,7 +9,7 @@ import { useTheme } from '../../../shared/hooks/useTheme';
 import { font } from '../../../shared/theme/theme';
 import { usePlans, useSubscriptionStatus } from '../../../services/api/monetization';
 import { useQuote } from '../../../services/api/payments';
-import { apiMessage } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { PlanOffer, Product, SubscriptionInfo } from '../../../shared/types/monetization';
 import { SubscriptionModal } from '../../dashboard/components/SubscriptionModal';
 import { durationText, formatMoney, fullDate, fullDateTime, plural } from '../format';

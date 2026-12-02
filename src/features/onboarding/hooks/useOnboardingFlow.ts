@@ -11,6 +11,7 @@ import { useMasterStore } from '../../../store/useMasterStore';
 import { asksOnLaunch, FCMService } from '../../../services/notifications/FCMService';
 import { UserData } from '../../../shared/types/user';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { apiMessage } from '../../../lib/apiError';
 
 /** stepCount: the steps after identity, the last of which submits the registration. */
 export function useOnboardingFlow(stepCount: number) {
@@ -180,7 +181,7 @@ export function useOnboardingFlow(stepCount: number) {
         showToast(error.response.data.message, 'error');
         setForceShowIdentity(true);
       } else {
-        showToast(error.response?.data?.message || 'Failed to complete registration', 'error');
+        showToast(apiMessage(error, 'Failed to complete registration'), 'error');
       }
     } finally {
       setLoading(false);

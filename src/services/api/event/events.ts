@@ -73,8 +73,3 @@ export const useDeclineEventInvite = () => {
     onSuccess: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'events' && (q.queryKey[1] === 'overview' || q.queryKey[1] === 'list') }),
   });
 };
-
-/** A message the server gave, or a fallback. */
-export function apiMessage(err: any, fallback: string): string {
-  return err?.response?.data?.message || fallback;
-}

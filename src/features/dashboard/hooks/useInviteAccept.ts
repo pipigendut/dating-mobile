@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useUserStore } from '../../../store/useUserStore';
 import { useGroupStore } from '../../../store/useGroupStore';
 import { groupService, ValidateInviteResponse } from '../../../services/api/group';
+import { apiMessage } from '../../../lib/apiError';
 
 export function useInviteAccept(token: string | undefined, navigation: any) {
   const { refreshUser } = useUserStore();
@@ -36,7 +37,7 @@ export function useInviteAccept(token: string | undefined, navigation: any) {
         setError('Invitation is no longer valid');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to validate invitation');
+      setError(apiMessage(err, 'Failed to validate invitation'));
     } finally {
       setIsLoading(false);
     }
@@ -59,7 +60,7 @@ export function useInviteAccept(token: string | undefined, navigation: any) {
         setError(res.data?.message || 'Failed to accept invitation');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to join group');
+      setError(apiMessage(err, 'Failed to join group'));
     } finally {
       setIsAccepting(false);
     }

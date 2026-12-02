@@ -8,6 +8,7 @@ import { useCountdown } from '../useCountdown';
 import { signInHint } from '../signInMethods';
 import { useToastStore } from '../../../store/useToastStore';
 import { useProviderSignIn } from './useProviderSignIn';
+import { apiMessage } from '../../../lib/apiError';
 
 // The server refuses shorter passwords.
 export const MIN_PASSWORD = 8;
@@ -54,7 +55,7 @@ export function useLoginFlow() {
         setStep('USE_PROVIDER');
       }
     } catch (error: any) {
-      showToast(error.response?.data?.message || 'Failed to check email', 'error');
+      showToast(apiMessage(error, 'Failed to check email'), 'error');
     } finally {
       setLoading(false);
     }
@@ -79,7 +80,7 @@ export function useLoginFlow() {
       if (refusal?.code === 'email_registered') {
         showToast(`This email already has an account. ${signInHint(refusal.methods)}`, 'info');
       } else {
-        showToast(error.response?.data?.message || 'Could not send the code', 'error');
+        showToast(apiMessage(error, 'Could not send the code'), 'error');
       }
       return false;
     } finally {
@@ -94,7 +95,7 @@ export function useLoginFlow() {
       case 'too_many_attempts':
         return 'Too many wrong codes. Ask for a new one.';
       default:
-        return error.response?.data?.message || 'Something went wrong';
+        return apiMessage(error, 'Something went wrong');
     }
   };
 
@@ -154,7 +155,7 @@ export function useLoginFlow() {
         setProviderMethods(refusal.methods);
         setStep('USE_PROVIDER');
       } else {
-        showToast(error.response?.data?.message || 'Login failed', 'error');
+        showToast(apiMessage(error, 'Login failed'), 'error');
       }
     } finally {
       setLoading(false);

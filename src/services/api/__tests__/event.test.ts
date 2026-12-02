@@ -1,4 +1,4 @@
-import { apiMessage, mergeParticipantPages } from '../event';
+import { mergeParticipantPages } from '../event';
 import { nextPageOf, Page } from '../page';
 
 // The API client is not needed for the pure helpers (jest.mock is hoisted).
@@ -34,17 +34,5 @@ describe('mergeParticipantPages', () => {
 
   it('is empty before anything loaded', () => {
     expect(mergeParticipantPages(undefined)).toEqual([]);
-  });
-});
-
-describe('apiMessage', () => {
-  it('prefers the message from the server', () => {
-    expect(apiMessage({ response: { data: { message: 'The event is full' } } }, 'Could not join')).toBe('The event is full');
-  });
-
-  it('falls back when there is none', () => {
-    expect(apiMessage(new Error('Network Error'), 'Could not join')).toBe('Could not join');
-    expect(apiMessage(undefined, 'Could not join')).toBe('Could not join');
-    expect(apiMessage({ response: { data: { message: '' } } }, 'Could not join')).toBe('Could not join');
   });
 });

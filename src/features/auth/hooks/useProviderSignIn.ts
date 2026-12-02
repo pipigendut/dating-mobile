@@ -8,6 +8,7 @@ import { authErrorCode, authService, SignInProvider, signInMethodsRefusal } from
 import { methodLabel, signInHint } from '../signInMethods';
 import { useToastStore } from '../../../store/useToastStore';
 import type { AuthStep } from './useLoginFlow';
+import { apiMessage } from '../../../lib/apiError';
 
 interface ProviderSignInDeps {
   setLoading: (loading: boolean) => void;
@@ -59,7 +60,7 @@ export function useProviderSignIn({ setLoading, setEmail, setStep }: ProviderSig
       } else if (authErrorCode(error) === 'invalid_token') {
         showToast(`${label} sign-in could not be verified. Try again.`, 'error');
       } else {
-        showToast(error.response?.data?.message || error.message || `Something went wrong with ${label} sign-in`, 'error');
+        showToast(apiMessage(error, error?.message || `Something went wrong with ${label} sign-in`), 'error');
         console.error(`${label} Sign-In Error:`, error);
       }
     } finally {

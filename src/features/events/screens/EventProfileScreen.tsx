@@ -4,7 +4,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProfilePhoto, usePhotoViewer } from '../../../shared/components/ProfilePhotos';
-import { apiMessage, eventInsideApi, useEventMutation, useEventProfile } from '../../../services/api/event';
+import { eventInsideApi, useEventMutation, useEventProfile } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { useReportStore } from '../../../store/useReportStore';
 import { useUserStore } from '../../../store/useUserStore';
 import EventCommentComposer from '../components/EventCommentComposer';

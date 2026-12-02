@@ -7,7 +7,8 @@ import { ChevronLeft } from 'lucide-react-native';
 
 import { font } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
-import { apiMessage, eventKeys } from '../../../services/api/event';
+import { eventKeys } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { RefreshControl } from '../../../shared/components/RefreshControl';
 import { useToastStore } from '../../../store/useToastStore';
 import { useEventContext } from '../EventThemeContext';

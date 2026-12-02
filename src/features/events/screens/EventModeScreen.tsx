@@ -8,14 +8,8 @@ import { ChevronLeft } from 'lucide-react-native';
 
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font } from '../../../shared/theme/theme';
-import {
-  apiMessage,
-  useAcceptEventInvite,
-  useCancelRequest,
-  useDeclineEventInvite,
-  useEvent,
-  useRequestToJoin,
-} from '../../../services/api/event';
+import { useAcceptEventInvite, useCancelRequest, useDeclineEventInvite, useEvent, useRequestToJoin } from '../../../services/api/event';
+import { apiMessage } from '../../../lib/apiError';
 import { useEventModeStore } from '../../../store/useEventModeStore';
 import EventCard from '../components/EventCard';
 import EventStatusBar from '../components/EventStatusBar';

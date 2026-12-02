@@ -12,6 +12,7 @@ import { useToastStore } from '../../../store/useToastStore';
 import { useTheme } from '../../../shared/hooks/useTheme';
 import { font, radius } from '../../../shared/theme/theme';
 import { showAlert } from '../../../shared/alert/showAlert';
+import { apiMessage } from '../../../lib/apiError';
 
 const signInMethodsKey = ['users', 'sign-in-methods'];
 
@@ -40,7 +41,7 @@ export function SignInMethodsSection() {
 
   const onDone = (next: SignInMethods) => queryClient.setQueryData(signInMethodsKey, next);
   const onError = (error: any) =>
-    showToast(linkErrors[authErrorCode(error) ?? ''] ?? error?.response?.data?.message ?? 'Something went wrong. Try again.', 'error');
+    showToast(linkErrors[authErrorCode(error) ?? ''] ?? apiMessage(error, 'Something went wrong. Try again.'), 'error');
 
   const connect = useMutation({
     // Apple's account always comes with the call (connectApple). Google's
