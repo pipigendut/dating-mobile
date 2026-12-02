@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { type ChatState, useChatStore } from '../../../store/useChatStore';
 import { useToastStore } from '../../../store/useToastStore';
 import { toMessage, WsErrorPayload, WsEvent } from '../../../services/ws/events';
+import { codeOf } from '../../../lib/requestId';
 
 /** What the handlers need from the provider's render. */
 export interface WsEventContext {
@@ -78,5 +79,8 @@ const handleWsError = (conversationId: string | undefined, payload: WsErrorPaylo
     useToastStore.getState().showToast("You can't send messages in this conversation.", 'error');
     return;
   }
-  useToastStore.getState().showToast(payload.message || 'Message could not be sent.', 'error');
+  // A failure on the server's side carries its error code, to find it in the logs.
+  const code = payload.uuid ? codeOf(payload.uuid, payload.code ?? 500) : undefined;
+  const message = payload.message || 'Message could not be sent.';
+  useToastStore.getState().showToast(code ? `${message} (error code ${code})` : message, 'error');
 };

@@ -32,6 +32,8 @@ export interface WsErrorPayload {
   /** The event that failed, e.g. SEND_MESSAGE. */
   request?: string;
   retry_after?: number;
+  /** The failed request's uuid in the server's logs. */
+  uuid?: string;
 }
 
 export type WsEvent =

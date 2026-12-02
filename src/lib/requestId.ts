@@ -30,6 +30,11 @@ export function requestIdOf(err: unknown): string | undefined {
  */
 export function errorCode(err: unknown): string | undefined {
   const status = (err as { response?: { status?: number } })?.response?.status;
+  return codeOf(requestIdOf(err), status);
+}
+
+/** The error code for a request id and status: none for a 4xx. */
+export function codeOf(requestId: string | undefined, status?: number): string | undefined {
   if (status !== undefined && status < 500) return undefined;
-  return requestIdOf(err)?.slice(0, 8);
+  return requestId?.slice(0, 8);
 }

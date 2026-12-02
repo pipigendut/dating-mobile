@@ -1,5 +1,5 @@
 import { apiMessage } from '../apiError';
-import { errorCode, newRequestId, requestIdOf } from '../requestId';
+import { codeOf, errorCode, newRequestId, requestIdOf } from '../requestId';
 
 const id = '9ebf122f-a057-400f-82a5-95a3082d9e6b';
 
@@ -37,5 +37,14 @@ describe('request ids', () => {
 
   it("take the server's id over the one sent", () => {
     expect(requestIdOf({ response: { headers: { 'x-request-id': 'server' } }, config: { headers: { 'X-Request-ID': 'sent' } } })).toBe('server');
+  });
+});
+
+describe('codeOf', () => {
+  it('is the start of the id for a failure on the server, none for a 4xx', () => {
+    expect(codeOf(id, 500)).toBe('9ebf122f');
+    expect(codeOf(id)).toBe('9ebf122f');
+    expect(codeOf(id, 403)).toBeUndefined();
+    expect(codeOf(undefined, 500)).toBeUndefined();
   });
 });
