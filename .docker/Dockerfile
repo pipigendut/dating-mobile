@@ -11,7 +11,8 @@
 # each environment needs its own image; none of them is a secret. .env is
 # not copied in (.dockerignore): the build arguments are the configuration.
 #   Required:  EXPO_PUBLIC_API_URL, EXPO_PUBLIC_WEB_URL,
-#              EXPO_PUBLIC_BASIC_AUTH_USER, EXPO_PUBLIC_BASIC_AUTH_PASS
+#              EXPO_PUBLIC_BASIC_AUTH_USER, EXPO_PUBLIC_BASIC_AUTH_PASS,
+#              EXPO_PUBLIC_TURNSTILE_SITE_KEY (the backend's sign-in check)
 #   Optional:  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID (Google sign-in),
 #              EXPO_PUBLIC_FIREBASE_* (web push), and for the .well-known
 #              files that let links open the installed apps: APPLE_TEAM_ID,
@@ -30,6 +31,7 @@ ARG EXPO_PUBLIC_API_URL
 ARG EXPO_PUBLIC_WEB_URL
 ARG EXPO_PUBLIC_BASIC_AUTH_USER
 ARG EXPO_PUBLIC_BASIC_AUTH_PASS
+ARG EXPO_PUBLIC_TURNSTILE_SITE_KEY
 ARG EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=
 ARG EXPO_PUBLIC_FIREBASE_API_KEY=
 ARG EXPO_PUBLIC_FIREBASE_PROJECT_ID=
@@ -41,7 +43,7 @@ ARG ANDROID_CERT_SHA256=
 ARG ANDROID_DEV_CERT_SHA256=
 
 # Fail here rather than ship a bundle that stops at start.
-RUN for v in EXPO_PUBLIC_API_URL EXPO_PUBLIC_WEB_URL EXPO_PUBLIC_BASIC_AUTH_USER EXPO_PUBLIC_BASIC_AUTH_PASS; do \
+RUN for v in EXPO_PUBLIC_API_URL EXPO_PUBLIC_WEB_URL EXPO_PUBLIC_BASIC_AUTH_USER EXPO_PUBLIC_BASIC_AUTH_PASS EXPO_PUBLIC_TURNSTILE_SITE_KEY; do \
       eval "test -n \"\$$v\"" || { echo "Build argument $v is required" >&2; exit 1; }; \
     done \
  && npm run build:web
