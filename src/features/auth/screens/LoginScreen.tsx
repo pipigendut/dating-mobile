@@ -7,6 +7,7 @@ import { useLoginFlow } from '../hooks/useLoginFlow';
 import { LoginLanding } from '../components/LoginLanding';
 import { LoginStepBody } from '../components/LoginStepBody';
 import { LoginStepButton } from '../components/LoginStepButton';
+import TurnstileWidget from '../turnstile/TurnstileWidget';
 import { styles } from './LoginScreen.styles';
 
 export default function LoginScreen() {
@@ -28,7 +29,6 @@ export default function LoginScreen() {
 
   const handleBack = () => {
     if (step === 'EMAIL_INPUT') setStep('LANDING');
-    else if (step === 'RESET_PASSWORD') setStep('PASSWORD_LOGIN');
     else setStep('EMAIL_INPUT');
   };
 
@@ -68,6 +68,8 @@ export default function LoginScreen() {
         {renderStepHeader()}
         <ScrollView contentContainerStyle={styles.stepScroll} keyboardShouldPersistTaps="handled">
           <LoginStepBody flow={flow} />
+          {/* Out of sight unless Cloudflare asks the user to tap. */}
+          <TurnstileWidget slot={flow.turnstile} />
         </ScrollView>
         <View style={styles.footer}>
           <LoginStepButton flow={flow} />

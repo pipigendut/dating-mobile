@@ -28,6 +28,8 @@ export function LoginStepBody({ flow }: { flow: LoginFlow }) {
     sendCode,
     handleForgotPassword,
   } = flow;
+  // Same test as the Continue button.
+  const emailEntered = email.includes('@');
 
   const renderIntro = (Icon: LucideIcon, title: string, subtitle: string) => (
     <>
@@ -123,6 +125,15 @@ export function LoginStepBody({ flow }: { flow: LoginFlow }) {
                 onBlur={() => setFocusedField(null)}
                 accessibilityLabel="Email Address"
               />
+              <TouchableOpacity
+                onPress={handleForgotPassword}
+                disabled={loading || !emailEntered}
+                style={styles.forgotButton}
+                accessibilityRole="button"
+                accessibilityHint="Emails a code for choosing a new password"
+              >
+                <Text style={[styles.forgotPassword, { color: emailEntered ? colors.primaryText : colors.textSecondary }]}>Forgot password?</Text>
+              </TouchableOpacity>
             </View>
           </>
         );
@@ -134,14 +145,6 @@ export function LoginStepBody({ flow }: { flow: LoginFlow }) {
             <View style={styles.inputGroup}>
               <Text style={[styles.label, { color: colors.text }]}>Password</Text>
               {renderPasswordField('Enter your password')}
-              <TouchableOpacity
-                onPress={handleForgotPassword}
-                disabled={loading}
-                style={styles.forgotButton}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.forgotPassword, { color: colors.primaryText }]}>Forgot password?</Text>
-              </TouchableOpacity>
             </View>
           </>
         );

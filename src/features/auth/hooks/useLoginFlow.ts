@@ -9,6 +9,7 @@ import { signInHint } from '../signInMethods';
 import { useToastStore } from '../../../store/useToastStore';
 import { useProviderSignIn } from './useProviderSignIn';
 import { apiMessage } from '../../../lib/apiError';
+import { TurnstileSlot } from '../turnstile/turnstileSlot';
 
 // The server refuses shorter passwords.
 export const MIN_PASSWORD = 8;
@@ -37,15 +38,30 @@ export function useLoginFlow() {
   const appleSignInAvailable = useAppleSignInAvailable();
   // How the account of the entered email signs in, for USE_PROVIDER.
   const [providerMethods, setProviderMethods] = useState<SignInMethod[]>([]);
+  // Looking up the email, signing in with a password and emailing a code
+  // each need a Turnstile token; the screen renders the widget that solves them (TurnstileWidget).
+  const [turnstile] = useState(() => new TurnstileSlot());
 
   const { showToast } = useToastStore();
+
+  /** A Turnstile token for one request; null, after telling the user, when the check failed. */
+  const turnstileToken = async (): Promise<string | undefined | null> => {
+    try {
+      return await turnstile.token();
+    } catch (error: any) {
+      showToast(error.message, 'error');
+      return null;
+    }
+  };
 
   const handleContinueEmail = async () => {
     if (!email) return;
     const normalizedEmail = email.toLowerCase().trim();
     try {
       setLoading(true);
-      const { exists, methods } = await authService.checkEmail(normalizedEmail);
+      const captcha = await turnstileToken();
+      if (captcha === null) return;
+      const { exists, methods } = await authService.checkEmail(normalizedEmail, captcha);
       if (!exists) {
         if (await sendCode('sign_up')) setStep('VERIFY_EMAIL');
       } else if (methods.includes('password')) {
@@ -65,7 +81,9 @@ export function useLoginFlow() {
   const sendCode = async (purpose: EmailCodePurpose): Promise<boolean> => {
     try {
       setLoading(true);
-      const sent = await authService.requestEmailCode(email.toLowerCase().trim(), purpose);
+      const captcha = await turnstileToken();
+      if (captcha === null) return false;
+      const sent = await authService.requestEmailCode(email.toLowerCase().trim(), purpose, captcha);
       setResendAt(sent.resend_at);
       setCode('');
       return true;
@@ -136,9 +154,11 @@ export function useLoginFlow() {
   const handleLogin = async () => {
     try {
       setLoading(true);
+      const captcha = await turnstileToken();
+      if (captcha === null) return;
       const normalizedEmail = email.toLowerCase().trim();
       console.log('[LoginScreen] Attempting login for:', normalizedEmail);
-      const response = await authService.login({ email: normalizedEmail, password });
+      const response = await authService.login({ email: normalizedEmail, password }, captcha);
       await setTokens(response.token, response.refresh_token);
 
       const mappedUser = mapUserResponseToData(response.user);
@@ -200,6 +220,7 @@ export function useLoginFlow() {
     resendIn,
     appleSignInAvailable,
     providerMethods,
+    turnstile,
     sendCode,
     handleContinueEmail,
     handleVerifyEmail,

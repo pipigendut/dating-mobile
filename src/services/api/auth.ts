@@ -117,22 +117,25 @@ export const signInMethodsRefusal = (error: any): SignInMethodsRefusal | null =>
 /** The server's code for a refused auth request (invalid_token, signup_expired, ...). */
 export const authErrorCode = (error: any): string | undefined => error?.response?.data?.errors?.code;
 
+/** The Cloudflare Turnstile token the server asks for on email lookups, sign-in and emailed codes. */
+const turnstileHeaders = (token: string | undefined) => (token ? { headers: { 'X-Turnstile-Token': token } } : undefined);
+
 export const authService = {
   /**
-   * Check if email exists
+   * Check if email exists, with a Turnstile token (each works once).
    */
-  checkEmail: async (email: string): Promise<{ exists: boolean; methods: SignInMethod[] }> => {
-    const response = await apiClient.post('/auth/check-email', { email });
+  checkEmail: async (email: string, turnstileToken: string | undefined): Promise<{ exists: boolean; methods: SignInMethod[] }> => {
+    const response = await apiClient.post('/auth/check-email', { email }, turnstileHeaders(turnstileToken));
     return response.data;
   },
 
   /**
-   * Login via Email
+   * Login via Email, with a Turnstile token (each works once).
    */
-  login: async (data: LoginData): Promise<AuthResponse> => {
+  login: async (data: LoginData, turnstileToken: string | undefined): Promise<AuthResponse> => {
     const response = await apiClient.post('/auth/login', {
       ...data, device: await signInDevice()
-    });
+    }, turnstileHeaders(turnstileToken));
     return response.data;
   },
 
@@ -149,9 +152,10 @@ export const authService = {
   /**
    * Emails a 6-digit code. sign_up is refused (409 email_registered) for an
    * email that has an account; password_reset answers the same either way.
+   * Needs a Turnstile token (each works once).
    */
-  requestEmailCode: async (email: string, purpose: EmailCodePurpose): Promise<EmailCodeSent> => {
-    const response = await apiClient.post('/auth/email-codes', { email, purpose });
+  requestEmailCode: async (email: string, purpose: EmailCodePurpose, turnstileToken: string | undefined): Promise<EmailCodeSent> => {
+    const response = await apiClient.post('/auth/email-codes', { email, purpose }, turnstileHeaders(turnstileToken));
     return response.data;
   },
 

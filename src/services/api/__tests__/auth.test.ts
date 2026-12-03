@@ -1,8 +1,11 @@
 import { authService, signInMethodsRefusal } from '../auth';
 
 // jest.mock is hoisted above the import; `mock*` names may be used inside it.
-const mockPost = jest.fn(async (_url: string, _body: unknown) => ({ data: { token: 't', refresh_token: 'r' } }));
-jest.mock('../../../lib/api', () => ({ __esModule: true, default: { post: (url: string, body: unknown) => mockPost(url, body) } }));
+const mockPost = jest.fn(async (_url: string, _body: unknown, _config?: unknown) => ({ data: { token: 't', refresh_token: 'r' } }));
+jest.mock('../../../lib/api', () => ({
+  __esModule: true,
+  default: { post: (url: string, body: unknown, config?: unknown) => (config ? mockPost(url, body, config) : mockPost(url, body)) },
+}));
 
 const mockToken = jest.fn<Promise<string | undefined>, []>();
 jest.mock('../../notifications/pushToken', () => ({ currentPushToken: () => mockToken() }));
@@ -28,7 +31,7 @@ beforeEach(() => {
 describe('signing in sends the device', () => {
   it('with its push token when notifications are allowed, so push works at once', async () => {
     mockToken.mockResolvedValue('push-token-1');
-    await authService.login({ email: 'a@b.co', password: 'password1' });
+    await authService.login({ email: 'a@b.co', password: 'password1' }, undefined);
     expect(mockPost).toHaveBeenCalledWith('/auth/login', expect.anything());
     expect(sentDevice()).toEqual({
       device_id: 'phone-1',
@@ -76,12 +79,22 @@ describe('signInMethodsRefusal', () => {
 
 describe('emailed codes', () => {
   it('ask, verify and reset at their endpoints', async () => {
-    await authService.requestEmailCode('a@b.co', 'sign_up');
+    await authService.requestEmailCode('a@b.co', 'sign_up', undefined);
     expect(mockPost).toHaveBeenLastCalledWith('/auth/email-codes', { email: 'a@b.co', purpose: 'sign_up' });
     await authService.verifyEmailCode('a@b.co', '123456');
     expect(mockPost).toHaveBeenLastCalledWith('/auth/email-codes/verify', { email: 'a@b.co', code: '123456' });
     await authService.resetPassword('a@b.co', '123456', 'new-password');
     expect(mockPost).toHaveBeenLastCalledWith('/auth/password-reset', { email: 'a@b.co', code: '123456', password: 'new-password' });
+  });
+
+  it('send the Turnstile token the server asks for, when there is one', async () => {
+    const header = { headers: { 'X-Turnstile-Token': 'ts-1' } };
+    await authService.requestEmailCode('a@b.co', 'password_reset', 'ts-1');
+    expect(mockPost).toHaveBeenLastCalledWith('/auth/email-codes', { email: 'a@b.co', purpose: 'password_reset' }, header);
+    await authService.login({ email: 'a@b.co', password: 'password1' }, 'ts-1');
+    expect(mockPost).toHaveBeenLastCalledWith('/auth/login', expect.anything(), header);
+    await authService.checkEmail('a@b.co', 'ts-1');
+    expect(mockPost).toHaveBeenLastCalledWith('/auth/check-email', { email: 'a@b.co' }, header);
   });
 
   it('send the email token with an email sign-up', async () => {
