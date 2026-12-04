@@ -97,6 +97,8 @@ export function useLoginFlow() {
       const refusal = signInMethodsRefusal(error);
       if (refusal?.code === 'email_registered') {
         showToast(`This email already has an account. ${signInHint(refusal.methods)}`, 'info');
+      } else if (refusal?.code === 'password_not_set') {
+        showToast(`This email is registered with another sign-in method. ${signInHint(refusal.methods)}`, 'error');
       } else {
         showToast(apiMessage(error, 'Could not send the code'), 'error');
       }
